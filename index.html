@@ -252,6 +252,7 @@ textarea{resize:vertical;line-height:1.5}
 .item[aria-current="true"]{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
 .dot{width:10px;height:10px;border-radius:50%;flex:none}
 .num{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:2.2ch;text-align:right}
+.warn{margin:6px 0 0;font-size:12.5px;color:#a15c00}
 .itx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip{font-size:11.5px;border:1px solid var(--line);border-radius:99px;padding:0 7px;color:var(--muted);white-space:nowrap}
 .editor{flex:1;min-height:0;overflow:auto;padding:14px}
@@ -313,6 +314,7 @@ summary{cursor:pointer;font-weight:500}
               <div class="field" style="flex:1;min-width:130px;margin:0"><label for="fCat">Category</label><input type="text" id="fCat" list="cats" placeholder="person, animal, object..."><datalist id="cats"><option>person</option><option>animal</option><option>object</option><option>text</option><option>area</option><option>other</option></datalist></div>
               <div class="field" style="flex:1.4;min-width:140px;margin:0"><label for="fTags">Tags (comma separated)</label><input type="text" id="fTags" placeholder="front row, family"></div>
             </div>
+            <div class="field"><label for="fParent">Inside zone</label><select id="fParent"></select><p class="warn" id="outWarn" hidden></p></div>
             <div class="field"><span class="lbl">Colour</span><div class="row" id="swatches" role="group" aria-label="Zone colour"></div></div>
             <div class="field">
               <div class="row" style="justify-content:space-between"><label for="note" class="lbl">Note</label>
@@ -321,7 +323,7 @@ summary{cursor:pointer;font-weight:500}
               <div class="pv md" id="pv" hidden></div>
               <span class="muted" id="wc"></span>
             </div>
-            <div class="row"><button class="btn sm" id="dupBtn" type="button">Duplicate <kbd>Ctrl+D</kbd></button><button class="btn sm danger" id="delBtn" type="button">Delete <kbd>Del</kbd></button><span class="mono muted" id="geo"></span></div>
+            <div class="row"><button class="btn sm" id="subBtn" type="button" title="Draw a zone inside this one, numbered under it">Add subzone</button><button class="btn sm" id="dupBtn" type="button">Duplicate <kbd>Ctrl+D</kbd></button><button class="btn sm danger" id="delBtn" type="button">Delete <kbd>Del</kbd></button><span class="mono muted" id="geo"></span></div>
           </div>
           <div id="vwForm" hidden>
             <h2 class="vh" id="vLabel"></h2>
@@ -468,6 +470,26 @@ const S={img:null,regions:[],sel:null,mode:'edit',tool:'select',zoom:1,fit:true,
 let uid=1;
 const newId=()=>{let id;do{id='r'+(uid++)}while(S.regions.some(r=>r.id===id));return id;};
 const byId=id=>S.regions.find(r=>r.id===id);
+
+/* ---------- subzones ----------
+   A zone may name another zone as its parent (optional "parent" key, any depth; older files have none).
+   Numbers come from the tree, in list order: 3, then 3.1 and 3.2 for its subzones, 3.1.1 below those. */
+function parentOf(r){
+  const p=r&&r.parent!=null?byId(r.parent):null;if(!p)return null;
+  for(let q=p,n=0;q;q=q.parent!=null?byId(q.parent):null){if(q===r||++n>S.regions.length)return null;}
+  return p;
+}
+function zoneTree(){
+  const kids=new Map(),roots=[];
+  for(const r of S.regions){const p=parentOf(r);if(p){if(!kids.has(p.id))kids.set(p.id,[]);kids.get(p.id).push(r);}else roots.push(r);}
+  const out=[];const walk=(l,pre,d)=>l.forEach((r,i)=>{const n=pre+(i+1);out.push({r,n,d});walk(kids.get(r.id)||[],n+'.',d+1);});
+  walk(roots,'',0);return out;
+}
+function numMap(){const m=new Map();for(const t of zoneTree())m.set(t.r.id,t.n);return m;}
+const numOf=r=>numMap().get(r.id)||'';
+function descendants(r){const out=[];const walk=id=>{for(const c of S.regions)if(c.parent===id&&!out.includes(c)&&c!==r&&parentOf(c)){out.push(c);walk(c.id);}};walk(r.id);return out;}
+function cleanParents(){for(const r of S.regions){if(r.parent!=null)r.parent=String(r.parent);if(r.parent!=null&&!parentOf(r))delete r.parent;}}
+const inside=(a,b)=>{const x=bbox(a),y=bbox(b),t=0.002;return x[0]>=y[0]-t&&x[1]>=y[1]-t&&x[2]<=y[2]+t&&x[3]<=y[3]+t;};
 const ov=$('#ov'),canvas=$('#canvas'),photo=$('#photo'),vp=$('#viewport');
 
 /* ---------- geometry ---------- */
@@ -492,6 +514,7 @@ function translate(s,dx,dy){
   else c.pts=c.pts.map(p=>[p[0]+dx,p[1]+dy]);
   return c;
 }
+function groupBox(shapes){const bs=shapes.map(bbox);return[Math.min(...bs.map(b=>b[0])),Math.min(...bs.map(b=>b[1])),Math.max(...bs.map(b=>b[2])),Math.max(...bs.map(b=>b[3]))];}
 function toBox(s){const b=bbox(s);return{type:'box',x:b[0],y:b[1],w:b[2]-b[0],h:b[3]-b[1]};}
 
 /* ---------- history ---------- */
@@ -515,7 +538,8 @@ function mdInline(t){
   t=t.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
   t=t.replace(/(^|[\s(])\*([^*\s][^*]*)\*/g,'$1<em>$2</em>');
   t=t.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-  t=t.replace(/\[\[(\d+)\]\]/g,(m,n)=>{const r=S.regions[n-1];return r?`<a href="#" class="xref" data-goto="${esc(r.id)}">${n}${r.label?' '+esc(r.label):''}</a>`:m;});
+  const byNum=new Map(zoneTree().map(z=>[z.n,z.r]));
+  t=t.replace(/\[\[(\d+(?:\.\d+)*)\]\]/g,(m,n)=>{const r=byNum.get(n);return r?`<a href="#" class="xref" data-goto="${esc(r.id)}">${n}${r.label?' '+esc(r.label):''}</a>`:m;});
   return t;
 }
 function md(src){
@@ -619,13 +643,13 @@ function render(){
   if(!S.img)return;
   const W=S.img.w,H=S.img.h,k=S.zoom;ov.setAttribute('viewBox',`0 0 ${W} ${H}`);
   const sel=byId(S.sel),view=S.mode==='view';let out='';
-  if(S.spot&&sel)out+=`<defs><mask id="spot"><rect width="${W}" height="${H}" fill="#fff"/>${shapeSVG(sel.shape,'fill="#000"',k)}</mask></defs><rect width="${W}" height="${H}" fill="rgba(0,0,0,${view?.58:.4})" mask="url(#spot)" pointer-events="none"/>`;
+  if(S.spot&&sel)out+=`<defs><mask id="spot"><rect width="${W}" height="${H}" fill="#fff"/>${[sel,...descendants(sel)].map(z=>shapeSVG(z.shape,'fill="#000"',k)).join('')}</mask></defs><rect width="${W}" height="${H}" fill="rgba(0,0,0,${view?.58:.4})" mask="url(#spot)" pointer-events="none"/>`;
   const order=S.regions.map((r,i)=>({r,i})).sort((a,b)=>area(b.r.shape)-area(a.r.shape));
   for(const {r} of order)out+=shapeSVG(r.shape,`class="z${r.id===S.sel?' sel':''}" data-id="${esc(r.id)}" style="--c:${esc(r.color)}"`,k);
   if(S.labels){
-    const fs=12/k,bh=19/k;
-    S.regions.forEach((r,i)=>{
-      const b=bbox(r.shape);const txt=S.labels===2&&r.label?`${i+1} ${r.label}`:String(i+1);
+    const fs=12/k,bh=19/k,nums=numMap();
+    S.regions.forEach(r=>{
+      const b=bbox(r.shape),n=nums.get(r.id);const txt=S.labels===2&&r.label?`${n} ${r.label}`:n;
       const t=txt.length>34?txt.slice(0,33)+'…':txt;const bw=(t.length*7.2+10)/k;
       let x=b[0]*W,y=b[1]*H-bh;if(y<0)y=b[1]*H;if(x+bw>W)x=W-bw;
       out+=`<g pointer-events="none"><rect class="badge" x="${x}" y="${y}" width="${bw}" height="${bh}" rx="${3/k}"/><text class="badget" x="${x+5/k}" y="${y+bh*0.72}" font-size="${fs}">${esc(t)}</text></g>`;
@@ -683,7 +707,7 @@ ov.addEventListener('pointerdown',e=>{
     if(zEl){
       const r=byId(zEl.dataset.id);select(r.id,{noReveal:true});
       ov.setPointerCapture(e.pointerId);
-      drag={kind:'move',before:JSON.stringify(S.regions),orig:JSON.parse(JSON.stringify(r.shape)),p0:p,id:r.id,moved:false};return;
+      drag={kind:'move',before:JSON.stringify(S.regions),orig:JSON.parse(JSON.stringify(r.shape)),kids:descendants(r).map(c=>[c,JSON.parse(JSON.stringify(c.shape))]),p0:p,id:r.id,moved:false};return;
     }
     if(S.sel){S.sel=null;renderAll();}
     ov.setPointerCapture(e.pointerId);
@@ -717,16 +741,16 @@ ov.addEventListener('pointermove',e=>{
     if(drag.kind==='pan'){vp.scrollLeft=drag.l-(e.clientX-drag.sx);vp.scrollTop=drag.t-(e.clientY-drag.sy);}
     else if(drag.kind==='create'){const d=drag.draft;if(d.type==='lasso'){lassoMove(p,e.altKey);tipHide();return;}if(d.type==='polygon')d.cur=p;else{d.x1=p[0];d.y1=p[1];}render();}
     else if(drag.kind==='move'){
-      const r=byId(drag.id),b=bbox(drag.orig);
+      const r=byId(drag.id),b=groupBox([drag.orig,...drag.kids.map(k=>k[1])]);
       const dx=clamp(p[0]-drag.p0[0],-b[0],1-b[2]),dy=clamp(p[1]-drag.p0[1],-b[1],1-b[3]);
       if(Math.abs(dx)+Math.abs(dy)>0)drag.moved=true;
-      r.shape=translate(drag.orig,dx,dy);render();
+      r.shape=translate(drag.orig,dx,dy);for(const [c,o] of drag.kids)c.shape=translate(o,dx,dy);render();
     }else if(drag.kind==='handle'){resizeTo(drag,p);render();}
     tipHide();return;
   }
   if(S.mode==='view'||S.tool==='select'){
     const z=e.target.closest&&e.target.closest('[data-id]');
-    if(z&&S.mode==='view'){const r=byId(z.dataset.id);if(r){const i=S.regions.indexOf(r)+1;tipShow(`${i}. ${r.label||'Untitled'}`,e);return;}}
+    if(z&&S.mode==='view'){const r=byId(z.dataset.id);if(r){tipShow(`${numOf(r)}. ${r.label||'Untitled'}`,e);return;}}
   }
   if(drag&&drag.kind==='create'&&drag.draft.type==='polygon'){}
   tipHide();
@@ -918,7 +942,9 @@ function resizeTo(d,p){
 function addRegion(shape,extra={}){
   const r={id:newId(),label:'',category:extra.category||'area',tags:[],color:'',note:'',source:'manual',shape};
   r.color=colorFor('',S.regions.length);
-  mutate(()=>{S.regions.push(r);});
+  const par=S.sub&&byId(S.sub);S.sub=null;
+  if(par)r.parent=par.id;
+  mutate(()=>{if(par){const at=Math.max(...[par,...descendants(par)].map(z=>S.regions.indexOf(z)));S.regions.splice(at+1,0,r);}else S.regions.push(r);});
   S.tool='select';S.sel=r.id;updateTools();renderAll();setTab('notes');
   setTimeout(()=>{const f=$('#fLabel');if(f){f.focus();}},30);
 }
@@ -938,7 +964,9 @@ function tipHide(){tip.hidden=true;}
 function updateTools(){
   $$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===S.tool)));
   const hints={select:'Click a zone to select it. Drag to move, drag handles to resize. Double-click an outline edge to add a point.',box:'Drag on the photo to draw a box.',ellipse:'Drag on the photo to draw an ellipse.',polygon:'Click to place points. Click the first point, press Enter or double-click to finish. Backspace removes the last point, Esc cancels.',lasso:'Click on an edge, then trace around the subject: the line snaps to edges and drops anchors as you go. Click to add an anchor, hold Alt for a straight line. Click the first point, press Enter or double-click to finish. Backspace undoes the last anchor, Esc cancels.',point:'Click to drop a point.'};
-  $('#hint').textContent=S.mode==='view'?'Click a zone to read its note. Left and right arrow keys step through zones.':hints[S.tool];
+  if(S.sub&&(!byId(S.sub)||S.tool==='select'||S.mode!=='edit'))S.sub=null;
+  const sp=byId(S.sub);
+  $('#hint').textContent=S.mode==='view'?'Click a zone to read its note. Left and right arrow keys step through zones.':(sp?`Drawing a subzone of ${numOf(sp)} ${sp.label||'Untitled'}. Esc cancels. `:'')+hints[S.tool];
   if(S.tool==='lasso'&&S.img&&S.mode==='edit')setTimeout(()=>{edgeMap();if(S.tool==='lasso'&&!EM.cost)$('#hint').textContent='This photo\u2019s pixels cannot be read here, so the lasso draws straight lines like Outline.';},0);
   render();
 }
@@ -967,9 +995,9 @@ $('#wideBtn').onclick=()=>{const w=$('#main').classList.toggle('wide');$('#wideB
 /* ---------- list + editor ---------- */
 function renderList(){
   const q=S.filter.trim().toLowerCase();
-  const items=S.regions.map((r,i)=>({r,i})).filter(({r})=>!q||(r.label+' '+r.category+' '+r.tags.join(' ')+' '+r.note).toLowerCase().includes(q));
+  const items=zoneTree().filter(({r})=>!q||(r.label+' '+r.category+' '+r.tags.join(' ')+' '+r.note).toLowerCase().includes(q));
   $('#count').textContent=S.regions.length+(S.regions.length===1?' zone':' zones');
-  $('#list').innerHTML=items.map(({r,i})=>`<li><button type="button" class="item" data-id="${esc(r.id)}" ${r.id===S.sel?'aria-current="true"':''}><span class="dot" style="background:${esc(r.color)}"></span><span class="num">${i+1}</span><span class="itx">${esc(r.label||'Untitled')}</span>${r.note.trim()?'<span class="chip" title="Has a note">note</span>':''}<span class="chip">${esc(r.category)}</span></button></li>`).join('')||'<li class="muted" style="padding:6px 10px">No zones yet.</li>';
+  $('#list').innerHTML=items.map(({r,n,d})=>`<li><button type="button" class="item" data-id="${esc(r.id)}" ${r.id===S.sel?'aria-current="true"':''}${d?` style="padding-left:${8+d*18}px"`:''}><span class="dot" style="background:${esc(r.color)}"></span><span class="num">${n}</span><span class="itx">${esc(r.label||'Untitled')}</span>${r.note.trim()?'<span class="chip" title="Has a note">note</span>':''}<span class="chip">${esc(r.category)}</span></button></li>`).join('')||'<li class="muted" style="padding:6px 10px">No zones yet.</li>';
 }
 $('#list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;if(e.detail>1&&dblTap(b.dataset.id)){S.zf=null;fitZone(b.dataset.id);}else{dblTap(b.dataset.id);select(b.dataset.id);}});
 $('#q').oninput=e=>{S.filter=e.target.value;renderList();};
@@ -984,18 +1012,21 @@ function renderEditor(){
   $('#edForm').hidden=!(r&&!view);$('#vwForm').hidden=!(r&&view);$('#edEmpty').hidden=!!r;
   $('#edEmpty').textContent=view?'Click a zone on the photo, or pick one from the list, to read its note.':'Select a zone to edit it, or draw a new one with the Box, Ellipse, Outline, Lasso or Point tool. You can also import zones from an AI model in the Data tab.';
   if(!r)return;
-  const i=S.regions.indexOf(r);
+  const tr=zoneTree(),i=tr.findIndex(t=>t.r===r),n=tr[i].n;
   if(view){
-    $('#vLabel').textContent=`${i+1}. ${r.label||'Untitled'}`;
+    $('#vLabel').textContent=`${n}. ${r.label||'Untitled'}`;
     $('#vChips').innerHTML=`<span class="chip">${esc(r.category)}</span>`+r.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join('');
     $('#vNote').innerHTML=r.note.trim()?md(r.note):'<p class="muted">No note on this zone yet.</p>';
-    $('#vPos').textContent=`${i+1} of ${S.regions.length}`;
+    $('#vPos').textContent=`${i+1} of ${tr.length}`;
   }else{
     if($('#fLabel')!==document.activeElement)$('#fLabel').value=r.label;
     if($('#fCat')!==document.activeElement)$('#fCat').value=r.category;
     if($('#fTags')!==document.activeElement)$('#fTags').value=r.tags.join(', ');
     if($('#note')!==document.activeElement)$('#note').value=r.note;
     updateSwatches();updateWC();geoText(r);
+    const no=new Set([r,...descendants(r)]),par=parentOf(r);
+    $('#fParent').innerHTML='<option value="">None (a top-level zone)</option>'+tr.filter(t=>!no.has(t.r)).map(t=>`<option value="${esc(t.r.id)}"${par===t.r?' selected':''}>${'\u2003'.repeat(t.d)}${esc(t.n+' '+(t.r.label||'Untitled'))}</option>`).join('');
+    const out=par&&!inside(r.shape,par.shape);$('#outWarn').hidden=!out;if(out)$('#outWarn').textContent=`This subzone reaches outside zone ${numOf(par)}. That is allowed; move or resize it if it should sit inside.`;
     if(!$('#pv').hidden)$('#pv').innerHTML=md(r.note);
   }
 }
@@ -1012,9 +1043,11 @@ bindField('#note',(r,v)=>{r.note=v;updateWC();},'n');
 $('#wrBtn').onclick=()=>{$('#note').hidden=false;$('#pv').hidden=true;$('#wrBtn').setAttribute('aria-pressed','true');$('#pvBtn').setAttribute('aria-pressed','false');};
 $('#pvBtn').onclick=()=>{const r=byId(S.sel);$('#pv').innerHTML=md(r?r.note:'');$('#note').hidden=true;$('#pv').hidden=false;$('#pvBtn').setAttribute('aria-pressed','true');$('#wrBtn').setAttribute('aria-pressed','false');};
 function dupSel(){const r=byId(S.sel);if(!r)return;const c=JSON.parse(JSON.stringify(r));c.id=newId();c.label=r.label?r.label+' copy':'';c.shape=translate(c.shape,0.015,0.015);const b=bbox(c.shape);if(b[2]>1||b[3]>1)c.shape=translate(r.shape,-0.015,-0.015);mutate(()=>{S.regions.push(c);});select(c.id);}
-function delSel(){const r=byId(S.sel);if(!r)return;mutate(()=>{S.regions=S.regions.filter(x=>x.id!==r.id);});S.sel=null;renderAll();}
-$('#dupBtn').onclick=dupSel;$('#delBtn').onclick=delSel;
-const step=d=>{const n=S.regions.length;if(!n)return;const i=S.regions.findIndex(r=>r.id===S.sel);const j=i<0?(d>0?0:n-1):(i+d+n)%n;select(S.regions[j].id);};
+function delSel(){const r=byId(S.sel);if(!r)return;const up=parentOf(r);mutate(()=>{for(const c of S.regions)if(c.parent===r.id){if(up)c.parent=up.id;else delete c.parent;}S.regions=S.regions.filter(x=>x.id!==r.id);});S.sel=null;renderAll();}
+function addSub(){const r=byId(S.sel);if(!r||S.mode!=='edit')return;S.sub=r.id;if(S.tool==='select')S.tool='box';drag=null;updateTools();}
+$('#dupBtn').onclick=dupSel;$('#delBtn').onclick=delSel;$('#subBtn').onclick=addSub;
+$('#fParent').onchange=e=>{const r=byId(S.sel);if(!r)return;const v=e.target.value;mutate(()=>{if(v)r.parent=v;else delete r.parent;});};
+const step=d=>{const t=zoneTree(),n=t.length;if(!n)return;const i=t.findIndex(x=>x.r.id===S.sel);const j=i<0?(d>0?0:n-1):(i+d+n)%n;select(t[j].r.id);};
 $('#prevBtn').onclick=()=>step(-1);$('#nextBtn').onclick=()=>step(1);
 
 function renderAll(opts={}){
@@ -1063,6 +1096,7 @@ document.addEventListener('keydown',e=>{
     if(k==='ArrowRight'||k==='ArrowDown'){e.preventDefault();step(1);return;}
     if(k==='ArrowLeft'||k==='ArrowUp'){e.preventDefault();step(-1);return;}
   }
+  if(k==='Escape'&&S.sub){S.sub=null;S.tool='select';drag=null;updateTools();return;}
   if(k==='Escape'){S.sel=null;drag=null;renderAll();return;}
   if(S.mode!=='edit')return;
   const map={v:'select',b:'box',e:'ellipse',p:'polygon',l:'lasso',o:'point'};
@@ -1070,7 +1104,7 @@ document.addEventListener('keydown',e=>{
   const r=byId(S.sel);if(!r)return;
   if(k==='Delete'||k==='Backspace'){e.preventDefault();delSel();return;}
   const st=e.shiftKey?0.01:0.002,mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[k];
-  if(mv){e.preventDefault();const b=bbox(r.shape);const dx=clamp(mv[0],-b[0],1-b[2]),dy=clamp(mv[1],-b[1],1-b[3]);mutate(()=>{r.shape=translate(r.shape,dx,dy);},'nudge'+r.id);}
+  if(mv){e.preventDefault();const g=[r,...descendants(r)],b=groupBox(g.map(z=>z.shape));const dx=clamp(mv[0],-b[0],1-b[2]),dy=clamp(mv[1],-b[1],1-b[3]);mutate(()=>{for(const z of g)z.shape=translate(z.shape,dx,dy);},'nudge'+r.id);}
 });
 
 /* ---------- drag, drop, paste ---------- */
@@ -1085,6 +1119,7 @@ document.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].
 function ser(r,mode,forPrompt){
   const s=r.shape,W=S.img?S.img.w:1,H=S.img?S.img.h:1;
   const o={id:r.id,label:r.label,category:r.category};
+  if(parentOf(r))o.parent=r.parent;
   if(r.tags.length)o.tags=r.tags;
   if(!forPrompt&&r.color)o.color=r.color;
   const sc=mode==='permille'?(v,a)=>Math.round(v*1000):mode==='pixels'?(v,a)=>Math.round(v*a):(v)=>rd(v,4);
@@ -1171,6 +1206,12 @@ function parseAnnotations(text,dims){
     if(!list&&rawGeo(root))list=[root];
   }
   if(!list)throw new Error('Found JSON, but no list of regions in it. Expected a "regions" array.');
+  /* subzones: flatten nested "children" (or "parts", "subzones", "regions") into the list, remembering each one's parent */
+  const pkey=new Map(),key=new Map(),flat=[];
+  const addAll=(l,par)=>l.forEach(o=>{if(!o||typeof o!=='object'){flat.push(o);return;}const k=typeof o.id==='string'||isNum(o.id)?String(o.id):'~'+flat.length;key.set(o,k);flat.push(o);
+    const pp=o.parent??o.parent_id??o.parentId;if(par!=null)pkey.set(o,par);else if(typeof pp==='string'||isNum(pp))pkey.set(o,String(pp));
+    for(const c of ['children','parts','subzones','subregions','regions'])if(Array.isArray(o[c])){addAll(o[c],k);break;}});
+  addAll(list,null);list=flat;
   const geos=list.map(o=>o&&typeof o==='object'?rawGeo(o):null);
   let mode=modeName(meta.coords||meta.units||meta.coordinates||meta.coordinate_system);
   const iw=(meta.image&&meta.image.width)||(dims&&dims.w)||null,ih=(meta.image&&meta.image.height)||(dims&&dims.h)||null;
@@ -1208,25 +1249,28 @@ function parseAnnotations(text,dims){
     let id=typeof o.id==='string'||isNum(o.id)?String(o.id):'';if(id&&seen.has(id))id='';if(id)seen.add(id);
     out.push({id,label:label.trim(),category:(cat||'area').slice(0,24),tags:tags.map(t=>t.trim()).filter(Boolean),
       color:/^#[0-9a-f]{6}$/i.test(o.color||'')?o.color:'',note:str('note','notes','description','essay','text','comment','body'),
-      confidence:isNum(o.confidence)?o.confidence:undefined,source:'import',shape});
+      confidence:isNum(o.confidence)?o.confidence:undefined,source:'import',shape,key:key.get(o),pkey:pkey.get(o)});
   });
   if(skipped)warn.push(`${skipped} item${skipped>1?'s':''} had no usable shape and ${skipped>1?'were':'was'} skipped.`);
   return{regions:out,warnings:warn,mode,meta};
 }
 function applyImport(parsed,how,geom){
-  let added=0,updated=0;
+  let added=0,updated=0;const ids=new Map(),links=[];
   mutate(()=>{
     if(how==='replace')S.regions=[];
     for(const r of parsed.regions){
       const t=how==='update'&&r.id?byId(r.id):null;
-      if(t){
+      if(t){ids.set(r.key,t.id);if(r.pkey!=null)links.push([t,r.pkey]);
         if(r.label)t.label=r.label;if(r.category&&r.category!=='area')t.category=r.category;if(r.note)t.note=r.note;
         if(r.tags.length)t.tags=[...new Set([...t.tags,...r.tags])];if(r.color)t.color=r.color;if(geom)t.shape=r.shape;updated++;continue;
       }
-      const n={...r};delete n.confidence;if(!n.id||byId(n.id))n.id=newId();
+      const n={...r};delete n.confidence;delete n.key;delete n.pkey;if(!n.id||byId(n.id))n.id=newId();
       if(!n.color)n.color=colorFor(n.category,S.regions.length);
+      ids.set(r.key,n.id);if(r.pkey!=null)links.push([n,r.pkey]);
       S.regions.push(n);added++;
     }
+    for(const [z,k] of links){const id=ids.get(k)||(byId(k)?k:null);if(id&&id!==z.id)z.parent=id;else delete z.parent;}
+    cleanParents();
   });
   return{added,updated};
 }
@@ -1295,7 +1339,7 @@ $('#exHtml').onclick=async()=>{
 };
 $('#exMd').onclick=()=>{
   let t=`# ${S.img?S.img.name:'Photo'}\n\n${S.regions.length} annotated zones.\n\n`;
-  S.regions.forEach((r,i)=>{t+=`## ${i+1}. ${r.label||'Untitled'}\n\n*${r.category}${r.tags.length?' · '+r.tags.join(', '):''}*\n\n${r.note.trim()||'(no note)'}\n\n`;});
+  zoneTree().forEach(({r,n,d})=>{t+=`${'#'.repeat(2+Math.min(d,3))} ${n}. ${r.label||'Untitled'}\n\n*${r.category}${r.tags.length?' · '+r.tags.join(', '):''}*\n\n${r.note.trim()||'(no note)'}\n\n`;});
   showOut(baseName()+'-notes.md','text/markdown',t,'');
 };
 $('#clearBtn').onclick=async()=>{if(!S.regions.length)return;if(await confirmBox('Delete all zones?',`This removes ${S.regions.length} zone${S.regions.length>1?'s':''}. You can undo it right after.`,'Delete all')){mutate(()=>{S.regions=[];});S.sel=null;renderAll();}};
@@ -1327,15 +1371,16 @@ async function annotatedCanvas(maxDim,opt={}){
   }
   g.font=font;g.textBaseline='middle';
   const bh=Math.round(fs*1.5);
-  if(nums&&!outl)S.regions.forEach((r,i)=>{
+  const NM=numMap();
+  if(nums&&!outl)S.regions.forEach(r=>{
     /* numbers only: a round numbered marker at the middle of the zone */
-    const b=bbox(r.shape),t=String(i+1),cx=(b[0]+b[2])/2*W,cy=(b[1]+b[3])/2*H,rad=Math.max(fs*.95,g.measureText(t).width/2+fs*.45);
+    const b=bbox(r.shape),t=NM.get(r.id),cx=(b[0]+b[2])/2*W,cy=(b[1]+b[3])/2*H,rad=Math.max(fs*.95,g.measureText(t).width/2+fs*.45);
     g.beginPath();g.arc(cx,cy,rad,0,Math.PI*2);g.fillStyle='rgba(13,15,19,.88)';g.fill();
     g.lineWidth=Math.max(2,fs*.16);g.strokeStyle=r.color;g.stroke();
     g.fillStyle='#ffffff';g.textAlign='center';g.fillText(t,cx,cy+1);g.textAlign='start';
   });
-  if(nums&&outl)S.regions.forEach((r,i)=>{
-    const b=bbox(r.shape),t=String(i+1),bw=Math.round(g.measureText(t).width+fs*.9);
+  if(nums&&outl)S.regions.forEach(r=>{
+    const b=bbox(r.shape),t=NM.get(r.id),bw=Math.round(g.measureText(t).width+fs*.9);
     let x=b[0]*W,y=b[1]*H-bh;if(r.shape.type==='point'){x=b[0]*W+8*u+3;y=b[1]*H-bh/2;}
     if(y<0)y=b[1]*H;if(x+bw>W)x=W-bw;if(x<0)x=0;
     g.fillStyle='rgba(13,15,19,.85)';g.beginPath();g.roundRect?g.roundRect(x,y,bw,bh,bh*.2):g.rect(x,y,bw,bh);g.fill();
@@ -1343,10 +1388,11 @@ async function annotatedCanvas(maxDim,opt={}){
   });
   if(keyH){
     g.fillStyle='#ffffff';g.fillRect(0,H,W,keyH);
-    S.regions.forEach((r,i)=>{
+    g.font=font;const TR=zoneTree(),nw=Math.max(g.measureText('000.').width,...TR.map(z=>g.measureText(z.n+'. ').width));
+    TR.forEach(({r,n:zn},i)=>{
       const y=H+pad+i*lineH+lineH/2;g.fillStyle=r.color;g.beginPath();g.arc(pad+fs*.5,y,fs*.45,0,Math.PI*2);g.fill();
-      g.fillStyle='#14181f';g.font=font;const n=`${i+1}.`;g.fillText(n,pad+fs*1.4,y);
-      g.font=`400 ${fs}px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif`;let t=r.label||'Untitled';const x0=pad+fs*1.4+g.measureText('000.').width,mx=W-x0-pad;
+      g.fillStyle='#14181f';g.font=font;const n=`${zn}.`;g.fillText(n,pad+fs*1.4,y);
+      g.font=`400 ${fs}px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif`;let t=r.label||'Untitled';const x0=pad+fs*1.4+nw,mx=W-x0-pad;
       while(t.length>1&&g.measureText(t).width>mx)t=t.slice(0,-2)+'…';g.fillText(t,x0,y);
     });
   }
@@ -1364,10 +1410,10 @@ function cropCanvas(src,r,size){
 const docTitle=()=>S.sample?'Sample drawing':baseName()||'Photo';
 async function docHTML(o){
   const c=await annotatedCanvas(o.maxDim||2000,o),img=c.toDataURL('image/jpeg',.9),clean=o.crops?await annotatedCanvas(o.maxDim||2000,{numbers:false}):null;
-  const secs=S.regions.map((r,i)=>{
+  const secs=zoneTree().map(({r,n,d})=>{
     const crop=o.crops?`<img class="crop" alt="" src="${cropCanvas(clean,r,480).toDataURL('image/jpeg',.88)}">`:'';
     const chips=[r.category,...r.tags].filter(Boolean).map(esc).join(' · ');
-    return `<section><h2><span class="n" style="background:${esc(r.color)}">${i+1}</span>${esc(r.label||'Untitled')}</h2>${chips?`<div class="chips">${chips}</div>`:''}${crop}${r.note.trim()?md(r.note):'<p class="none">No note.</p>'}</section>`;
+    return `<section${d?` class="sub" style="margin-left:${Math.min(d,3)*28}px"`:''}><h2><span class="n" style="background:${esc(r.color)}">${n}</span>${esc(r.label||'Untitled')}</h2>${chips?`<div class="chips">${chips}</div>`:''}${crop}${r.note.trim()?md(r.note):'<p class="none">No note.</p>'}</section>`;
   }).join('');
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(docTitle())}</title><style>
 body{font:15px/1.6 Georgia,'Times New Roman',serif;color:#14181f;max-width:820px;margin:0 auto;padding:32px}
@@ -1376,6 +1422,7 @@ img.photo{width:100%;height:auto;display:block;margin:0 0 22px}
 section{border-top:1px solid #d9dee6;padding-top:10px;margin-bottom:18px;overflow:hidden}
 h2{font-size:18px;margin:0 0 2px;display:flex;align-items:center;gap:9px;break-after:avoid}
 h3,h4,h5{break-after:avoid;margin:.9em 0 .3em}
+section.sub h2{font-size:16px}
 .n{flex:none;min-width:24px;height:24px;padding:0 6px;border-radius:12px;color:#fff;font:600 12.5px system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .crop{float:right;max-width:200px;max-height:200px;margin:4px 0 8px 16px;border:1px solid #d9dee6}
 blockquote{margin:.6em 0;padding:.1em .9em;border-left:3px solid #d9dee6;color:#586272}
@@ -1457,9 +1504,8 @@ async function docxBlob(o){
   const add=async cv=>{const b=await canvasBlob(cv,'image/jpeg',.9);imgs.push({data:new Uint8Array(await b.arrayBuffer()),w:cv.width,h:cv.height});return imgs.length;};
   let body=wP(wRuns(docTitle()),'Title')+wP(wRuns(`${S.regions.length} ${S.regions.length===1?'zone':'zones'}${S.img?' · '+S.img.name:''}`),'Subtitle');
   const n0=await add(c);body+=wP(wImg('rIdImg'+n0,n0,c.width,c.height,[6.5,7.5]),'','<w:jc w:val="center"/>');
-  for(let i=0;i<S.regions.length;i++){
-    const r=S.regions[i];
-    body+=wP(`<w:r><w:rPr><w:color w:val="${(r.color||'#586272').replace('#','').toUpperCase()}"/></w:rPr><w:t xml:space="preserve">${i+1}. </w:t></w:r>`+wRuns(r.label||'Untitled'),'Heading1');
+  for(const {r,n,d} of zoneTree()){
+    body+=wP(`<w:r><w:rPr><w:color w:val="${(r.color||'#586272').replace('#','').toUpperCase()}"/></w:rPr><w:t xml:space="preserve">${n}. </w:t></w:r>`+wRuns(r.label||'Untitled'),d?'Heading2':'Heading1');
     const chips=[r.category,...r.tags].filter(Boolean).join(' · ');if(chips)body+=wP(wRuns(chips),'Caption');
     if(o.crops){const cc=cropCanvas(clean,r,600),k=await add(cc);body+=wP(wImg('rIdImg'+k,k,cc.width,cc.height,[2.6,2.6]));}
     body+=r.note.trim()?wNote(r.note):wP('<w:r><w:rPr><w:i/></w:rPr><w:t>No note.</w:t></w:r>');
@@ -1493,7 +1539,7 @@ function projectDoc(dataUrl,extra){const d=docFor('normalized');d.image.dataUrl=
 async function notesMarkdown(o){
   let t=`# ${docTitle()}\n\n${S.regions.length} annotated ${S.regions.length===1?'zone':'zones'}.\n\n`;
   if(o&&o.embed){const c=await annotatedCanvas(o.maxDim===Infinity?1600:Math.min(o.maxDim,1600),o);t+=`![The photo with numbered zones](${c.toDataURL('image/jpeg',.85)})\n\n`;}
-  S.regions.forEach((r,i)=>{t+=`## ${i+1}. ${r.label||'Untitled'}\n\n*${r.category}${r.tags.length?' · '+r.tags.join(', '):''}*\n\n${r.note.trim()||'(no note)'}\n\n`;});
+  zoneTree().forEach(({r,n,d})=>{t+=`${'#'.repeat(2+Math.min(d,3))} ${n}. ${r.label||'Untitled'}\n\n*${r.category}${r.tags.length?' · '+r.tags.join(', '):''}*\n\n${r.note.trim()||'(no note)'}\n\n`;});
   return t;
 }
 async function shareablePage(maxDim,editable){
@@ -1611,8 +1657,8 @@ function renderRead(){
   $('#readCount').textContent=n?`${n} ${n===1?'zone':'zones'}, in marker order`:'';
   $('#readPrint').disabled=!S.img;
   if(!n){box.innerHTML='<p class="empty">No zones yet. Draw one on the photo, or import zones from an AI model.</p>';return;}
-  box.innerHTML=S.regions.map((r,i)=>{const chips=[r.category,...r.tags].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('');
-    return `<section class="rsec${r.id===S.sel?' on':''}" data-rid="${esc(r.id)}"><h3><span class="rnum" style="background:${esc(r.color)}">${i+1}</span><span>${esc(r.label||'Untitled')}</span>${edit?`<button type="button" class="btn sm redit" data-redit="${esc(r.id)}">Edit</button>`:''}</h3>${chips?`<div class="row" style="gap:4px;margin-bottom:4px">${chips}</div>`:''}<div class="body">${r.note.trim()?md(r.note):'<p class="muted">No note yet.</p>'}</div></section>`;}).join('');
+  box.innerHTML=zoneTree().map(({r,n:zn,d})=>{const chips=[r.category,...r.tags].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('');
+    return `<section class="rsec${r.id===S.sel?' on':''}" data-rid="${esc(r.id)}"${d?` style="padding-left:${12+Math.min(d,3)*22}px"`:''}><h3><span class="rnum" style="background:${esc(r.color)}">${zn}</span><span>${esc(r.label||'Untitled')}</span>${edit?`<button type="button" class="btn sm redit" data-redit="${esc(r.id)}">Edit</button>`:''}</h3>${chips?`<div class="row" style="gap:4px;margin-bottom:4px">${chips}</div>`:''}<div class="body">${r.note.trim()?md(r.note):'<p class="muted">No note yet.</p>'}</div></section>`;}).join('');
   const on=box.querySelector('.rsec.on');if(on)on.scrollIntoView({block:'nearest'});
 }
 $('#readAll').addEventListener('click',e=>{
@@ -1707,6 +1753,7 @@ function formatSpec(o){
     'Keep boxes tight around the visible part of the thing. If something is partly hidden, box only what shows.',
     'List regions in reading order: top to bottom, then left to right.',
     'Notes are Markdown. A note may point to another region with [[2]], where the number is that region’s position in the list (first region is 1).',
+    'If a region is clearly a part of another region you listed (the door of a building, the hands of a person), you may give it "parent": "<that region’s id>". Most regions have no parent.',
     'Do not guess. If you are unsure about a region, lower its "confidence" and say why in the note instead of leaving it out or inventing detail.',
     'Reply with one JSON object in a single '+FENCE+'json code block and nothing outside it. If you need to tell me something, put it in a top-level "comments" string.'
   ];
@@ -1747,7 +1794,7 @@ function updatePromptUI(){
   $('#pFocusLbl').textContent=lbl;
   $('#pOut').value=buildPrompt(o);
   $('#pHow').innerHTML=`<strong>Using ${esc(T.name)}</strong><ol>${T.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><ul>${T.tips.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`;
-  $('#pRef').innerHTML=md(`**Top level:** \`schema\` ("${SCHEMA}"), \`coords\` (normalized, permille or pixels), optional \`image\` {width, height}, \`regions\` (list), optional \`comments\`.\n\n**Region:** \`id\`, \`label\`, \`category\`, \`tags\` (list), \`color\` (#rrggbb), \`note\` (Markdown), plus one geometry.\n\n**Geometry keys the importer understands**\n- \`box\` [x, y, w, h] (also \`bbox\`, as COCO uses)\n- \`box_xyxy\` [x1, y1, x2, y2]\n- \`box_2d\` [ymin, xmin, ymax, xmax] in 0 to 1000 (Gemini style)\n- \`polygon\` [[x, y], ...] (also \`points\`, or COCO \`segmentation\`)\n- \`ellipse\` [cx, cy, rx, ry]\n- \`point\` [x, y]\n\nBoxes given as objects ({x, y, width, height}) also work. The importer guesses the coordinate system when \`coords\` is missing.`);
+  $('#pRef').innerHTML=md(`**Top level:** \`schema\` ("${SCHEMA}"), \`coords\` (normalized, permille or pixels), optional \`image\` {width, height}, \`regions\` (list), optional \`comments\`.\n\n**Region:** \`id\`, \`label\`, \`category\`, \`tags\` (list), \`color\` (#rrggbb), \`note\` (Markdown), optional \`parent\` (the id of the zone it sits inside, for subzones numbered 3.1, 3.2), plus one geometry. Nested \`children\` lists are read as subzones too.\n\n**Geometry keys the importer understands**\n- \`box\` [x, y, w, h] (also \`bbox\`, as COCO uses)\n- \`box_xyxy\` [x1, y1, x2, y2]\n- \`box_2d\` [ymin, xmin, ymax, xmax] in 0 to 1000 (Gemini style)\n- \`polygon\` [[x, y], ...] (also \`points\`, or COCO \`segmentation\`)\n- \`ellipse\` [cx, cy, rx, ry]\n- \`point\` [x, y]\n\nBoxes given as objects ({x, y, width, height}) also work. The importer guesses the coordinate system when \`coords\` is missing.`);
 }
 ['#pTarget','#pTask','#pShape','#pNote','#pFocus','#pCtx','#pVerify','#pGrid'].forEach(s=>$(s).addEventListener('input',updatePromptUI));
 $('#pToImport').onclick=()=>{setTab('data');$('#impText').focus();};
@@ -1890,13 +1937,13 @@ function scheduleSave(){clearTimeout(saveT);saveT=setTimeout(async()=>{if(!S.img
 
 /* ---------- help ---------- */
 const showHelp=()=>modal({title:'How it works',html:`
-<p style="margin:0 0 8px"><strong>Annotate by hand.</strong> Open a photo, pick Box, Ellipse, Outline, Lasso or Point, draw on it, then write in the Notes tab. Notes take Markdown, so a zone can hold a sentence or a full essay. Use [[3]] in a note to link to zone 3.</p>
+<p style="margin:0 0 8px"><strong>Annotate by hand.</strong> Open a photo, pick Box, Ellipse, Outline, Lasso or Point, draw on it, then write in the Notes tab. Notes take Markdown, so a zone can hold a sentence or a full essay. Use [[3]] in a note to link to zone 3. To mark a part of a zone (a door in a barn), select the zone and click Add subzone: it is numbered under it as 3.1, 3.2.</p>
 <p style="margin:0 0 8px"><strong>Annotate with an AI.</strong> In the Prompts tab choose a tool and what to find, copy the prompt into that tool with your photo, then paste the reply into Data &rarr; Import. Fix any rough outlines by dragging. To get notes written for zones you drew yourself, choose "Write notes for the zones I already drew" and import with "Update existing zones by id".</p>
 <p style="margin:0 0 8px"><strong>Read and share.</strong> View mode turns zones into clickable hotspots, and the Read all tab shows every note in marker order. File &rarr; Export saves the photo, zones and notes as a shareable page, a PDF, a Word document, Markdown or an annotated picture. Save project (Ctrl+S) keeps a file you can open again later.</p>
 <p style="margin:0 0 8px"><strong>Make room.</strong> Hide the notes panel with the tab on its edge or <kbd>\\</kbd>, and put the photo or the notes full screen from their Full screen buttons.</p>
 <table><tr><td><kbd>V</kbd> <kbd>B</kbd> <kbd>E</kbd> <kbd>P</kbd> <kbd>L</kbd> <kbd>O</kbd></td><td>Select, box, ellipse, outline, magnetic lasso, point</td></tr>
 <tr><td><kbd>Arrows</kbd></td><td>Nudge selected zone (Shift for bigger steps). In View mode, step between zones</td></tr>
-<tr><td><kbd>Del</kbd></td><td>Delete selected zone</td></tr>
+<tr><td><kbd>Del</kbd></td><td>Delete selected zone (its subzones move up a level)</td></tr>
 <tr><td><kbd>F</kbd> / <kbd>\\</kbd></td><td>Photo full screen / hide or show the notes panel</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>E</kbd> / <kbd>P</kbd> / <kbd>O</kbd></td><td>Save project, export, print or save as PDF, open an image</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo and redo</td></tr>
@@ -1940,7 +1987,7 @@ async function init(){
     const ses=await idb.get('session');
     if(ses&&ses.blob){
       await setImage(URL.createObjectURL(ses.blob),ses.name,ses.blob,false);
-      S.regions=(ses.regions||[]);S.hist=[];S.fut=[];S.sel=null;applyMode();return;
+      S.regions=(ses.regions||[]);cleanParents();S.hist=[];S.fut=[];S.sel=null;applyMode();return;
     }
   }catch(e){}
   await loadSample();
