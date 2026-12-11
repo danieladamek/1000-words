@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>1000 Words</title>
+<meta name="description" content="1000 Words: annotate any photo. Draw boxes, outlines or points on an image and attach a note, paragraph or essay to each zone. Import zones from Claude, ChatGPT or Gemini with built-in prompts. Runs entirely in your browser; your photos never leave your device.">
+<meta property="og:title" content="1000 Words">
+<meta property="og:description" content="Annotate any photo with notes and essays, by hand or with AI-generated zones. Private, in-browser, free.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23c2410c%27/%3E%3Crect x=%277%27 y=%277%27 width=%2718%27 height=%2718%27 rx=%272%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%272.5%27 stroke-dasharray=%274 3%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%273%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Layout: header on top; neutral dark stage for the photo beside a tabbed side panel (Notes / Data / Prompts). */
+:root{
+  --bg:#f2f4f7;--panel:#ffffff;--ink:#14181f;--muted:#586272;--line:#d9dee6;--soft:#eceff4;
+  --accent:#c2410c;--accent-ink:#ffffff;--focus:#2563eb;--danger:#b42318;--stage:#1b1e24;
+  --font:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;
+  --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1217;--panel:#171b22;--ink:#e8ebf0;--muted:#9aa4b2;--line:#2a313c;--soft:#1f252e;
+    --accent:#fb923c;--accent-ink:#1a0e05;--focus:#7aa2ff;--danger:#f97066;--stage:#0b0d11;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1217;--panel:#171b22;--ink:#e8ebf0;--muted:#9aa4b2;--line:#2a313c;--soft:#1f252e;
+  --accent:#fb923c;--accent-ink:#1a0e05;--focus:#7aa2ff;--danger:#f97066;--stage:#0b0d11;color-scheme:dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono);font-size:12px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<style>
+.app{height:100%;display:grid;grid-template-rows:auto 1fr;min-height:0}
+.top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-weight:600;letter-spacing:.01em;margin-right:4px}
+.imgname{color:var(--muted);max-width:26ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:500}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--danger)}
+.btn.sm{padding:3px 8px;font-size:12.5px}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:6px 14px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--soft);color:var(--muted)}
+</style>
+<div class="app" id="app">
+  <header class="top">
+    <span class="brand">1000 Words</span>
+    <button class="btn primary" id="openBtn" type="button">Open image</button>
+    <input type="file" id="fileIn" accept="image/*" hidden>
+    <span class="imgname" id="imgName"></span>
+    <span class="spacer"></span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button type="button" id="modeEdit" aria-pressed="true">Edit</button>
+      <button type="button" id="modeView" aria-pressed="false">View</button>
+    </div>
+    <button class="btn" id="undoBtn" type="button" title="Undo (Ctrl+Z)">Undo</button>
+    <button class="btn" id="redoBtn" type="button" title="Redo (Ctrl+Shift+Z)">Redo</button>
+    <button class="btn" id="helpBtn" type="button" aria-label="Help and shortcuts">Help</button>
+  </header>
+
+  <main class="main" id="main">
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0}
+.main.wide{grid-template-columns:minmax(0,1fr) min(62vw,820px)}
+.stage{position:relative;background:var(--stage);min-width:0;min-height:0;display:flex}
+.viewport{flex:1;overflow:auto;display:flex;min-width:0;min-height:0}
+.canvas{position:relative;margin:auto;flex:none;box-shadow:0 8px 40px rgba(0,0,0,.45);background:#222}
+.canvas img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.canvas svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-x pan-y pinch-zoom}
+.canvas svg.draw{touch-action:none;cursor:crosshair}
+.overlay{position:absolute;display:flex;gap:6px;padding:6px;background:rgba(18,20,25,.78);backdrop-filter:blur(6px);border-radius:8px;color:#e8ebf0;z-index:3;flex-wrap:wrap;max-width:calc(100% - 24px)}
+.overlay .btn{background:transparent;color:#e8ebf0;border-color:rgba(255,255,255,.22);padding:4px 9px;font-size:13px}
+.overlay .btn:hover{background:rgba(255,255,255,.12)}
+.overlay .btn[aria-pressed="true"]{background:#f4f6fa;color:#14181f;border-color:#f4f6fa}
+.overlay kbd{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#cfd5de}
+.tools{top:12px;left:12px}
+.zoomc{top:12px;right:12px;justify-content:flex-end}
+.hint{position:absolute;left:12px;bottom:10px;z-index:2;color:#aab3c0;font-size:12px;max-width:calc(100% - 24px);text-shadow:0 1px 2px #000}
+.tip{position:fixed;z-index:20;pointer-events:none;background:#0d0f13;color:#fff;border-radius:6px;padding:4px 8px;font-size:12.5px;max-width:260px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.dropmask{position:absolute;inset:10px;border:2px dashed #f4f6fa;border-radius:12px;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;font-size:18px;z-index:9;pointer-events:none}
+.z{fill:var(--c);fill-opacity:.10;stroke:var(--c);stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer}
+.z:hover{fill-opacity:.28}
+.z.sel{fill-opacity:.24;stroke-width:3.5}
+.canvas.nooutline .z{fill-opacity:.001;stroke-opacity:0}
+.canvas.nooutline .z:hover,.canvas.nooutline .z.sel{fill-opacity:.24;stroke-opacity:1}
+.canvas.tool-draw .z{cursor:crosshair}
+.h{fill:#fff;stroke:#0d0f13;stroke-width:1.5;vector-effect:non-scaling-stroke;touch-action:none}
+.draft{fill:rgba(255,255,255,.12);stroke:#fff;stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;pointer-events:none}
+.badge{fill:#0d0f13;fill-opacity:.82;pointer-events:none}
+.badget{fill:#fff;font-family:var(--font);font-weight:600;pointer-events:none}
+.z{touch-action:none}
+</style>
+    <section class="stage" id="stage" aria-label="Photo">
+      <div class="overlay tools" id="tools" role="toolbar" aria-label="Drawing tools">
+        <button class="btn" type="button" data-tool="select" aria-pressed="true" title="Select and move (V)">Select <kbd>V</kbd></button>
+        <button class="btn" type="button" data-tool="box" aria-pressed="false" title="Draw a box (B)">Box <kbd>B</kbd></button>
+        <button class="btn" type="button" data-tool="ellipse" aria-pressed="false" title="Draw an ellipse (E)">Ellipse <kbd>E</kbd></button>
+        <button class="btn" type="button" data-tool="polygon" aria-pressed="false" title="Trace an outline (P)">Outline <kbd>P</kbd></button>
+        <button class="btn" type="button" data-tool="point" aria-pressed="false" title="Drop a point (O)">Point <kbd>O</kbd></button>
+      </div>
+      <div class="overlay zoomc" role="toolbar" aria-label="View options">
+        <button class="btn" type="button" id="zOut" aria-label="Zoom out">&minus;</button>
+        <button class="btn" type="button" id="zFit" title="Fit to window"><span id="zLbl">Fit</span></button>
+        <button class="btn" type="button" id="zIn" aria-label="Zoom in">+</button>
+        <button class="btn" type="button" id="tOutline" aria-pressed="true" title="Show zone outlines">Outlines</button>
+        <button class="btn" type="button" id="tLabels" title="Cycle zone labels">Labels: numbers</button>
+        <button class="btn" type="button" id="tSpot" aria-pressed="true" title="Dim everything except the selected zone in View mode">Spotlight</button>
+      </div>
+      <div class="viewport" id="viewport">
+        <div class="canvas" id="canvas">
+          <img id="photo" alt="The photo being annotated" draggable="false">
+          <svg id="ov" aria-label="Annotation layer"></svg>
+        </div>
+      </div>
+      <div class="hint" id="hint"></div>
+      <div class="dropmask" id="dropmask" hidden>Drop an image to open it</div>
+    </section>
+<style>
+.side{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
+.tabs{display:flex;align-items:center;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line)}
+.tab{border:0;background:none;padding:8px 12px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);font-weight:500}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tabs .btn{margin-left:auto;margin-bottom:4px}
+.pane{flex:1;min-height:0;display:none;flex-direction:column}
+.pane.on{display:flex}
+.scroll{overflow:auto;padding:14px;min-height:0;flex:1}
+.listbox{border-bottom:1px solid var(--line);display:flex;flex-direction:column;max-height:36%;min-height:120px}
+.listhead{display:flex;gap:8px;align-items:center;padding:8px 12px}
+.listhead input{flex:1;min-width:0}
+input[type=text],input[type=search],select,textarea{width:100%;padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+textarea{resize:vertical;line-height:1.5}
+.list{list-style:none;margin:0;padding:0 6px 8px;overflow:auto;flex:1}
+.item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;padding:5px 8px;border-radius:6px;cursor:pointer}
+.item:hover{background:var(--soft)}
+.item[aria-current="true"]{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.num{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:2.2ch;text-align:right}
+.itx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{font-size:11.5px;border:1px solid var(--line);border-radius:99px;padding:0 7px;color:var(--muted);white-space:nowrap}
+.editor{flex:1;min-height:0;overflow:auto;padding:14px}
+.empty{color:var(--muted);margin:0}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.field>label,.lbl{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.sw[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--panel) inset}
+#note{min-height:230px}
+.md{line-height:1.6}
+.md h3,.md h4,.md h5{margin:1em 0 .3em;line-height:1.25}
+.md h3{font-size:1.2em}.md h4{font-size:1.08em}.md h5{font-size:1em}
+.md p{margin:.55em 0}.md ul,.md ol{padding-left:1.3em;margin:.5em 0}
+.md blockquote{margin:.6em 0;padding:.1em .9em;border-left:3px solid var(--line);color:var(--muted)}
+.md code{font-family:var(--mono);font-size:.9em;background:var(--soft);padding:0 4px;border-radius:4px}
+.md a{color:var(--focus)}
+.md hr{border:0;border-top:1px solid var(--line)}
+.xref{white-space:nowrap}
+.vh{font-size:20px;font-weight:600;margin:0 0 6px;line-height:1.25}
+.pv{border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-height:230px;background:var(--bg)}
+.sec{margin-bottom:22px}
+.sec h3{margin:0 0 8px;font-size:15px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.status{margin-top:8px;font-size:13px;min-height:1.3em}
+.status.err{color:var(--danger)}
+.status.ok{color:#1a7f4b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .status.ok{color:#5fd39a}}
+:root[data-theme="dark"] .status.ok{color:#5fd39a}
+.out{font-family:var(--mono);font-size:12px;min-height:150px}
+.note-box{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg);margin:8px 0}
+.note-box ol,.note-box ul{margin:.3em 0;padding-left:1.2em}
+details{margin:8px 0}
+summary{cursor:pointer;font-weight:500}
+</style>
+    <aside class="side" id="side">
+      <div class="tabs" role="tablist" aria-label="Side panel">
+        <button class="tab" role="tab" id="tb-notes" aria-selected="true" aria-controls="tab-notes" type="button">Notes</button>
+        <button class="tab" role="tab" id="tb-data" aria-selected="false" aria-controls="tab-data" type="button">Data</button>
+        <button class="tab" role="tab" id="tb-prompts" aria-selected="false" aria-controls="tab-prompts" type="button">Prompts</button>
+        <button class="btn sm" id="wideBtn" type="button" aria-pressed="false" title="Make the side panel wider for long notes">Wider</button>
+      </div>
+
+      <div class="pane on" id="tab-notes" role="tabpanel" aria-labelledby="tb-notes">
+        <div class="listbox">
+          <div class="listhead"><input id="q" type="search" placeholder="Filter zones" aria-label="Filter zones"><span id="count" class="muted"></span></div>
+          <ul class="list" id="list"></ul>
+        </div>
+        <div class="editor" id="editor">
+          <p class="empty" id="edEmpty"></p>
+          <div id="edForm" hidden>
+            <div class="field"><label for="fLabel">Label</label><input type="text" id="fLabel" placeholder="Short name for this zone"></div>
+            <div class="row" style="margin-bottom:12px">
+              <div class="field" style="flex:1;min-width:130px;margin:0"><label for="fCat">Category</label><input type="text" id="fCat" list="cats" placeholder="person, animal, object..."><datalist id="cats"><option>person</option><option>animal</option><option>object</option><option>text</option><option>area</option><option>other</option></datalist></div>
+              <div class="field" style="flex:1.4;min-width:140px;margin:0"><label for="fTags">Tags (comma separated)</label><input type="text" id="fTags" placeholder="front row, family"></div>
+            </div>
+            <div class="field"><span class="lbl">Colour</span><div class="row" id="swatches" role="group" aria-label="Zone colour"></div></div>
+            <div class="field">
+              <div class="row" style="justify-content:space-between"><label for="note" class="lbl">Note</label>
+                <span class="seg"><button type="button" id="wrBtn" aria-pressed="true">Write</button><button type="button" id="pvBtn" aria-pressed="false">Preview</button></span></div>
+              <textarea id="note" placeholder="Write a note, a thought, a paragraph or an essay. Markdown works: # headings, **bold**, *italic*, - lists, [[3]] links to zone 3."></textarea>
+              <div class="pv md" id="pv" hidden></div>
+              <span class="muted" id="wc"></span>
+            </div>
+            <div class="row"><button class="btn sm" id="dupBtn" type="button">Duplicate <kbd>Ctrl+D</kbd></button><button class="btn sm danger" id="delBtn" type="button">Delete <kbd>Del</kbd></button><span class="mono muted" id="geo"></span></div>
+          </div>
+          <div id="vwForm" hidden>
+            <h2 class="vh" id="vLabel"></h2>
+            <div class="row" id="vChips" style="margin-bottom:10px"></div>
+            <div class="md" id="vNote"></div>
+            <div class="row" style="margin-top:16px"><button class="btn sm" id="prevBtn" type="button">Previous</button><button class="btn sm" id="nextBtn" type="button">Next</button><span class="muted" id="vPos"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane" id="tab-data" role="tabpanel" aria-labelledby="tb-data">
+        <div class="scroll">
+          <section class="sec">
+            <h3>Import zones from an AI reply</h3>
+            <p class="muted" style="margin:0 0 8px">Paste the model's whole reply or just its JSON. Prose around the JSON, code fences and trailing commas are handled.</p>
+            <textarea id="impText" rows="7" class="out" placeholder='{"schema":"photo-annotations/1","regions":[ ... ]}'></textarea>
+            <div class="row" style="margin-top:8px">
+              <select id="impMode" style="width:auto" aria-label="How to merge">
+                <option value="add">Add to existing zones</option>
+                <option value="update">Update existing zones by id (notes, labels)</option>
+                <option value="replace">Replace all zones</option>
+              </select>
+              <label class="row" style="gap:4px"><input type="checkbox" id="impGeo"> also move/reshape matched zones</label>
+            </div>
+            <div class="row" style="margin-top:8px"><button class="btn primary" id="impBtn" type="button">Import</button><button class="btn" id="impFileBtn" type="button">Load a .json file</button><input type="file" id="impFile" accept=".json,application/json,text/plain" hidden></div>
+            <div class="status" id="impStatus" role="status" aria-live="polite"></div>
+          </section>
+          <section class="sec">
+            <h3>Export</h3>
+            <div class="grid2">
+              <button class="btn" id="exJson" type="button">Zones as JSON</button>
+              <button class="btn" id="exProject" type="button">Project JSON with image</button>
+              <button class="btn" id="exHtml" type="button">Standalone viewer .html</button>
+              <button class="btn" id="exMd" type="button">All notes as Markdown</button>
+            </div>
+            <p class="muted" style="margin:8px 0">The standalone viewer is this app plus your photo and notes in one file. It opens in View mode and works offline.</p>
+            <textarea id="outText" class="out" rows="8" readonly aria-label="Export output" placeholder="Export output appears here"></textarea>
+            <div class="row" style="margin-top:8px"><button class="btn" id="outCopy" type="button" disabled>Copy</button><button class="btn" id="outDl" type="button" disabled>Download</button><span class="muted" id="outInfo"></span></div>
+          </section>
+          <section class="sec">
+            <h3>Clear</h3>
+            <button class="btn danger" id="clearBtn" type="button">Delete all zones</button>
+            <p class="muted" style="margin:8px 0 0">Your work is saved automatically in this browser only. Export to keep a copy elsewhere.</p>
+          </section>
+        </div>
+      </div>
+
+      <div class="pane" id="tab-prompts" role="tabpanel" aria-labelledby="tb-prompts">
+        <div class="scroll">
+          <p class="muted" style="margin:0 0 12px">Pick the AI tool and what to find. Paste the prompt together with your photo into that tool, then bring its reply to Data &rarr; Import.</p>
+          <div class="field"><label for="pTarget">AI tool</label>
+            <select id="pTarget">
+              <option value="claude">Claude</option><option value="chatgpt">ChatGPT</option><option value="gemini">Gemini</option>
+              <option value="qwen">Qwen-VL and other open vision models</option><option value="other">Any other model</option>
+            </select></div>
+          <div class="field"><label for="pTask">What to find</label>
+            <select id="pTask">
+              <option value="people">Every person</option><option value="animals">Every animal</option><option value="objects">Objects</option>
+              <option value="text">Text, signs and labels</option><option value="scene">Areas of interest in the scene</option>
+              <option value="custom">Something else (describe below)</option><option value="update">Write notes for the zones I already drew</option>
+              <option value="spec">Format spec only, for custom instructions</option>
+            </select></div>
+          <div class="field"><label for="pFocus" id="pFocusLbl">Narrow it down (optional)</label><input type="text" id="pFocus" placeholder="e.g. back row only, or chairs and windows"></div>
+          <div class="row">
+            <div class="field" style="flex:1;min-width:120px"><label for="pShape">Outlines</label><select id="pShape"><option value="box">Boxes</option><option value="both">Boxes and polygons</option></select></div>
+            <div class="field" style="flex:1;min-width:120px"><label for="pNote">Notes</label><select id="pNote"><option value="none">No notes</option><option value="line" selected>One line</option><option value="para">A paragraph</option><option value="essay">An essay</option></select></div>
+          </div>
+          <div class="field"><label for="pCtx">Context for the model (optional)</label><textarea id="pCtx" rows="3" placeholder="Occasion, place, date, names you know. Example: Family reunion, Florida, November 2010. Front row left to right: ..."></textarea></div>
+          <label class="row" style="gap:6px;margin-bottom:6px"><input type="checkbox" id="pVerify" checked> Ask it to draw and check its own boxes if it can run code</label>
+          <label class="row" style="gap:6px;margin-bottom:12px"><input type="checkbox" id="pGrid"> I will also attach the grid copy of the photo (more precise)</label>
+          <textarea id="pOut" class="out" rows="12" readonly aria-label="Generated prompt"></textarea>
+          <div class="row" style="margin-top:8px"><button class="btn primary" id="pCopy" type="button">Copy prompt</button><button class="btn" id="pGridBtn" type="button">Make grid copy of photo</button><button class="btn" id="pToImport" type="button">Go to Import</button></div>
+          <div class="status" id="pStatus" role="status" aria-live="polite"></div>
+          <div class="note-box" id="pHow"></div>
+          <details><summary>Format reference</summary><div class="md" id="pRef" style="margin-top:8px"></div></details>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:0;max-width:min(720px,94vw);width:100%}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.dh{padding:14px 18px 0;font-size:17px;font-weight:600;margin:0}
+.db{padding:10px 18px;max-height:70vh;overflow:auto}
+.df{padding:10px 18px 16px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.db img{max-width:100%;border-radius:6px;display:block}
+.db table{border-collapse:collapse;width:100%}
+.db td{padding:3px 8px 3px 0;vertical-align:top}
+@media (max-width:900px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100%;display:block}
+  .main,.main.wide{display:block}
+  .stage{height:62vh}
+  .side{border-left:0;border-top:1px solid var(--line);min-height:70vh}
+  .listbox{max-height:240px}
+  .editor{overflow:visible}
+  #wideBtn{display:none}
+  .hint{display:none}
+  .zoomc{top:auto;bottom:10px;right:10px}
+}
+</style>
+<dialog id="dlg" aria-labelledby="dlgT"><h2 class="dh" id="dlgT"></h2><div class="db" id="dlgB"></div><div class="df" id="dlgF"></div></dialog>
+<div class="tip" id="tip" hidden></div>
+
+<script type="application/json" id="embedded-data"></script>
+<script>
+(()=>{
+'use strict';
+/* Capture our own source before the script touches the DOM, so the app can export itself as a standalone viewer. */
+const SRC_HTML=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).replace(/ data-theme="[^"]*"/,'');
+
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const rd=(v,n=4)=>Math.round(v*10**n)/10**n;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const el=(tag,attrs={},...kids)=>{const n=document.createElement(tag);for(const k in attrs){if(k==='class')n.className=attrs[k];else n.setAttribute(k,attrs[k]);}n.append(...kids);return n;};
+const PALETTE=['#e5484d','#3e63dd','#30a46c','#f76b15','#8e4ec6','#0b9aa6','#d6409f','#ab6400','#889096'];
+const CATCOL={person:'#3e63dd',animal:'#30a46c',object:'#f76b15',text:'#8e4ec6',area:'#0b9aa6',other:'#889096'};
+const colorFor=(cat,i)=>CATCOL[String(cat||'').toLowerCase()]||PALETTE[i%PALETTE.length];
+const FENCE='```';
+const SCHEMA='photo-annotations/1';
+
+/* ---------- state ---------- */
+const S={img:null,regions:[],sel:null,mode:'edit',tool:'select',zoom:1,fit:true,outlines:true,labels:1,spot:true,hist:[],fut:[],filter:'',sample:false,out:null,tab:'notes'};
+let uid=1;
+const newId=()=>{let id;do{id='r'+(uid++)}while(S.regions.some(r=>r.id===id));return id;};
+const byId=id=>S.regions.find(r=>r.id===id);
+const ov=$('#ov'),canvas=$('#canvas'),photo=$('#photo'),vp=$('#viewport');
+
+/* ---------- geometry ---------- */
+function bbox(s){
+  switch(s.type){
+    case 'box':return[s.x,s.y,s.x+s.w,s.y+s.h];
+    case 'ellipse':return[s.cx-s.rx,s.cy-s.ry,s.cx+s.rx,s.cy+s.ry];
+    case 'point':return[s.x,s.y,s.x,s.y];
+    default:{const xs=s.pts.map(p=>p[0]),ys=s.pts.map(p=>p[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];}
+  }
+}
+function area(s){
+  if(s.type==='box')return s.w*s.h;
+  if(s.type==='ellipse')return Math.PI*s.rx*s.ry;
+  if(s.type==='polygon'){let a=0;const p=s.pts;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1];}return Math.abs(a)/2;}
+  return 0;
+}
+function translate(s,dx,dy){
+  const c=JSON.parse(JSON.stringify(s));
+  if(c.type==='box'||c.type==='point'){c.x+=dx;c.y+=dy;}
+  else if(c.type==='ellipse'){c.cx+=dx;c.cy+=dy;}
+  else c.pts=c.pts.map(p=>[p[0]+dx,p[1]+dy]);
+  return c;
+}
+function toBox(s){const b=bbox(s);return{type:'box',x:b[0],y:b[1],w:b[2]-b[0],h:b[3]-b[1]};}
+
+/* ---------- history ---------- */
+let lastKey='',lastT=0;
+function pushHist(before){S.hist.push(before);if(S.hist.length>80)S.hist.shift();S.fut=[];}
+function mutate(fn,key,opts){
+  const before=JSON.stringify(S.regions);fn();
+  if(before===JSON.stringify(S.regions))return;
+  const now=Date.now();
+  if(!(key&&key===lastKey&&now-lastT<1500))pushHist(before);
+  lastKey=key||'';lastT=now;
+  changed(opts);
+}
+function undo(){if(!S.hist.length)return;S.fut.push(JSON.stringify(S.regions));S.regions=JSON.parse(S.hist.pop());if(!byId(S.sel))S.sel=null;lastKey='';changed();}
+function redo(){if(!S.fut.length)return;S.hist.push(JSON.stringify(S.regions));S.regions=JSON.parse(S.fut.pop());if(!byId(S.sel))S.sel=null;lastKey='';changed();}
+
+/* ---------- markdown ---------- */
+function mdInline(t){
+  t=esc(t);
+  t=t.replace(/`([^`]+)`/g,'<code>$1</code>');
+  t=t.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+  t=t.replace(/(^|[\s(])\*([^*\s][^*]*)\*/g,'$1<em>$2</em>');
+  t=t.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  t=t.replace(/\[\[(\d+)\]\]/g,(m,n)=>{const r=S.regions[n-1];return r?`<a href="#" class="xref" data-goto="${esc(r.id)}">${n}${r.label?' '+esc(r.label):''}</a>`:m;});
+  return t;
+}
+function md(src){
+  const lines=String(src||'').replace(/\r/g,'').split('\n');let html='',para=[],list=null;
+  const fp=()=>{if(para.length){html+='<p>'+para.map(mdInline).join('<br>')+'</p>';para=[];}};
+  const fl=()=>{if(list){html+=`</${list}>`;list=null;}};
+  for(const ln of lines){
+    let m;
+    if(!ln.trim()){fp();fl();continue;}
+    if((m=ln.match(/^(#{1,3})\s+(.*)$/))){fp();fl();const lv=m[1].length+2;html+=`<h${lv}>${mdInline(m[2])}</h${lv}>`;continue;}
+    if(/^\s*(-{3,}|\*{3,})\s*$/.test(ln)){fp();fl();html+='<hr>';continue;}
+    if((m=ln.match(/^>\s?(.*)$/))){fp();fl();html+=`<blockquote>${mdInline(m[1])}</blockquote>`;continue;}
+    if((m=ln.match(/^\s*[-*]\s+(.*)$/))){fp();if(list!=='ul'){fl();html+='<ul>';list='ul';}html+=`<li>${mdInline(m[1])}</li>`;continue;}
+    if((m=ln.match(/^\s*\d+[.)]\s+(.*)$/))){fp();if(list!=='ol'){fl();html+='<ol>';list='ol';}html+=`<li>${mdInline(m[1])}</li>`;continue;}
+    fl();para.push(ln);
+  }
+  fp();fl();return html;
+}
+
+/* ---------- dialog ---------- */
+const dlg=$('#dlg');
+function modal({title,html,node,buttons}){
+  return new Promise(res=>{
+    $('#dlgT').textContent=title;const b=$('#dlgB');b.replaceChildren();
+    if(node)b.append(node);else b.innerHTML=html||'';
+    $('#dlgF').replaceChildren(...buttons.map(x=>{const n=el('button',{class:'btn'+(x.primary?' primary':''),type:'button'},x.label);n.onclick=()=>{dlg.close();res(x.value);};return n;}));
+    dlg.onclose=()=>res(null);dlg.showModal();
+  });
+}
+const confirmBox=(title,msg,yes='Continue')=>modal({title,html:`<p style="margin:0">${esc(msg)}</p>`,buttons:[{label:'Cancel',value:false},{label:yes,value:true,primary:true}]});
+
+/* ---------- image loading ---------- */
+const loadHTMLImage=url=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Image failed to load'));i.src=url;});
+const readDataURL=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=()=>no(f.error);f.readAsDataURL(b);});
+function dataUrlToBlob(u){const m=u.match(/^data:([^,]*?)(;base64)?,(.*)$/s);if(!m)throw new Error('Bad data URL');const mime=(m[1]||'').split(';')[0]||'image/png';
+  if(!m[2])return new Blob([decodeURIComponent(m[3])],{type:mime});
+  const bin=atob(m[3]);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:mime});}
+
+async function setImage(url,name,blob,sample){
+  const im=await loadHTMLImage(url);
+  if(S.img&&S.img.blobUrl)URL.revokeObjectURL(S.img.blobUrl);
+  S.img={url,name:name||'image',w:im.naturalWidth,h:im.naturalHeight,blob:blob||null,blobUrl:blob?url:null};
+  S.sample=!!sample;photo.src=url;
+  $('#imgName').textContent=(sample?'Sample drawing':S.img.name)+` (${S.img.w}×${S.img.h})`;
+  canvas.hidden=false;fitView();renderAll();updatePromptUI();
+}
+async function openFile(file){
+  if(!file||!/^image\//.test(file.type)){setStatus('#impStatus','That file is not an image.','err');return;}
+  if(S.regions.length&&!S.sample){
+    const keep=await modal({title:'Open a new image?',html:'<p style="margin:0">You have zones on the current photo. Zones use positions relative to the image, so you can keep them for a new version of the same photo, or start fresh.</p>',buttons:[{label:'Cancel',value:null},{label:'Start fresh',value:'fresh'},{label:'Keep zones',value:'keep',primary:true}]});
+    if(!keep)return;
+    if(keep==='fresh'){S.regions=[];S.sel=null;S.hist=[];S.fut=[];}
+  }else if(S.sample){S.regions=[];S.sel=null;S.hist=[];S.fut=[];}
+  await setImage(URL.createObjectURL(file),file.name,file,false);
+  S.mode='edit';applyMode();scheduleSave();
+}
+
+/* ---------- zoom ---------- */
+function setZoom(z,cx,cy){
+  if(!S.img)return;
+  z=clamp(z,0.02,12);const r=ov.getBoundingClientRect();let nx=.5,ny=.5;
+  if(cx!=null&&r.width){nx=(cx-r.left)/r.width;ny=(cy-r.top)/r.height;}
+  S.zoom=z;canvas.style.width=S.img.w*z+'px';canvas.style.height=S.img.h*z+'px';
+  if(cx!=null){const r2=ov.getBoundingClientRect();vp.scrollLeft+=(r2.left+nx*r2.width)-cx;vp.scrollTop+=(r2.top+ny*r2.height)-cy;}
+  $('#zLbl').textContent=S.fit?'Fit':Math.round(z*100)+'%';render();
+}
+function fitView(){if(!S.img)return;S.fit=true;const p=28;const z=Math.min((vp.clientWidth-p)/S.img.w,(vp.clientHeight-p)/S.img.h,4);setZoom(Math.max(z,0.02));vp.scrollLeft=0;vp.scrollTop=0;}
+vp.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();S.fit=false;setZoom(S.zoom*Math.exp(-e.deltaY*0.01),e.clientX,e.clientY);},{passive:false});
+new ResizeObserver(()=>{if(S.fit&&S.img)fitView();}).observe(vp);
+$('#zIn').onclick=()=>{S.fit=false;setZoom(S.zoom*1.25);};
+$('#zOut').onclick=()=>{S.fit=false;setZoom(S.zoom/1.25);};
+$('#zFit').onclick=fitView;
+
+/* ---------- SVG rendering ---------- */
+function shapeSVG(s,attr,k){
+  const W=S.img.w,H=S.img.h;
+  switch(s.type){
+    case 'box':return`<rect ${attr} x="${s.x*W}" y="${s.y*H}" width="${s.w*W}" height="${s.h*H}"/>`;
+    case 'ellipse':return`<ellipse ${attr} cx="${s.cx*W}" cy="${s.cy*H}" rx="${s.rx*W}" ry="${s.ry*H}"/>`;
+    case 'polygon':return`<polygon ${attr} points="${s.pts.map(p=>(p[0]*W)+','+(p[1]*H)).join(' ')}"/>`;
+    default:return`<circle ${attr} cx="${s.x*W}" cy="${s.y*H}" r="${8/k}"/>`;
+  }
+}
+const CUR={nw:'nwse-resize',se:'nwse-resize',ne:'nesw-resize',sw:'nesw-resize',n:'ns-resize',s:'ns-resize',e:'ew-resize',w:'ew-resize'};
+function render(){
+  if(!S.img)return;
+  const W=S.img.w,H=S.img.h,k=S.zoom;ov.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const sel=byId(S.sel),view=S.mode==='view';let out='';
+  if(view&&S.spot&&sel)out+=`<defs><mask id="spot"><rect width="${W}" height="${H}" fill="#fff"/>${shapeSVG(sel.shape,'fill="#000"',k)}</mask></defs><rect width="${W}" height="${H}" fill="rgba(0,0,0,.58)" mask="url(#spot)" pointer-events="none"/>`;
+  const order=S.regions.map((r,i)=>({r,i})).sort((a,b)=>area(b.r.shape)-area(a.r.shape));
+  for(const {r} of order)out+=shapeSVG(r.shape,`class="z${r.id===S.sel?' sel':''}" data-id="${esc(r.id)}" style="--c:${esc(r.color)}"`,k);
+  if(S.labels){
+    const fs=12/k,bh=19/k;
+    S.regions.forEach((r,i)=>{
+      const b=bbox(r.shape);const txt=S.labels===2&&r.label?`${i+1} ${r.label}`:String(i+1);
+      const t=txt.length>34?txt.slice(0,33)+'…':txt;const bw=(t.length*7.2+10)/k;
+      let x=b[0]*W,y=b[1]*H-bh;if(y<0)y=b[1]*H;if(x+bw>W)x=W-bw;
+      out+=`<g pointer-events="none"><rect class="badge" x="${x}" y="${y}" width="${bw}" height="${bh}" rx="${3/k}"/><text class="badget" x="${x+5/k}" y="${y+bh*0.72}" font-size="${fs}">${esc(t)}</text></g>`;
+    });
+  }
+  if(!view&&sel&&S.tool==='select'){
+    const hs=10/k,s=sel.shape;
+    const hnd=(x,y,n,cur)=>`<rect class="h" data-h="${n}" x="${x*W-hs/2}" y="${y*H-hs/2}" width="${hs}" height="${hs}" style="cursor:${cur}"/>`;
+    if(s.type==='box'||s.type==='ellipse'){
+      const b=bbox(s),mx=(b[0]+b[2])/2,my=(b[1]+b[3])/2;
+      out+=hnd(b[0],b[1],'nw',CUR.nw)+hnd(mx,b[1],'n',CUR.n)+hnd(b[2],b[1],'ne',CUR.ne)+hnd(b[2],my,'e',CUR.e)+hnd(b[2],b[3],'se',CUR.se)+hnd(mx,b[3],'s',CUR.s)+hnd(b[0],b[3],'sw',CUR.sw)+hnd(b[0],my,'w',CUR.w);
+    }else if(s.type==='polygon'){
+      s.pts.forEach((p,i)=>{out+=`<circle class="h" data-h="v${i}" cx="${p[0]*W}" cy="${p[1]*H}" r="${6/k}" style="cursor:move"/>`;});
+    }
+  }
+  const d=drag&&drag.kind==='create'?drag.draft:null;
+  if(d){
+    if(d.type==='polygon'){
+      const pts=d.pts.concat(d.cur?[d.cur]:[]);
+      out+=`<polyline class="draft" fill="none" points="${pts.map(p=>(p[0]*W)+','+(p[1]*H)).join(' ')}"/>`;
+      d.pts.forEach((p,i)=>{out+=`<circle cx="${p[0]*W}" cy="${p[1]*H}" r="${(i===0?7:4)/k}" fill="#fff" stroke="#0d0f13" stroke-width="1.5" vector-effect="non-scaling-stroke" pointer-events="none"/>`;});
+    }else out+=shapeSVG(d.type==='box'?{type:'box',x:Math.min(d.x0,d.x1),y:Math.min(d.y0,d.y1),w:Math.abs(d.x1-d.x0),h:Math.abs(d.y1-d.y0)}:{type:'ellipse',cx:(d.x0+d.x1)/2,cy:(d.y0+d.y1)/2,rx:Math.abs(d.x1-d.x0)/2,ry:Math.abs(d.y1-d.y0)/2},'class="draft"',k);
+  }
+  ov.innerHTML=out;
+  ov.classList.toggle('draw',!view&&S.tool!=='select');
+  canvas.classList.toggle('nooutline',!S.outlines);
+  canvas.classList.toggle('tool-draw',!view&&S.tool!=='select');
+}
+
+/* ---------- interaction ---------- */
+let drag=null;
+const pt=e=>{const r=ov.getBoundingClientRect();return[clamp((e.clientX-r.left)/r.width),clamp((e.clientY-r.top)/r.height)];};
+const pxDist=(a,b)=>Math.hypot((a[0]-b[0])*S.img.w*S.zoom,(a[1]-b[1])*S.img.h*S.zoom);
+
+ov.addEventListener('pointerdown',e=>{
+  if(!S.img||(e.pointerType==='mouse'&&e.button!==0))return;
+  const p=pt(e),zEl=e.target.closest('[data-id]'),hEl=e.target.closest('[data-h]');
+  if(S.mode==='view'){
+    if(zEl)select(zEl.dataset.id,{noReveal:true});
+    else if(S.sel){S.sel=null;renderAll();}
+    return;
+  }
+  if(S.tool==='select'){
+    const sel=byId(S.sel);
+    if(hEl&&sel){
+      ov.setPointerCapture(e.pointerId);
+      drag={kind:'handle',h:hEl.dataset.h,before:JSON.stringify(S.regions),orig:JSON.parse(JSON.stringify(sel.shape)),id:sel.id};return;
+    }
+    if(zEl){
+      const r=byId(zEl.dataset.id);select(r.id,{noReveal:true});
+      ov.setPointerCapture(e.pointerId);
+      drag={kind:'move',before:JSON.stringify(S.regions),orig:JSON.parse(JSON.stringify(r.shape)),p0:p,id:r.id,moved:false};return;
+    }
+    if(S.sel){S.sel=null;renderAll();}
+    ov.setPointerCapture(e.pointerId);
+    drag={kind:'pan',sx:e.clientX,sy:e.clientY,l:vp.scrollLeft,t:vp.scrollTop};return;
+  }
+  if(S.tool==='box'||S.tool==='ellipse'){
+    ov.setPointerCapture(e.pointerId);
+    drag={kind:'create',draft:{type:S.tool,x0:p[0],y0:p[1],x1:p[0],y1:p[1]}};return;
+  }
+  if(S.tool==='polygon'){
+    if(!drag||drag.kind!=='create')drag={kind:'create',draft:{type:'polygon',pts:[],cur:null}};
+    const d=drag.draft;
+    if(d.pts.length>=3&&pxDist(p,d.pts[0])<10){finishPolygon();return;}
+    d.pts.push(p);d.cur=p;render();return;
+  }
+  if(S.tool==='point'){addRegion({type:'point',x:p[0],y:p[1]});}
+});
+ov.addEventListener('pointermove',e=>{
+  if(!S.img)return;
+  const p=pt(e);
+  if(drag){
+    if(drag.kind==='pan'){vp.scrollLeft=drag.l-(e.clientX-drag.sx);vp.scrollTop=drag.t-(e.clientY-drag.sy);}
+    else if(drag.kind==='create'){const d=drag.draft;if(d.type==='polygon')d.cur=p;else{d.x1=p[0];d.y1=p[1];}render();}
+    else if(drag.kind==='move'){
+      const r=byId(drag.id),b=bbox(drag.orig);
+      const dx=clamp(p[0]-drag.p0[0],-b[0],1-b[2]),dy=clamp(p[1]-drag.p0[1],-b[1],1-b[3]);
+      if(Math.abs(dx)+Math.abs(dy)>0)drag.moved=true;
+      r.shape=translate(drag.orig,dx,dy);render();
+    }else if(drag.kind==='handle'){resizeTo(drag,p);render();}
+    tipHide();return;
+  }
+  if(S.mode==='view'||S.tool==='select'){
+    const z=e.target.closest&&e.target.closest('[data-id]');
+    if(z&&S.mode==='view'){const r=byId(z.dataset.id);if(r){const i=S.regions.indexOf(r)+1;tipShow(`${i}. ${r.label||'Untitled'}`,e);return;}}
+  }
+  if(drag&&drag.kind==='create'&&drag.draft.type==='polygon'){}
+  tipHide();
+});
+function finish(e){
+  if(!drag)return;
+  const d=drag;
+  if(d.kind==='create'&&d.draft.type!=='polygon'){
+    drag=null;const q=d.draft;const w=Math.abs(q.x1-q.x0),h=Math.abs(q.y1-q.y0);
+    if(w>0.004&&h>0.004){
+      addRegion(q.type==='box'?{type:'box',x:Math.min(q.x0,q.x1),y:Math.min(q.y0,q.y1),w,h}:{type:'ellipse',cx:(q.x0+q.x1)/2,cy:(q.y0+q.y1)/2,rx:w/2,ry:h/2});
+    }else render();
+    return;
+  }
+  if(d.kind==='move'||d.kind==='handle'){
+    drag=null;
+    if(JSON.stringify(S.regions)!==d.before){pushHist(d.before);lastKey='';changed();}
+    return;
+  }
+  if(d.kind==='pan')drag=null;
+}
+ov.addEventListener('pointerup',finish);
+ov.addEventListener('pointercancel',()=>{if(drag&&drag.kind!=='create'){const d=drag;drag=null;if(d.before){S.regions=JSON.parse(d.before);}renderAll();}});
+ov.addEventListener('pointerleave',tipHide);
+ov.addEventListener('dblclick',e=>{
+  if(S.mode!=='edit')return;
+  const p=pt(e);
+  if(S.tool==='polygon'&&drag&&drag.kind==='create'){
+    const d=drag.draft;if(d.pts.length>=2&&pxDist(d.pts[d.pts.length-1],d.pts[d.pts.length-2])<4)d.pts.pop();
+    if(d.pts.length>=3)finishPolygon();return;
+  }
+  if(S.tool!=='select')return;
+  const sel=byId(S.sel);if(!sel||sel.shape.type!=='polygon')return;
+  const hEl=e.target.closest('[data-h]');
+  if(hEl&&hEl.dataset.h[0]==='v'){
+    if(sel.shape.pts.length>3)mutate(()=>{sel.shape.pts.splice(+hEl.dataset.h.slice(1),1);});return;
+  }
+  const pts=sel.shape.pts;let best=-1,bd=1e9,bp=null;
+  for(let i=0;i<pts.length;i++){
+    const a=pts[i],b=pts[(i+1)%pts.length];const dx=b[0]-a[0],dy=b[1]-a[1];
+    const t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/((dx*dx+dy*dy)||1e-9));
+    const q=[a[0]+t*dx,a[1]+t*dy],dd=pxDist(p,q);if(dd<bd){bd=dd;best=i;bp=q;}
+  }
+  if(best>=0&&bd<14)mutate(()=>{sel.shape.pts.splice(best+1,0,bp);});
+});
+function finishPolygon(){
+  const d=drag&&drag.draft;if(!d||d.pts.length<3){drag=null;render();return;}
+  const pts=d.pts.map(p=>[rd(p[0]),rd(p[1])]);drag=null;addRegion({type:'polygon',pts});
+}
+function resizeTo(d,p){
+  const r=byId(d.id);if(!r)return;const o=d.orig;
+  if(d.h[0]==='v'){const pts=o.pts.map(q=>q.slice());pts[+d.h.slice(1)]=[p[0],p[1]];r.shape={type:'polygon',pts};return;}
+  const b=bbox(o);let [l,t,rt,bt]=b;const m=0.004;
+  if(d.h.includes('w'))l=Math.min(p[0],rt-m);
+  if(d.h.includes('e'))rt=Math.max(p[0],l+m);
+  if(d.h.includes('n'))t=Math.min(p[1],bt-m);
+  if(d.h.includes('s'))bt=Math.max(p[1],t+m);
+  r.shape=o.type==='box'?{type:'box',x:l,y:t,w:rt-l,h:bt-t}:{type:'ellipse',cx:(l+rt)/2,cy:(t+bt)/2,rx:(rt-l)/2,ry:(bt-t)/2};
+}
+function addRegion(shape,extra={}){
+  const r={id:newId(),label:'',category:extra.category||'area',tags:[],color:'',note:'',source:'manual',shape};
+  r.color=colorFor('',S.regions.length);
+  mutate(()=>{S.regions.push(r);});
+  S.tool='select';S.sel=r.id;updateTools();renderAll();setTab('notes');
+  setTimeout(()=>{const f=$('#fLabel');if(f){f.focus();}},30);
+}
+function select(id,o={}){S.sel=id;renderAll();if(!o.noReveal)reveal(id);if(S.tab!=='notes')setTab('notes');}
+function reveal(id){
+  const r=byId(id);if(!r||!S.img)return;const b=bbox(r.shape),k=S.zoom,W=S.img.w,H=S.img.h;
+  const x0=b[0]*W*k,x1=b[2]*W*k,y0=b[1]*H*k,y1=b[3]*H*k,cr=canvas.getBoundingClientRect(),vr=vp.getBoundingClientRect();
+  const offX=cr.left-vr.left,offY=cr.top-vr.top;
+  const L=offX+x0,R=offX+x1,T=offY+y0,B=offY+y1;
+  if(L<0||R>vp.clientWidth||T<0||B>vp.clientHeight){vp.scrollLeft+=(L+R)/2-vp.clientWidth/2;vp.scrollTop+=(T+B)/2-vp.clientHeight/2;}
+}
+const tip=$('#tip');
+function tipShow(t,e){tip.hidden=false;tip.textContent=t;tip.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';tip.style.top=(e.clientY+16)+'px';}
+function tipHide(){tip.hidden=true;}
+
+/* ---------- tools / mode ---------- */
+function updateTools(){
+  $$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===S.tool)));
+  const hints={select:'Click a zone to select it. Drag to move, drag handles to resize. Double-click an outline edge to add a point.',box:'Drag on the photo to draw a box.',ellipse:'Drag on the photo to draw an ellipse.',polygon:'Click to place points. Click the first point, press Enter or double-click to finish. Backspace removes the last point, Esc cancels.',point:'Click to drop a point.'};
+  $('#hint').textContent=S.mode==='view'?'Click a zone to read its note. Left and right arrow keys step through zones.':hints[S.tool];
+  render();
+}
+$$('[data-tool]').forEach(b=>b.onclick=()=>{if(S.mode!=='edit')setMode('edit');S.tool=b.dataset.tool;drag=null;updateTools();});
+function setMode(m){S.mode=m;drag=null;if(m==='view'&&S.tool!=='select')S.tool='select';applyMode();}
+function applyMode(){
+  $('#modeEdit').setAttribute('aria-pressed',String(S.mode==='edit'));$('#modeView').setAttribute('aria-pressed',String(S.mode==='view'));
+  $('#tools').hidden=S.mode==='view';updateTools();renderAll();
+}
+$('#modeEdit').onclick=()=>setMode('edit');$('#modeView').onclick=()=>setMode('view');
+$('#tOutline').onclick=()=>{S.outlines=!S.outlines;$('#tOutline').setAttribute('aria-pressed',String(S.outlines));render();};
+$('#tSpot').onclick=()=>{S.spot=!S.spot;$('#tSpot').setAttribute('aria-pressed',String(S.spot));render();};
+$('#tLabels').onclick=()=>{S.labels=(S.labels+1)%3;$('#tLabels').textContent='Labels: '+['off','numbers','names'][S.labels];render();};
+$('#undoBtn').onclick=undo;$('#redoBtn').onclick=redo;
+$('#openBtn').onclick=()=>$('#fileIn').click();
+$('#fileIn').onchange=e=>{openFile(e.target.files[0]);e.target.value='';};
+
+/* ---------- side panel: tabs ---------- */
+function setTab(t){
+  S.tab=t;
+  for(const n of ['notes','data','prompts']){$('#tb-'+n).setAttribute('aria-selected',String(n===t));$('#tab-'+n).classList.toggle('on',n===t);}
+}
+['notes','data','prompts'].forEach(n=>$('#tb-'+n).onclick=()=>setTab(n));
+$('#wideBtn').onclick=()=>{const w=$('#main').classList.toggle('wide');$('#wideBtn').setAttribute('aria-pressed',String(w));};
+
+/* ---------- list + editor ---------- */
+function renderList(){
+  const q=S.filter.trim().toLowerCase();
+  const items=S.regions.map((r,i)=>({r,i})).filter(({r})=>!q||(r.label+' '+r.category+' '+r.tags.join(' ')+' '+r.note).toLowerCase().includes(q));
+  $('#count').textContent=S.regions.length+(S.regions.length===1?' zone':' zones');
+  $('#list').innerHTML=items.map(({r,i})=>`<li><button type="button" class="item" data-id="${esc(r.id)}" ${r.id===S.sel?'aria-current="true"':''}><span class="dot" style="background:${esc(r.color)}"></span><span class="num">${i+1}</span><span class="itx">${esc(r.label||'Untitled')}</span>${r.note.trim()?'<span class="chip" title="Has a note">note</span>':''}<span class="chip">${esc(r.category)}</span></button></li>`).join('')||'<li class="muted" style="padding:6px 10px">No zones yet.</li>';
+}
+$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)select(b.dataset.id);});
+$('#q').oninput=e=>{S.filter=e.target.value;renderList();};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-goto]');if(a){e.preventDefault();select(a.dataset.goto);}});
+
+const sw=$('#swatches');
+PALETTE.forEach(c=>{const b=el('button',{class:'sw',type:'button','aria-label':'Colour '+c,style:`background:${c}`,'data-c':c});b.onclick=()=>{const r=byId(S.sel);if(!r)return;mutate(()=>{r.color=c;});updateSwatches();};sw.append(b);});
+function updateSwatches(){const r=byId(S.sel);$$('.sw').forEach(b=>b.setAttribute('aria-pressed',String(!!r&&r.color===b.dataset.c)));}
+
+function renderEditor(){
+  const r=byId(S.sel),view=S.mode==='view';
+  $('#edForm').hidden=!(r&&!view);$('#vwForm').hidden=!(r&&view);$('#edEmpty').hidden=!!r;
+  $('#edEmpty').textContent=view?'Click a zone on the photo, or pick one from the list, to read its note.':'Select a zone to edit it, or draw a new one with the Box, Ellipse, Outline or Point tool. You can also import zones from an AI model in the Data tab.';
+  if(!r)return;
+  const i=S.regions.indexOf(r);
+  if(view){
+    $('#vLabel').textContent=`${i+1}. ${r.label||'Untitled'}`;
+    $('#vChips').innerHTML=`<span class="chip">${esc(r.category)}</span>`+r.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join('');
+    $('#vNote').innerHTML=r.note.trim()?md(r.note):'<p class="muted">No note on this zone yet.</p>';
+    $('#vPos').textContent=`${i+1} of ${S.regions.length}`;
+  }else{
+    if($('#fLabel')!==document.activeElement)$('#fLabel').value=r.label;
+    if($('#fCat')!==document.activeElement)$('#fCat').value=r.category;
+    if($('#fTags')!==document.activeElement)$('#fTags').value=r.tags.join(', ');
+    if($('#note')!==document.activeElement)$('#note').value=r.note;
+    updateSwatches();updateWC();geoText(r);
+    if(!$('#pv').hidden)$('#pv').innerHTML=md(r.note);
+  }
+}
+function geoText(r){
+  const s=r.shape,W=S.img.w,H=S.img.h,b=bbox(s);
+  $('#geo').textContent=s.type==='point'?`${s.type} x ${rd(s.x,3)} y ${rd(s.y,3)}`:`${s.type} ${Math.round((b[2]-b[0])*W)}×${Math.round((b[3]-b[1])*H)} px`;
+}
+function updateWC(){const t=$('#note').value.trim();$('#wc').textContent=t?t.split(/\s+/).length+' words':'';}
+function bindField(id,fn,key){$(id).addEventListener('input',e=>{const r=byId(S.sel);if(!r)return;mutate(()=>fn(r,e.target.value),key+r.id,{editor:false});});}
+bindField('#fLabel',(r,v)=>{r.label=v;},'l');
+bindField('#fCat',(r,v)=>{r.category=v.trim().toLowerCase();},'c');
+bindField('#fTags',(r,v)=>{r.tags=v.split(',').map(t=>t.trim()).filter(Boolean);},'t');
+bindField('#note',(r,v)=>{r.note=v;updateWC();},'n');
+$('#wrBtn').onclick=()=>{$('#note').hidden=false;$('#pv').hidden=true;$('#wrBtn').setAttribute('aria-pressed','true');$('#pvBtn').setAttribute('aria-pressed','false');};
+$('#pvBtn').onclick=()=>{const r=byId(S.sel);$('#pv').innerHTML=md(r?r.note:'');$('#note').hidden=true;$('#pv').hidden=false;$('#pvBtn').setAttribute('aria-pressed','true');$('#wrBtn').setAttribute('aria-pressed','false');};
+function dupSel(){const r=byId(S.sel);if(!r)return;const c=JSON.parse(JSON.stringify(r));c.id=newId();c.label=r.label?r.label+' copy':'';c.shape=translate(c.shape,0.015,0.015);const b=bbox(c.shape);if(b[2]>1||b[3]>1)c.shape=translate(r.shape,-0.015,-0.015);mutate(()=>{S.regions.push(c);});select(c.id);}
+function delSel(){const r=byId(S.sel);if(!r)return;mutate(()=>{S.regions=S.regions.filter(x=>x.id!==r.id);});S.sel=null;renderAll();}
+$('#dupBtn').onclick=dupSel;$('#delBtn').onclick=delSel;
+const step=d=>{const n=S.regions.length;if(!n)return;const i=S.regions.findIndex(r=>r.id===S.sel);const j=i<0?(d>0?0:n-1):(i+d+n)%n;select(S.regions[j].id);};
+$('#prevBtn').onclick=()=>step(-1);$('#nextBtn').onclick=()=>step(1);
+
+function renderAll(opts={}){
+  render();renderList();if(opts.editor!==false)renderEditor();
+  $('#undoBtn').disabled=!S.hist.length;$('#redoBtn').disabled=!S.fut.length;
+  if(opts.editor===false){const r=byId(S.sel);if(r)geoText(r);}
+}
+function changed(opts){renderAll(opts);scheduleSave();updatePromptUI();}
+
+/* ---------- keyboard ---------- */
+document.addEventListener('keydown',e=>{
+  const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
+  if((e.ctrlKey||e.metaKey)&&!typing){
+    const k=e.key.toLowerCase();
+    if(k==='z'){e.preventDefault();e.shiftKey?redo():undo();return;}
+    if(k==='y'){e.preventDefault();redo();return;}
+    if(k==='d'&&S.mode==='edit'){e.preventDefault();dupSel();return;}
+  }
+  if(typing||dlg.open)return;
+  if(drag&&drag.kind==='create'&&drag.draft.type==='polygon'){
+    if(e.key==='Enter'){finishPolygon();return;}
+    if(e.key==='Escape'){drag=null;render();return;}
+    if(e.key==='Backspace'){e.preventDefault();drag.draft.pts.pop();if(!drag.draft.pts.length)drag=null;render();return;}
+  }
+  const k=e.key;
+  if(S.mode==='view'||!S.sel){
+    if(k==='ArrowRight'||k==='ArrowDown'){e.preventDefault();step(1);return;}
+    if(k==='ArrowLeft'||k==='ArrowUp'){e.preventDefault();step(-1);return;}
+  }
+  if(k==='Escape'){S.sel=null;drag=null;renderAll();return;}
+  if(S.mode!=='edit')return;
+  const map={v:'select',b:'box',e:'ellipse',p:'polygon',o:'point'};
+  if(map[k.toLowerCase()]&&!e.ctrlKey&&!e.metaKey){S.tool=map[k.toLowerCase()];drag=null;updateTools();return;}
+  const r=byId(S.sel);if(!r)return;
+  if(k==='Delete'||k==='Backspace'){e.preventDefault();delSel();return;}
+  const st=e.shiftKey?0.01:0.002,mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[k];
+  if(mv){e.preventDefault();const b=bbox(r.shape);const dx=clamp(mv[0],-b[0],1-b[2]),dy=clamp(mv[1],-b[1],1-b[3]);mutate(()=>{r.shape=translate(r.shape,dx,dy);},'nudge'+r.id);}
+});
+
+/* ---------- drag, drop, paste ---------- */
+let dc=0;const stage=$('#stage');
+stage.addEventListener('dragenter',e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){dc++;$('#dropmask').hidden=false;}});
+stage.addEventListener('dragleave',()=>{dc=Math.max(0,dc-1);if(!dc)$('#dropmask').hidden=true;});
+stage.addEventListener('dragover',e=>e.preventDefault());
+stage.addEventListener('drop',e=>{e.preventDefault();dc=0;$('#dropmask').hidden=true;const f=e.dataTransfer.files[0];if(f)openFile(f);});
+document.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(x=>/^image\//.test(x.type));if(f){e.preventDefault();openFile(f);}});
+
+/* ---------- serialization ---------- */
+function ser(r,mode,forPrompt){
+  const s=r.shape,W=S.img?S.img.w:1,H=S.img?S.img.h:1;
+  const o={id:r.id,label:r.label,category:r.category};
+  if(r.tags.length)o.tags=r.tags;
+  if(!forPrompt&&r.color)o.color=r.color;
+  const sc=mode==='permille'?(v,a)=>Math.round(v*1000):mode==='pixels'?(v,a)=>Math.round(v*a):(v)=>rd(v,4);
+  const X=v=>sc(v,W),Y=v=>sc(v,H);
+  let shape=s;if(s.type==='ellipse'&&(forPrompt||mode!=='normalized'))shape=toBox(s);
+  if(shape.type==='box'){
+    if(mode==='permille')o.box_2d=[Y(shape.y),X(shape.x),Y(shape.y+shape.h),X(shape.x+shape.w)];
+    else if(mode==='pixels')o.box_xyxy=[X(shape.x),Y(shape.y),X(shape.x+shape.w),Y(shape.y+shape.h)];
+    else o.box=[rd(shape.x),rd(shape.y),rd(shape.w),rd(shape.h)];
+  }else if(shape.type==='ellipse')o.ellipse=[rd(shape.cx),rd(shape.cy),rd(shape.rx),rd(shape.ry)];
+  else if(shape.type==='polygon')o.polygon=shape.pts.map(p=>[X(p[0]),Y(p[1])]);
+  else o.point=[X(shape.x),Y(shape.y)];
+  o.note=r.note;
+  return o;
+}
+function docFor(mode,forPrompt){
+  const d={schema:SCHEMA,coords:mode};
+  if(S.img)d.image={name:S.img.name,width:S.img.w,height:S.img.h};
+  d.regions=S.regions.map(r=>ser(r,mode,forPrompt));return d;
+}
+
+/* ---------- import ---------- */
+function tryParse(s){try{return JSON.parse(s);}catch(e){}try{return JSON.parse(s.replace(/,(\s*[}\]])/g,'$1'));}catch(e){}return undefined;}
+function extractJSON(text){
+  const t=String(text).trim();let v=tryParse(t);if(v!==undefined)return v;
+  const fences=[...t.matchAll(/```(?:json|JSON)?\s*([\s\S]*?)```/g)].map(m=>m[1].trim()).sort((a,b)=>b.length-a.length);
+  for(const f of fences){v=tryParse(f);if(v!==undefined)return v;}
+  const a=t.search(/[\[{]/);
+  if(a>=0){const close=t[a]==='{'?'}':']',b=t.lastIndexOf(close);if(b>a){v=tryParse(t.slice(a,b+1));if(v!==undefined)return v;}}
+  throw new Error('Could not find valid JSON in that text. Ask the model to reply with a single JSON code block.');
+}
+const modeName=s=>{if(typeof s!=='string')return null;s=s.toLowerCase();if(/norm|fraction|0-1|relative|unit/.test(s))return'normalized';if(/percent|%/.test(s))return'percent';if(/permille|1000/.test(s))return'permille';if(/pixel|px|absolute/.test(s))return'pixels';return null;};
+const isNum=v=>typeof v==='number'&&isFinite(v);
+function pairs(a){
+  if(!Array.isArray(a)||!a.length)return null;
+  if(Array.isArray(a[0])&&Array.isArray(a[0][0]))a=a[0];
+  if(isNum(a[0])&&a.length>=6&&a.length%2===0&&!Array.isArray(a[0])){const o=[];for(let i=0;i<a.length;i+=2)o.push([a[i],a[i+1]]);return o;}
+  if(Array.isArray(a[0])&&a.every(p=>Array.isArray(p)&&isNum(p[0])&&isNum(p[1])))return a.map(p=>[p[0],p[1]]);
+  if(typeof a[0]==='object'&&a.every(p=>p&&isNum(p.x)&&isNum(p.y)))return a.map(p=>[p.x,p.y]);
+  return null;
+}
+function rawGeo(o){
+  for(const k of ['polygon','points','contour','outline','segmentation']){if(o[k]){const p=pairs(o[k]);if(p&&p.length>=3)return{kind:'polygon',v:p};}}
+  if(Array.isArray(o.ellipse)&&o.ellipse.length===4&&o.ellipse.every(isNum))return{kind:'ellipse',v:o.ellipse};
+  if(Array.isArray(o.box_2d)&&o.box_2d.length===4)return{kind:'yxyx1000',v:o.box_2d};
+  for(const k of ['box_xyxy','bbox_xyxy','xyxy']){if(Array.isArray(o[k])&&o[k].length===4)return{kind:'xyxy',v:o[k]};}
+  for(const k of ['box','bbox','bounding_box','boundingBox','rect','bounds']){
+    const b=o[k];if(!b)continue;
+    if(Array.isArray(b)&&b.length===4&&b.every(isNum))return{kind:'xywh?',v:b};
+    if(typeof b==='object'&&!Array.isArray(b)){
+      const g=(...n)=>{for(const x of n)if(isNum(b[x]))return b[x];};
+      const x=g('x','left','xmin','x1'),y=g('y','top','ymin','y1');
+      const w=g('width','w'),h=g('height','h'),x2=g('x2','xmax','right'),y2=g('y2','ymax','bottom');
+      if(isNum(x)&&isNum(y)&&isNum(w)&&isNum(h))return{kind:'xywh',v:[x,y,w,h]};
+      if(isNum(x)&&isNum(y)&&isNum(x2)&&isNum(y2))return{kind:'xyxy',v:[x,y,x2,y2]};
+    }
+  }
+  if(isNum(o.x)&&isNum(o.y)){if(isNum(o.width)&&isNum(o.height))return{kind:'xywh',v:[o.x,o.y,o.width,o.height]};return{kind:'point',v:[o.x,o.y]};}
+  for(const k of ['point','center','position']){const p=o[k];if(Array.isArray(p)&&p.length>=2&&isNum(p[0]))return{kind:'point',v:[p[0],p[1]]};if(p&&isNum(p.x)&&isNum(p.y))return{kind:'point',v:[p.x,p.y]};}
+  return null;
+}
+function parseAnnotations(text,dims){
+  const warn=[];const root=extractJSON(text);let list=null,meta={};
+  if(Array.isArray(root))list=root;
+  else if(root&&typeof root==='object'){
+    meta=root;
+    for(const k of ['regions','annotations','objects','detections','items','results','predictions','boxes','zones','shapes']){if(Array.isArray(root[k])){list=root[k];break;}}
+    if(!list&&rawGeo(root))list=[root];
+  }
+  if(!list)throw new Error('Found JSON, but no list of regions in it. Expected a "regions" array.');
+  const geos=list.map(o=>o&&typeof o==='object'?rawGeo(o):null);
+  let mode=modeName(meta.coords||meta.units||meta.coordinates||meta.coordinate_system);
+  const iw=(meta.image&&meta.image.width)||(dims&&dims.w)||null,ih=(meta.image&&meta.image.height)||(dims&&dims.h)||null;
+  if(!mode){
+    let mx=0;for(const g of geos){if(!g||g.kind==='yxyx1000')continue;for(const n of g.kind==='polygon'?g.v.flat():g.v)if(isNum(n))mx=Math.max(mx,Math.abs(n));}
+    if(!mx&&geos.every(g=>!g||g.kind==='yxyx1000'))mode='permille';
+    else if(mx<=1.0001)mode='normalized';
+    else if(mx<=100.0001)mode='percent';
+    else if(mx<=1000&&(!iw||iw<mx))mode='permille';
+    else mode='pixels';
+    warn.push('Coordinate system not stated, treated as '+mode+'.');
+  }
+  if(mode==='pixels'&&!(iw&&ih))throw new Error('Pixel coordinates need an image. Open the photo first, or include "image": {"width":..,"height":..}.');
+  const sx=v=>mode==='normalized'?v:mode==='percent'?v/100:mode==='permille'?v/1000:v/iw;
+  const sy=v=>mode==='normalized'?v:mode==='percent'?v/100:mode==='permille'?v/1000:v/ih;
+  const out=[];let skipped=0;const seen=new Set();
+  list.forEach((o,i)=>{
+    const g=geos[i];if(!g){skipped++;return;}
+    let shape=null;
+    const bx=(x,y,w,h)=>{x=clamp(x);y=clamp(y);w=Math.min(w,1-x);h=Math.min(h,1-y);return w>0.001&&h>0.001?{type:'box',x,y,w,h}:null;};
+    if(g.kind==='polygon'){const pts=g.v.map(p=>[clamp(sx(p[0])),clamp(sy(p[1]))]);shape=pts.length>=3?{type:'polygon',pts}:null;}
+    else if(g.kind==='ellipse'){const[cx,cy,rx,ry]=g.v;shape=sx(rx)>0.0005&&sy(ry)>0.0005?{type:'ellipse',cx:clamp(sx(cx)),cy:clamp(sy(cy)),rx:sx(rx),ry:sy(ry)}:null;}
+    else if(g.kind==='yxyx1000'){const[y0,x0,y1,x1]=g.v.map(n=>n/1000);shape=bx(Math.min(x0,x1),Math.min(y0,y1),Math.abs(x1-x0),Math.abs(y1-y0));}
+    else if(g.kind==='xyxy'){const[x0,y0,x1,y1]=[sx(g.v[0]),sy(g.v[1]),sx(g.v[2]),sy(g.v[3])];shape=bx(Math.min(x0,x1),Math.min(y0,y1),Math.abs(x1-x0),Math.abs(y1-y0));}
+    else if(g.kind==='xywh'||g.kind==='xywh?'){
+      let[x,y,w,h]=[sx(g.v[0]),sy(g.v[1]),sx(g.v[2]),sy(g.v[3])];
+      if(g.kind==='xywh?'&&w>x&&h>y&&(x+w>1.02||y+h>1.02)){shape=bx(x,y,w-x,h-y);warn.length<6&&warn.push(`"${o.label||o.name||'region '+(i+1)}": box looked like [x1,y1,x2,y2], read it that way.`);}
+      else shape=bx(x,y,w,h);
+    }else shape={type:'point',x:clamp(sx(g.v[0])),y:clamp(sy(g.v[1]))};
+    if(!shape){skipped++;return;}
+    const str=(...k)=>{for(const x of k)if(typeof o[x]==='string'&&o[x].trim())return o[x];return'';};
+    const label=str('label','name','title','caption')||(typeof o.class==='string'?o.class:'');
+    let cat=str('category','class','kind','object_type','type').toLowerCase();if(/^(box|polygon|rect|point|ellipse)$/.test(cat))cat='';
+    let tags=Array.isArray(o.tags)?o.tags.map(String):typeof o.tags==='string'?o.tags.split(','):[];
+    let id=typeof o.id==='string'||isNum(o.id)?String(o.id):'';if(id&&seen.has(id))id='';if(id)seen.add(id);
+    out.push({id,label:label.trim(),category:(cat||'area').slice(0,24),tags:tags.map(t=>t.trim()).filter(Boolean),
+      color:/^#[0-9a-f]{6}$/i.test(o.color||'')?o.color:'',note:str('note','notes','description','essay','text','comment','body'),
+      confidence:isNum(o.confidence)?o.confidence:undefined,source:'import',shape});
+  });
+  if(skipped)warn.push(`${skipped} item${skipped>1?'s':''} had no usable shape and ${skipped>1?'were':'was'} skipped.`);
+  return{regions:out,warnings:warn,mode,meta};
+}
+function applyImport(parsed,how,geom){
+  let added=0,updated=0;
+  mutate(()=>{
+    if(how==='replace')S.regions=[];
+    for(const r of parsed.regions){
+      const t=how==='update'&&r.id?byId(r.id):null;
+      if(t){
+        if(r.label)t.label=r.label;if(r.category&&r.category!=='area')t.category=r.category;if(r.note)t.note=r.note;
+        if(r.tags.length)t.tags=[...new Set([...t.tags,...r.tags])];if(r.color)t.color=r.color;if(geom)t.shape=r.shape;updated++;continue;
+      }
+      const n={...r};delete n.confidence;if(!n.id||byId(n.id))n.id=newId();
+      if(!n.color)n.color=colorFor(n.category,S.regions.length);
+      S.regions.push(n);added++;
+    }
+  });
+  return{added,updated};
+}
+function setStatus(sel,msg,kind){const n=$(sel);n.textContent=msg;n.className='status'+(kind?' '+kind:'');}
+async function doImport(text){
+  try{
+    const obj=extractJSON(text);
+    if(obj&&obj.image&&typeof obj.image.dataUrl==='string'){await loadProject(obj);setStatus('#impStatus','Loaded the project, including its image.','ok');return;}
+    const parsed=parseAnnotations(text,S.img?{w:S.img.w,h:S.img.h}:null);
+    if(!parsed.regions.length)throw new Error('No usable regions in that JSON.');
+    const how=$('#impMode').value;
+    if(how==='replace'&&S.regions.length&&!(await confirmBox('Replace all zones?',`This removes your ${S.regions.length} existing zone${S.regions.length>1?'s':''} (you can undo).`,'Replace')))return;
+    const res=applyImport(parsed,how,$('#impGeo').checked);
+    setStatus('#impStatus',`Imported: ${res.added} added, ${res.updated} updated. Coordinates read as ${parsed.mode}.`+(parsed.warnings.length?' '+parsed.warnings.join(' '):''),'ok');
+    $('#impText').value='';
+    if(parsed.meta.comments&&typeof parsed.meta.comments==='string')setStatus('#impStatus',$('#impStatus').textContent+' Model comment: '+parsed.meta.comments,'ok');
+    if(!S.sel&&S.regions.length)S.sel=null;renderAll();
+  }catch(err){setStatus('#impStatus',err.message,'err');}
+}
+$('#impBtn').onclick=()=>doImport($('#impText').value);
+$('#impFileBtn').onclick=()=>$('#impFile').click();
+$('#impFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)doImport(await f.text());};
+async function loadProject(obj){
+  const blob=dataUrlToBlob(obj.image.dataUrl);
+  await setImage(URL.createObjectURL(blob),obj.image.name||'image',blob,false);
+  const p=parseAnnotations(JSON.stringify(obj),{w:S.img.w,h:S.img.h});
+  S.regions=[];S.hist=[];S.fut=[];S.sel=null;applyImport(p,'add',true);S.hist=[];S.fut=[];renderAll();
+}
+
+/* ---------- export ---------- */
+function showOut(name,mime,text,info){
+  S.out={name,mime,text};
+  $('#outText').value=text.length>300000?'(Large output, '+(text.length/1048576).toFixed(1)+' MB. Use Copy or Download.)':text;
+  $('#outCopy').disabled=false;$('#outDl').disabled=false;$('#outInfo').textContent=info||'';
+}
+async function copyText(text){
+  try{await navigator.clipboard.writeText(text);return true;}catch(e){}
+  try{const t=el('textarea',{style:'position:fixed;opacity:0'});t.value=text;document.body.append(t);t.select();const ok=document.execCommand('copy');t.remove();return ok;}catch(e){return false;}
+}
+function download(name,mime,data){
+  const b=data instanceof Blob?data:new Blob([data],{type:mime});const u=URL.createObjectURL(b);
+  const a=el('a',{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+}
+$('#outCopy').onclick=async()=>{$('#outInfo').textContent=(await copyText(S.out.text))?'Copied.':'Copy was blocked. Select the text and copy it by hand.';};
+$('#outDl').onclick=()=>{download(S.out.name,S.out.mime,S.out.text);$('#outInfo').textContent='If nothing downloaded, this preview blocks downloads: use Copy, or open the saved .html file locally.';};
+const baseName=()=>(S.img?S.img.name:'photo').replace(/\.[^.]+$/,'').replace(/[^\w\- ]+/g,'');
+$('#exJson').onclick=()=>showOut(baseName()+'-zones.json','application/json',JSON.stringify(docFor('normalized'),null,2),S.regions.length+' zones');
+async function imageDataUrl(maxDim){
+  if(!S.img.blob)return S.img.url;
+  const b=S.img.blob;
+  if(Math.max(S.img.w,S.img.h)<=maxDim&&/^image\/(jpeg|png|webp)$/.test(b.type))return readDataURL(b);
+  const im=await loadHTMLImage(S.img.url),sc=Math.min(1,maxDim/Math.max(im.naturalWidth,im.naturalHeight));
+  const c=el('canvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',0.88);
+}
+$('#exProject').onclick=async()=>{
+  if(!S.img)return;const d=docFor('normalized');d.image.dataUrl=await imageDataUrl(2600);
+  showOut(baseName()+'-project.json','application/json',JSON.stringify(d),'Re-import this file in the Import box to restore the photo and zones.');
+};
+$('#exHtml').onclick=async()=>{
+  if(!S.img)return;
+  const d=docFor('normalized');d.image.dataUrl=await imageDataUrl(2400);
+  const json=JSON.stringify(d).replace(/</g,'\\u003c');
+  const html=SRC_HTML.replace(/(<script type="application\/json" id="embedded-data">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
+  showOut(baseName()+'-annotated.html','text/html',html,'Open the saved file in any browser. It starts in View mode.');
+};
+$('#exMd').onclick=()=>{
+  let t=`# ${S.img?S.img.name:'Photo'}\n\n${S.regions.length} annotated zones.\n\n`;
+  S.regions.forEach((r,i)=>{t+=`## ${i+1}. ${r.label||'Untitled'}\n\n*${r.category}${r.tags.length?' · '+r.tags.join(', '):''}*\n\n${r.note.trim()||'(no note)'}\n\n`;});
+  showOut(baseName()+'-notes.md','text/markdown',t,'');
+};
+$('#clearBtn').onclick=async()=>{if(!S.regions.length)return;if(await confirmBox('Delete all zones?',`This removes ${S.regions.length} zone${S.regions.length>1?'s':''}. You can undo it right after.`,'Delete all')){mutate(()=>{S.regions=[];});S.sel=null;renderAll();}};
+
+/* ---------- prompts ---------- */
+const TARGETS={
+  claude:{name:'Claude',mode:'normalized',steps:['Open claude.ai (or the app) and start a new chat. A Claude Project works well if you annotate many photos.','Attach your photo'+'. If you ticked the grid option, attach the grid copy as well.','Paste the prompt and send it.','Copy the whole reply, then use Go to Import.'],tips:['Turn on code execution or analysis if your plan has it. With the self-check ticked, Claude can draw its boxes over your photo and correct them before answering.','Claude writes strong notes but its boxes are approximate. Expect to nudge some in Edit mode.','For crowded photos, work in passes using the narrowing field: front row, middle row, back row. Import each with Add.']},
+  chatgpt:{name:'ChatGPT',mode:'normalized',steps:['Start a new chat with a vision-capable model.','Attach your photo (and the grid copy if you ticked that option).','Paste the prompt and send it.','Copy the reply, then use Go to Import.'],tips:['If Python or data analysis is available, the self-check lets it plot its boxes on your photo and fix them before replying.','If boxes drift, use the grid copy. Reading coordinates off labelled lines is much more reliable for these models than guessing.','Long JSON can be cut off. If it stops mid-way, say "continue the JSON from where it stopped" and paste both parts into the import box.']},
+  gemini:{name:'Gemini',mode:'permille',steps:['Open Gemini or Google AI Studio and attach your photo.','Paste the prompt and send it.','Copy the reply, then use Go to Import.'],tips:['This prompt uses Gemini’s own box format (box_2d, 0 to 1000, y first), which these models are trained to produce. Boxes tend to be tighter than from general chat models.','Gemini can also return segmentation masks as images; those are not imported here. The prompt asks for polygons instead.','A good pairing: get boxes from Gemini, then send the same photo and your zones to Claude or ChatGPT with the "Write notes for the zones I already drew" task.']},
+  qwen:{name:'Qwen-VL and other open models',mode:'pixels',steps:['Run the model (for example in Ollama, LM Studio or Hugging Face) and attach your photo.','Paste the prompt and send it.','Copy the reply, then use Go to Import.'],tips:['Open grounding models such as Qwen-VL usually work in absolute pixels, so this prompt asks for box_xyxy in pixels.','Some runtimes resize the image first. The prompt asks the model to report the width and height its coordinates refer to; the app scales to match.','Smaller models may ignore the JSON rules. If the import fails, paste the reply into a stronger model and ask it to reformat it to the schema.']},
+  other:{name:'any model',mode:'normalized',steps:['Attach your photo to the model.','Paste the prompt and send it.','Copy the reply, then use Go to Import.'],tips:['Normalized 0 to 1 coordinates are the most portable format, so this prompt uses them.','If the model cannot return coordinates reliably, ask for notes only, then draw the zones yourself and add its notes.']}
+};
+const TASKS={
+  people:'Find every person visible in the photo, including partly hidden people and children. Make one region per person.',
+  animals:'Find every animal visible in the photo. Make one region per animal.',
+  objects:'Find the distinct objects in the photo',
+  text:'Find every piece of legible text in the photo (signs, name tags, labels, captions). The label is your exact transcription. Use category "text".',
+  scene:'Divide the photo into the 4 to 12 most meaningful areas of interest: main subjects, notable background elements and telling details.',
+  custom:'Find the following in the photo'
+};
+const NOTES={
+  none:'Leave "note" as an empty string.',
+  line:'Give each region a one-sentence note describing what is visible in it.',
+  para:'Give each region a note of 3 to 5 sentences: what is visible, its position in the scene, and anything distinctive about it.',
+  essay:'Give each region a Markdown essay note of about 250 to 450 words, with short headings. Cover what is visibly there, how it relates to the rest of the photo, and what the image suggests about context. Keep what you can see separate from what you infer, and label inferences as such.'
+};
+function geoSpec(mode,shape,W,H){
+  const poly=shape==='both';
+  if(mode==='permille'){
+    return{ex:`      "box_2d": [215, 412, 455, 495],`+(poly?`\n      "polygon": [[430,220],[492,219],[505,455],[418,457]],`:''),
+      rules:['"coords" is "permille": every coordinate is an integer from 0 to 1000, as a thousandth of the full image width (x) or height (y). Origin is the top-left corner.','"box_2d" is [ymin, xmin, ymax, xmax]. Note the order: y first.'+(poly?' "polygon" is a list of [x, y] points (x first) tracing the outline in the same 0 to 1000 units, 8 to 30 points.':'')]};
+  }
+  if(mode==='pixels'){
+    return{ex:`      "box_xyxy": [494, 172, 593, 460],`+(poly?`\n      "polygon": [[516,176],[590,175],[606,458],[501,460]],`:''),
+      rules:['"coords" is "pixels": coordinates are absolute pixels in the image as you received it. Origin is the top-left corner. Put the width and height your coordinates refer to in "image".','"box_xyxy" is [x1, y1, x2, y2]: top-left corner then bottom-right corner.'+(poly?' "polygon" is a list of [x, y] points tracing the outline in the same pixel units, 8 to 30 points.':'')]};
+  }
+  return{ex:`      "box": [0.412, 0.215, 0.083, 0.240],`+(poly?`\n      "polygon": [[0.431,0.221],[0.492,0.219],[0.505,0.455],[0.418,0.457]],`:''),
+    rules:['"coords" is "normalized": every coordinate is a decimal fraction from 0 to 1 of the full image width (x) or height (y). Origin is the top-left corner. Use 3 decimals.','"box" is [x, y, width, height], where x and y are the top-left corner.'+(poly?' "polygon" is a list of [x, y] points tracing the outline, 8 to 30 points, in the same 0 to 1 units.':'')]};
+}
+function formatSpec(o){
+  const T=TARGETS[o.target],mode=T.mode,W=S.img?S.img.w:'WIDTH',H=S.img?S.img.h:'HEIGHT',g=geoSpec(mode,o.shape,W,H);
+  const imgLine=mode==='pixels'?`  "image": {"width": ${W}, "height": ${H}},\n`:'';
+  const ex=`{\n  "schema": "${SCHEMA}",\n  "coords": "${mode}",\n${imgLine}  "regions": [\n    {\n      "id": "r1",\n      "label": "Short name, 6 words at most",\n      "category": "person",\n${g.ex}\n      "note": "Markdown text",\n      "confidence": 0.8\n    }\n  ]\n}`;
+  const rules=[
+    ...g.rules,
+    'Every region needs a unique "id" (r1, r2, ...), a "label", a "category" (person, animal, object, text, area or other) and its geometry.',
+    'Keep boxes tight around the visible part of the thing. If something is partly hidden, box only what shows.',
+    'List regions in reading order: top to bottom, then left to right.',
+    'Notes are Markdown. A note may point to another region with [[2]], where the number is that region’s position in the list (first region is 1).',
+    'Do not guess. If you are unsure about a region, lower its "confidence" and say why in the note instead of leaving it out or inventing detail.',
+    'Reply with one JSON object in a single '+FENCE+'json code block and nothing outside it. If you need to tell me something, put it in a top-level "comments" string.'
+  ];
+  return `OUTPUT FORMAT\n${FENCE}json\n${ex}\n${FENCE}\n\nRULES\n`+rules.map(r=>'- '+r).join('\n');
+}
+function buildPrompt(o){
+  const T=TARGETS[o.target],mode=T.mode;
+  const dims=S.img?` (${S.img.w} × ${S.img.h} pixels)`:'';
+  if(o.task==='spec')return `When I send you a photograph and ask you to find things in it, follow this format exactly. The output is imported into an interactive annotation web app that turns each region into a clickable zone.\n\n`+formatSpec(o)+'\n\nPeople: never identify anyone from their face or guess names. Describe people by what is visible (position, clothing, posture). If a name tag or caption is legible, transcribe it. Use names I give you.';
+  const p=[];
+  p.push(`I am annotating a photograph in an interactive web app that turns your JSON into clickable zones with notes. The photo is attached${dims}.`);
+  let task;
+  if(o.task==='update'){
+    const nt=o.note==='none'?'Keep the existing notes as they are.':NOTES[o.note];
+    task=`UPDATE MY EXISTING ZONES\nBelow are zones I have already placed on the photo. For each one, keep its "id" and keep its geometry unless it is clearly wrong. Write or improve its "label" and "note". ${nt} You may add new regions, with new ids, for anything important I missed. Return the full set of regions.\n\nCURRENT ZONES\n${FENCE}json\n${JSON.stringify(docFor(mode,true),null,2)}\n${FENCE}`;
+  }else{
+    const t=TASKS[o.task];
+    task='TASK\n'+(o.task==='objects'||o.task==='custom'?`${t}${o.focus?': '+o.focus+'. Make one region per instance.':(o.task==='objects'?' (all notable objects).':': [describe what to find here].')}`:t+(o.focus?` Only consider: ${o.focus}.`:''));
+  }
+  p.push(task);
+  if(o.ctx.trim())p.push('CONTEXT\n'+o.ctx.trim());
+  if(o.task==='people'||o.task==='update'||o.task==='scene'||o.task==='custom')p.push('ABOUT PEOPLE\nDo not identify anyone from their face or guess names. Describe people by what is visible: position (for example "back row, third from left"), clothing, posture, expression. If a name tag or caption is legible, transcribe exactly what it says. If I give names in the context above, use them.');
+  if(o.task!=='update')p.push('NOTES\n'+NOTES[o.note]);
+  if(o.grid){
+    const lab=mode==='normalized'?'every 0.1 of the width and height, labelled 0.1 to 0.9':mode==='permille'?'every 100 units of 1000, labelled 100 to 900':'every 10% of the image, labelled with pixel positions';
+    p.push(`GRID COPY\nI also attached a copy of the photo overlaid with a measuring grid: lines ${lab}. Read coordinates from the grid labels instead of estimating. The grid is only a measuring aid; ignore it when describing the content.`);
+  }
+  p.push(formatSpec(o));
+  if(o.verify)p.push('SELF-CHECK\nIf you can run code (Python), load the image, draw each region with its id on top of it, look at the result and correct any region that is misplaced before you reply. If you cannot run code, check each region against the photo: its box should sit tightly on the thing it names, and the count of regions should match what you can see.');
+  else p.push('SELF-CHECK\nBefore replying, count the regions and check that the count matches what is visible, and that each box sits tightly on the thing it names.');
+  return p.join('\n\n');
+}
+function promptOpts(){return{target:$('#pTarget').value,task:$('#pTask').value,focus:$('#pFocus').value.trim(),shape:$('#pShape').value,note:$('#pNote').value,ctx:$('#pCtx').value,verify:$('#pVerify').checked,grid:$('#pGrid').checked};}
+function updatePromptUI(){
+  const o=promptOpts(),T=TARGETS[o.target];
+  const lbl={people:'Narrow it down (optional), e.g. back row only',animals:'Narrow it down (optional), e.g. only the birds',objects:'Which objects? e.g. chairs, windows, plants',text:'Narrow it down (optional)',scene:'Narrow it down (optional)',custom:'What should it find?',update:'Narrow it down (optional)',spec:'Narrow it down (optional)'}[o.task];
+  $('#pFocusLbl').textContent=lbl;
+  $('#pOut').value=buildPrompt(o);
+  $('#pHow').innerHTML=`<strong>Using ${esc(T.name)}</strong><ol>${T.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><ul>${T.tips.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`;
+  $('#pRef').innerHTML=md(`**Top level:** \`schema\` ("${SCHEMA}"), \`coords\` (normalized, permille or pixels), optional \`image\` {width, height}, \`regions\` (list), optional \`comments\`.\n\n**Region:** \`id\`, \`label\`, \`category\`, \`tags\` (list), \`color\` (#rrggbb), \`note\` (Markdown), plus one geometry.\n\n**Geometry keys the importer understands**\n- \`box\` [x, y, w, h] (also \`bbox\`, as COCO uses)\n- \`box_xyxy\` [x1, y1, x2, y2]\n- \`box_2d\` [ymin, xmin, ymax, xmax] in 0 to 1000 (Gemini style)\n- \`polygon\` [[x, y], ...] (also \`points\`, or COCO \`segmentation\`)\n- \`ellipse\` [cx, cy, rx, ry]\n- \`point\` [x, y]\n\nBoxes given as objects ({x, y, width, height}) also work. The importer guesses the coordinate system when \`coords\` is missing.`);
+}
+['#pTarget','#pTask','#pShape','#pNote','#pFocus','#pCtx','#pVerify','#pGrid'].forEach(s=>$(s).addEventListener('input',updatePromptUI));
+$('#pCopy').onclick=async()=>{const ok=await copyText($('#pOut').value);setStatus('#pStatus',ok?'Prompt copied.':'Copy was blocked. Select the text and copy it by hand.',ok?'ok':'err');};
+$('#pToImport').onclick=()=>{setTab('data');$('#impText').focus();};
+async function gridImage(mode){
+  const im=await loadHTMLImage(S.img.url),sc=Math.min(1,2200/Math.max(im.naturalWidth,im.naturalHeight));
+  const w=Math.round(im.naturalWidth*sc),h=Math.round(im.naturalHeight*sc),c=el('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+  g.drawImage(im,0,0,w,h);const lw=Math.max(1,w/900),fs=Math.max(12,Math.round(w/65));
+  const lab=i=>mode==='normalized'?(i/10).toFixed(1):mode==='permille'?String(i*100):'';
+  for(let i=1;i<10;i++){
+    const x=w*i/10,y=h*i/10;
+    for(const [pass,col,wd] of [[0,'rgba(0,0,0,.55)',lw*2.6],[1,'rgba(255,255,255,.9)',lw]]){
+      g.strokeStyle=col;g.lineWidth=wd;g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.moveTo(0,y);g.lineTo(w,y);g.stroke();
+    }
+  }
+  g.font=`600 ${fs}px sans-serif`;g.textBaseline='middle';
+  const tag=(t,x,y)=>{const m=g.measureText(t).width+8;g.fillStyle='rgba(0,0,0,.72)';g.fillRect(x-m/2,y-fs*0.7,m,fs*1.4);g.fillStyle='#fff';g.textAlign='center';g.fillText(t,x,y);};
+  for(let i=1;i<10;i++){
+    const tx=mode==='pixels'?String(Math.round(S.img.w*i/10)):lab(i),ty=mode==='pixels'?String(Math.round(S.img.h*i/10)):lab(i);
+    tag(tx,w*i/10,fs*0.9);tag(tx,w*i/10,h-fs*0.9);tag(ty,fs*1.6,h*i/10);tag(ty,w-fs*1.6,h*i/10);
+  }
+  return new Promise(ok=>c.toBlob(b=>ok(b),'image/jpeg',0.9));
+}
+$('#pGridBtn').onclick=async()=>{
+  if(!S.img){setStatus('#pStatus','Open a photo first.','err');return;}
+  const mode=TARGETS[$('#pTarget').value].mode;setStatus('#pStatus','Making the grid copy...');
+  const blob=await gridImage(mode),url=URL.createObjectURL(blob);
+  setStatus('#pStatus','','');
+  const node=el('div',{},el('p',{style:'margin:0 0 8px'},'Attach this copy next to your original photo and tick "I will also attach the grid copy". Download it, or right-click the picture and save it.'),el('img',{src:url,alt:'Photo with coordinate grid'}));
+  const v=await modal({title:'Grid copy of your photo',node,buttons:[{label:'Close',value:null},{label:'Download',value:'dl',primary:true}]});
+  if(v==='dl')download(baseName()+'-grid.jpg','image/jpeg',blob);
+};
+
+/* ---------- persistence (this browser only) ---------- */
+const idb={db:null,async open(){if(this.db)return this.db;this.db=await new Promise((ok,no)=>{const q=indexedDB.open('photo-annotator',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});return this.db;},
+  async get(k){const d=await this.open();return new Promise((ok,no)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});},
+  async set(k,v){const d=await this.open();return new Promise((ok,no)=>{const q=d.transaction('kv','readwrite').objectStore('kv').put(v,k);q.onsuccess=()=>ok();q.onerror=()=>no(q.error);});}};
+let saveT=null;
+function scheduleSave(){clearTimeout(saveT);saveT=setTimeout(async()=>{if(!S.img||!S.img.blob)return;try{await idb.set('session',{blob:S.img.blob,name:S.img.name,regions:S.regions});}catch(e){}},700);}
+
+/* ---------- help ---------- */
+$('#helpBtn').onclick=()=>modal({title:'How it works',html:`
+<p style="margin:0 0 8px"><strong>Annotate by hand.</strong> Open a photo, pick Box, Ellipse, Outline or Point, draw on it, then write in the Notes tab. Notes take Markdown, so a zone can hold a sentence or a full essay. Use [[3]] in a note to link to zone 3.</p>
+<p style="margin:0 0 8px"><strong>Annotate with an AI.</strong> In the Prompts tab choose a tool and what to find, copy the prompt into that tool with your photo, then paste the reply into Data &rarr; Import. Fix any rough outlines by dragging. To get notes written for zones you drew yourself, choose "Write notes for the zones I already drew" and import with "Update existing zones by id".</p>
+<p style="margin:0 0 8px"><strong>Share.</strong> View mode turns zones into clickable hotspots. Data &rarr; Standalone viewer .html saves the photo, zones and notes as one file.</p>
+<table><tr><td><kbd>V</kbd> <kbd>B</kbd> <kbd>E</kbd> <kbd>P</kbd> <kbd>O</kbd></td><td>Select, box, ellipse, outline, point</td></tr>
+<tr><td><kbd>Arrows</kbd></td><td>Nudge selected zone (Shift for bigger steps). In View mode, step between zones</td></tr>
+<tr><td><kbd>Del</kbd></td><td>Delete selected zone</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo and redo</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate zone</td></tr>
+<tr><td><kbd>Ctrl</kbd>+scroll</td><td>Zoom at the pointer</td></tr>
+<tr><td><kbd>Enter</kbd> / <kbd>Esc</kbd></td><td>Finish or cancel an outline</td></tr></table>
+<p class="muted" style="margin:10px 0 0">Zones are stored as fractions of the image size, so they stay in place if you swap in a smaller or larger copy of the same photo. Work is saved in this browser automatically.</p>`,buttons:[{label:'Got it',value:true,primary:true}]});
+
+/* ---------- sample ---------- */
+function sampleSVG(){
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ed0f0"/><stop offset="1" stop-color="#e8f3e0"/></linearGradient></defs><rect width="1200" height="800" fill="url(#g)"/><circle cx="1000" cy="140" r="60" fill="#ffd34d"/><ellipse cx="600" cy="790" rx="950" ry="300" fill="#6fae58"/><ellipse cx="260" cy="620" rx="420" ry="120" fill="#7bbb62"/><rect x="640" y="330" width="300" height="240" fill="#b23a3a"/><polygon points="620,335 790,230 960,335" fill="#6b2a2a"/><rect x="745" y="440" width="90" height="130" fill="#f2e6d0"/><rect x="662" y="372" width="56" height="48" fill="#f2e6d0"/><rect x="860" y="372" width="56" height="48" fill="#f2e6d0"/><rect x="200" y="380" width="40" height="190" fill="#6b4a2b"/><circle cx="220" cy="330" r="110" fill="#2f7d4f"/><circle cx="150" cy="385" r="70" fill="#38905a"/><circle cx="295" cy="385" r="75" fill="#2a704a"/><ellipse cx="480" cy="650" rx="62" ry="32" fill="#8a5a2b"/><circle cx="552" cy="626" r="28" fill="#9a672f"/><polygon points="565,604 585,590 592,618" fill="#6b4421"/><rect x="438" y="665" width="14" height="30" fill="#7a4d22"/><rect x="512" y="665" width="14" height="30" fill="#7a4d22"/><path d="M420 640 Q395 610 405 590" stroke="#8a5a2b" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="560" cy="620" r="4" fill="#111"/></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+async function loadSample(){
+  await setImage(sampleSVG(),'sample',null,true);
+  const P=(a)=>a.map(p=>[rd(p[0]/1200),rd(p[1]/800)]);
+  S.regions=[
+    {id:'r1',label:'Red barn',category:'object',tags:['building'],color:'#e5484d',source:'sample',shape:{type:'box',x:rd(620/1200),y:rd(230/800),w:rd(340/1200),h:rd(340/800)},
+      note:'## The barn\nA tall red barn with a darker roof, two small windows and a pale door. It anchors the right side of the picture.\n\nThe dog in [[3]] is placed so it looks toward the barn, which leads the eye across the lawn. The tree in [[2]] balances it on the left.'},
+    {id:'r2',label:'Oak tree',category:'object',tags:['nature'],color:'#30a46c',source:'sample',shape:{type:'ellipse',cx:0.19,cy:0.49,rx:0.125,ry:0.22},
+      note:'A round, full canopy on a short trunk. This zone is an **ellipse**, which suits rounded subjects.'},
+    {id:'r3',label:'Brown dog',category:'animal',tags:['pet'],color:'#3e63dd',source:'sample',shape:{type:'polygon',pts:P([[404,586],[420,640],[418,672],[438,696],[452,696],[455,670],[510,670],[512,696],[528,696],[538,668],[556,652],[580,640],[594,614],[586,588],[566,600],[555,592],[528,605],[470,615],[430,622],[418,590]])},
+      note:'This one is an **outline** traced point by point. Select it in Edit mode and double-click an edge to add a point, or double-click a corner handle to remove it.'},
+    {id:'r4',label:'Sun',category:'area',tags:['sky'],color:'#f76b15',source:'sample',shape:{type:'point',x:rd(1000/1200),y:rd(140/800)},
+      note:'A **point** zone: useful for marking a spot rather than an area.'}
+  ];
+  S.sel=null;S.hist=[];S.fut=[];uid=10;renderAll();
+}
+
+/* ---------- init ---------- */
+async function init(){
+  setTab('notes');applyMode();updatePromptUI();
+  const emb=$('#embedded-data').textContent.trim();
+  if(emb){
+    try{await loadProject(JSON.parse(emb));S.mode='view';applyMode();return;}catch(e){}
+  }
+  try{
+    const ses=await idb.get('session');
+    if(ses&&ses.blob){
+      await setImage(URL.createObjectURL(ses.blob),ses.name,ses.blob,false);
+      S.regions=(ses.regions||[]);S.hist=[];S.fut=[];S.sel=null;applyMode();return;
+    }
+  }catch(e){}
+  await loadSample();
+}
+init();
+})();
+</script>
+</body>
+</html>
