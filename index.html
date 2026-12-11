@@ -116,6 +116,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <button type="button" role="menuitem" data-cmd="labels">Cycle zone labels</button>
           <button type="button" role="menuitemcheckbox" data-cmd="spot">Spotlight the selected zone</button>
           <button type="button" role="menuitem" data-cmd="fit">Fit photo to window</button>
+          <button type="button" role="menuitem" data-cmd="fitZone" data-needzone>Fit selected zone to window<kbd>Z</kbd></button>
         </div></div>
       <div class="menu" data-edit><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">AI</button>
         <div class="mlist" role="menu" hidden>
@@ -192,7 +193,8 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
       </div>
       <div class="overlay zoomc" role="toolbar" aria-label="View options">
         <button class="btn" type="button" id="zOut" aria-label="Zoom out">&minus;</button>
-        <button class="btn" type="button" id="zFit" title="Fit to window"><span id="zLbl">Fit</span></button>
+        <button class="btn" type="button" id="zFit" title="Fit the photo to the window"><span id="zLbl">Fit</span></button>
+        <button class="btn" type="button" id="zZone" title="Fit the selected zone to the window (Z). Press again to see the whole photo" disabled>Zone</button>
         <button class="btn" type="button" id="zIn" aria-label="Zoom in">+</button>
         <button class="btn" type="button" id="tOutline" aria-pressed="true" title="Show zone outlines">Outlines</button>
         <button class="btn" type="button" id="tLabels" title="Cycle zone labels">Labels: numbers</button>
@@ -580,12 +582,27 @@ function setZoom(z,cx,cy){
   if(cx!=null){const r2=ov.getBoundingClientRect();vp.scrollLeft+=(r2.left+nx*r2.width)-cx;vp.scrollTop+=(r2.top+ny*r2.height)-cy;}
   $('#zLbl').textContent=S.fit?'Fit':Math.round(z*100)+'%';render();
 }
-function fitView(){if(!S.img)return;S.fit=true;const p=28;const z=Math.min((vp.clientWidth-p)/S.img.w,(vp.clientHeight-p)/S.img.h,4);setZoom(Math.max(z,0.02));vp.scrollLeft=0;vp.scrollTop=0;}
-vp.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();S.fit=false;setZoom(S.zoom*Math.exp(-e.deltaY*0.01),e.clientX,e.clientY);},{passive:false});
+function fitView(){if(!S.img)return;S.fit=true;S.zf=null;const p=28;const z=Math.min((vp.clientWidth-p)/S.img.w,(vp.clientHeight-p)/S.img.h,4);setZoom(Math.max(z,0.02));vp.scrollLeft=0;vp.scrollTop=0;}
+vp.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();S.fit=false;S.zf=null;setZoom(S.zoom*Math.exp(-e.deltaY*0.01),e.clientX,e.clientY);},{passive:false});
 new ResizeObserver(()=>{if(S.fit&&S.img)fitView();}).observe(vp);
-$('#zIn').onclick=()=>{S.fit=false;setZoom(S.zoom*1.25);};
-$('#zOut').onclick=()=>{S.fit=false;setZoom(S.zoom/1.25);};
+$('#zIn').onclick=()=>{S.fit=false;S.zf=null;setZoom(S.zoom*1.25);};
+$('#zOut').onclick=()=>{S.fit=false;S.zf=null;setZoom(S.zoom/1.25);};
 $('#zFit').onclick=fitView;
+/* Fit zone: zoom and pan so the zone fills about 80% of the photo view. A second press goes back to the whole photo. */
+function fitZone(id){
+  id=id||S.sel;const r=byId(id);if(!r||!S.img)return;
+  if(S.zf===id&&!S.fit){fitView();return;}
+  const b=bbox(r.shape),W=S.img.w,H=S.img.h,m=0.08*Math.max(W,H);
+  const bw=Math.max((b[2]-b[0])*W,m),bh=Math.max((b[3]-b[1])*H,m);
+  S.fit=false;setZoom(Math.min(vp.clientWidth*0.8/bw,vp.clientHeight*0.8/bh));S.zf=id;
+  const k=S.zoom,cr=canvas.getBoundingClientRect(),vr=vp.getBoundingClientRect();
+  vp.scrollLeft+=cr.left-vr.left+(b[0]+b[2])/2*W*k-vp.clientWidth/2;
+  vp.scrollTop+=cr.top-vr.top+(b[1]+b[3])/2*H*k-vp.clientHeight/2;
+}
+$('#zZone').onclick=()=>fitZone();
+/* Second tap on the same zone within 400 ms. Rendering replaces the elements, so the browser's own dblclick does not fire reliably. */
+let lastTap={id:null,t:0};
+function dblTap(id){const t=performance.now(),d=lastTap.id===id&&t-lastTap.t<400;lastTap=d?{id:null,t:0}:{id,t};return d;}
 
 /* ---------- SVG rendering ---------- */
 function shapeSVG(s,attr,k){
@@ -653,7 +670,7 @@ ov.addEventListener('pointerdown',e=>{
   if(!S.img||(e.pointerType==='mouse'&&e.button!==0))return;
   const p=pt(e),zEl=e.target.closest('[data-id]'),hEl=e.target.closest('[data-h]');
   if(S.mode==='view'){
-    if(zEl)select(zEl.dataset.id,{noReveal:true});
+    if(zEl){if(dblTap(zEl.dataset.id)){S.zf=null;fitZone(zEl.dataset.id);}else select(zEl.dataset.id,{noReveal:true});}
     else if(S.sel){S.sel=null;renderAll();}
     return;
   }
@@ -954,7 +971,7 @@ function renderList(){
   $('#count').textContent=S.regions.length+(S.regions.length===1?' zone':' zones');
   $('#list').innerHTML=items.map(({r,i})=>`<li><button type="button" class="item" data-id="${esc(r.id)}" ${r.id===S.sel?'aria-current="true"':''}><span class="dot" style="background:${esc(r.color)}"></span><span class="num">${i+1}</span><span class="itx">${esc(r.label||'Untitled')}</span>${r.note.trim()?'<span class="chip" title="Has a note">note</span>':''}<span class="chip">${esc(r.category)}</span></button></li>`).join('')||'<li class="muted" style="padding:6px 10px">No zones yet.</li>';
 }
-$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)select(b.dataset.id);});
+$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;if(e.detail>1&&dblTap(b.dataset.id)){S.zf=null;fitZone(b.dataset.id);}else{dblTap(b.dataset.id);select(b.dataset.id);}});
 $('#q').oninput=e=>{S.filter=e.target.value;renderList();};
 document.addEventListener('click',e=>{const a=e.target.closest('[data-goto]');if(a){e.preventDefault();select(a.dataset.goto);}});
 
@@ -1002,7 +1019,7 @@ $('#prevBtn').onclick=()=>step(-1);$('#nextBtn').onclick=()=>step(1);
 
 function renderAll(opts={}){
   render();renderList();if(opts.editor!==false)renderEditor();if(S.tab==='read'&&opts.editor!==false)renderRead();
-  $('#undoBtn').disabled=!S.hist.length;$('#redoBtn').disabled=!S.fut.length;
+  $('#undoBtn').disabled=!S.hist.length;$('#redoBtn').disabled=!S.fut.length;$('#zZone').disabled=!byId(S.sel);
   if(opts.editor===false){const r=byId(S.sel);if(r)geoText(r);}
 }
 function changed(opts){renderAll(opts);scheduleSave();updatePromptUI();}
@@ -1040,6 +1057,7 @@ document.addEventListener('keydown',e=>{
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey){
     if(k==='f'||k==='F'){e.preventDefault();toggleFS($('#stage'));return;}
     if(k==='\\'){e.preventDefault();showSide(!sideOpen());return;}
+    if((k==='z'||k==='Z')&&S.img&&byId(S.sel)){e.preventDefault();fitZone();return;}
   }
   if(S.mode==='view'||!S.sel){
     if(k==='ArrowRight'||k==='ArrowDown'){e.preventDefault();step(1);return;}
@@ -1609,7 +1627,7 @@ const mItems=l=>[...l.querySelectorAll('button')].filter(b=>!b.disabled&&b.offse
 function closeMenus(except){menus.forEach(m=>{if(m===except)return;m.querySelector('.mbtn').setAttribute('aria-expanded','false');m.querySelector('.mlist').hidden=true;});}
 function syncMenus(){
   const ed=S.mode==='edit';
-  $$('[data-needimg]').forEach(b=>b.disabled=!S.img);$$('[data-needsel]').forEach(b=>b.disabled=!(ed&&byId(S.sel)));
+  $$('[data-needimg]').forEach(b=>b.disabled=!S.img);$$('[data-needsel]').forEach(b=>b.disabled=!(ed&&byId(S.sel)));$$('[data-needzone]').forEach(b=>b.disabled=!byId(S.sel));
   const chk=(cmd,v)=>$$(`[data-cmd="${cmd}"]`).forEach(b=>b.setAttribute('aria-checked',String(v)));
   chk('modeEdit',ed);chk('modeView',!ed);chk('outlines',S.outlines);chk('spot',S.spot);
   $('#mPanel').firstChild.textContent=sideOpen()?'Hide notes panel':'Show notes panel';
@@ -1637,7 +1655,7 @@ const CMD={
   undo:()=>undo(),redo:()=>redo(),dup:()=>dupSel(),del:()=>delSel(),
   modeEdit:()=>setMode('edit'),modeView:()=>setMode('view'),read:()=>{showSide(true);setTab('read');},
   fsPhoto:()=>toggleFS($('#stage')),fsSide:()=>{showSide(true);toggleFS($('#side'));},panel:()=>showSide(!sideOpen()),wide:()=>{showSide(true);$('#wideBtn').click();},
-  outlines:()=>$('#tOutline').click(),labels:()=>$('#tLabels').click(),spot:()=>$('#tSpot').click(),fit:()=>fitView(),
+  outlines:()=>$('#tOutline').click(),labels:()=>$('#tLabels').click(),spot:()=>$('#tSpot').click(),fit:()=>fitView(),fitZone:()=>fitZone(),
   prompts:()=>{showSide(true);setTab('prompts');},
   copyPacket:()=>{showSide(true);setTab('prompts');setCopyStep(0);copyStepRun();},pdfPacket:()=>aiPacketPDF(),apiPacket:()=>apiDialog(),help:()=>showHelp(),privacy:()=>showPrivacy()
 };
@@ -1884,6 +1902,7 @@ const showHelp=()=>modal({title:'How it works',html:`
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo and redo</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate zone</td></tr>
 <tr><td><kbd>Ctrl</kbd>+scroll</td><td>Zoom at the pointer</td></tr>
+<tr><td><kbd>Z</kbd></td><td>Fit the selected zone to the window (again for the whole photo). Double-clicking a zone in the list or, in View mode, on the photo does the same</td></tr>
 <tr><td><kbd>Enter</kbd> / <kbd>Esc</kbd></td><td>Finish or cancel an outline or lasso</td></tr>
 <tr><td><kbd>Alt</kbd></td><td>While using the lasso, draw a straight segment instead of following edges</td></tr></table>
 <p class="muted" style="margin:10px 0 0">Zones are stored as fractions of the image size, so they stay in place if you swap in a smaller or larger copy of the same photo. Work is saved in this browser automatically.</p>`,buttons:[{label:'Got it',value:true,primary:true}]});
