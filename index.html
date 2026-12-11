@@ -408,18 +408,18 @@ summary{cursor:pointer;font-weight:500}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:0;max-width:min(720px,94vw);width:100%}
 dialog::backdrop{background:rgba(0,0,0,.55)}
 .dh{padding:14px 18px 0;font-size:17px;font-weight:600;margin:0}
-.db{padding:10px 18px;max-height:70vh;overflow:auto}
+.db{padding:10px 18px;max-height:76vh;overflow:auto}
 .df{padding:10px 18px 16px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .db img{max-width:100%;border-radius:6px;display:block}
 .db table{border-collapse:collapse;width:100%}
 .db td{padding:3px 8px 3px 0;vertical-align:top}
 .exlist{display:flex;flex-direction:column;gap:4px}
-.exopt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:2px solid transparent;border-radius:8px;cursor:pointer}
+.exopt{display:flex;gap:10px;align-items:flex-start;padding:5px 10px;border:2px solid transparent;border-radius:8px;cursor:pointer}
 .exopt:hover{background:var(--soft)}
 .exopt.on{border-color:var(--accent);background:var(--soft)}
 .exopt input{margin-top:4px}
-.exopt .muted{font-size:13px}
-.exrow{gap:16px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.exopt .muted{font-size:12.5px;line-height:1.35}
+.exrow{gap:8px 16px;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)}
 @media (max-width:900px){
   body{overflow:auto}
   .app{height:auto;min-height:100%;display:block}
@@ -1279,7 +1279,8 @@ async function annotatedCanvas(maxDim,opt={}){
     else g.arc(s.x*W,s.y*H,7*u+3,0,Math.PI*2);};
   g.lineJoin='round';
   const order=S.regions.slice().sort((a,b)=>area(b.shape)-area(a.shape));
-  for(const r of order){
+  const outl=!!opt.outlines,nums=opt.numbers!==false;
+  for(const r of (outl?order:[])){
     path(r.shape);
     if(r.shape.type==='point'){g.fillStyle=r.color;g.fill();g.lineWidth=lw;g.strokeStyle='#ffffff';g.stroke();continue;}
     g.globalAlpha=.12;g.fillStyle=r.color;g.fill();g.globalAlpha=.55;g.lineWidth=lw+2*u+1;g.strokeStyle='#0d0f13';g.stroke();
@@ -1287,7 +1288,14 @@ async function annotatedCanvas(maxDim,opt={}){
   }
   g.font=font;g.textBaseline='middle';
   const bh=Math.round(fs*1.5);
-  S.regions.forEach((r,i)=>{
+  if(nums&&!outl)S.regions.forEach((r,i)=>{
+    /* numbers only: a round numbered marker at the middle of the zone */
+    const b=bbox(r.shape),t=String(i+1),cx=(b[0]+b[2])/2*W,cy=(b[1]+b[3])/2*H,rad=Math.max(fs*.95,g.measureText(t).width/2+fs*.45);
+    g.beginPath();g.arc(cx,cy,rad,0,Math.PI*2);g.fillStyle='rgba(13,15,19,.88)';g.fill();
+    g.lineWidth=Math.max(2,fs*.16);g.strokeStyle=r.color;g.stroke();
+    g.fillStyle='#ffffff';g.textAlign='center';g.fillText(t,cx,cy+1);g.textAlign='start';
+  });
+  if(nums&&outl)S.regions.forEach((r,i)=>{
     const b=bbox(r.shape),t=String(i+1),bw=Math.round(g.measureText(t).width+fs*.9);
     let x=b[0]*W,y=b[1]*H-bh;if(r.shape.type==='point'){x=b[0]*W+8*u+3;y=b[1]*H-bh/2;}
     if(y<0)y=b[1]*H;if(x+bw>W)x=W-bw;if(x<0)x=0;
@@ -1316,9 +1324,9 @@ function cropCanvas(src,r,size){
 /* ---------- document (print / PDF) ---------- */
 const docTitle=()=>S.sample?'Sample drawing':baseName()||'Photo';
 async function docHTML(o){
-  const c=await annotatedCanvas(o.maxDim||2000);const img=c.toDataURL('image/jpeg',.9);
+  const c=await annotatedCanvas(o.maxDim||2000,o),img=c.toDataURL('image/jpeg',.9),clean=o.crops?await annotatedCanvas(o.maxDim||2000,{numbers:false}):null;
   const secs=S.regions.map((r,i)=>{
-    const crop=o.crops?`<img class="crop" alt="" src="${cropCanvas(c,r,480).toDataURL('image/jpeg',.88)}">`:'';
+    const crop=o.crops?`<img class="crop" alt="" src="${cropCanvas(clean,r,480).toDataURL('image/jpeg',.88)}">`:'';
     const chips=[r.category,...r.tags].filter(Boolean).map(esc).join(' · ');
     return `<section><h2><span class="n" style="background:${esc(r.color)}">${i+1}</span>${esc(r.label||'Untitled')}</h2>${chips?`<div class="chips">${chips}</div>`:''}${crop}${r.note.trim()?md(r.note):'<p class="none">No note.</p>'}</section>`;
   }).join('');
@@ -1404,7 +1412,7 @@ function wImg(rid,id,wpx,hpx,maxIn){
   return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Picture ${id}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="image${id}.jpeg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
 }
 async function docxBlob(o){
-  const c=await annotatedCanvas(o.maxDim||2000),imgs=[];
+  const c=await annotatedCanvas(o.maxDim||2000,o),clean=o.crops?await annotatedCanvas(o.maxDim||2000,{numbers:false}):null,imgs=[];
   const add=async cv=>{const b=await canvasBlob(cv,'image/jpeg',.9);imgs.push({data:new Uint8Array(await b.arrayBuffer()),w:cv.width,h:cv.height});return imgs.length;};
   let body=wP(wRuns(docTitle()),'Title')+wP(wRuns(`${S.regions.length} ${S.regions.length===1?'zone':'zones'}${S.img?' · '+S.img.name:''}`),'Subtitle');
   const n0=await add(c);body+=wP(wImg('rIdImg'+n0,n0,c.width,c.height,[6.5,7.5]),'','<w:jc w:val="center"/>');
@@ -1412,7 +1420,7 @@ async function docxBlob(o){
     const r=S.regions[i];
     body+=wP(`<w:r><w:rPr><w:color w:val="${(r.color||'#586272').replace('#','').toUpperCase()}"/></w:rPr><w:t xml:space="preserve">${i+1}. </w:t></w:r>`+wRuns(r.label||'Untitled'),'Heading1');
     const chips=[r.category,...r.tags].filter(Boolean).join(' · ');if(chips)body+=wP(wRuns(chips),'Caption');
-    if(o.crops){const cc=cropCanvas(c,r,600),k=await add(cc);body+=wP(wImg('rIdImg'+k,k,cc.width,cc.height,[2.6,2.6]));}
+    if(o.crops){const cc=cropCanvas(clean,r,600),k=await add(cc);body+=wP(wImg('rIdImg'+k,k,cc.width,cc.height,[2.6,2.6]));}
     body+=r.note.trim()?wNote(r.note):wP('<w:r><w:rPr><w:i/></w:rPr><w:t>No note.</w:t></w:r>');
   }
   const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1080" w:right="1080" w:bottom="1080" w:left="1080" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`;
@@ -1443,7 +1451,7 @@ const SIZES={original:Infinity,large:2400,small:1200};
 function projectDoc(dataUrl,extra){const d=docFor('normalized');d.image.dataUrl=dataUrl;return Object.assign(d,extra||{});}
 async function notesMarkdown(o){
   let t=`# ${docTitle()}\n\n${S.regions.length} annotated ${S.regions.length===1?'zone':'zones'}.\n\n`;
-  if(o&&o.embed){const c=await annotatedCanvas(o.maxDim===Infinity?1600:Math.min(o.maxDim,1600));t+=`![The photo with numbered zones](${c.toDataURL('image/jpeg',.85)})\n\n`;}
+  if(o&&o.embed){const c=await annotatedCanvas(o.maxDim===Infinity?1600:Math.min(o.maxDim,1600),o);t+=`![The photo with numbered zones](${c.toDataURL('image/jpeg',.85)})\n\n`;}
   S.regions.forEach((r,i)=>{t+=`## ${i+1}. ${r.label||'Untitled'}\n\n*${r.category}${r.tags.length?' · '+r.tags.join(', '):''}*\n\n${r.note.trim()||'(no note)'}\n\n`;});
   return t;
 }
@@ -1458,10 +1466,10 @@ async function saveProject(){
 }
 const FORMATS=[
   {id:'html',name:'Shareable page (.html)',desc:'One file that opens in any browser: the photo, clickable numbered markers and every note. Works offline.',opts:['size','editable'],go:'Download'},
-  {id:'pdf',name:'PDF or print',desc:'The photo with numbered markers, then one section per marker. Choose “Save as PDF” in the print dialog.',opts:['size','crops'],go:'Print…'},
-  {id:'docx',name:'Word document (.docx)',desc:'The same document for Word, Pages or Google Docs, with headings you can edit.',opts:['size','crops'],go:'Download'},
-  {id:'md',name:'Markdown (.md)',desc:'Every note under its marker’s heading, for notes apps and websites.',opts:['embed'],go:'Download'},
-  {id:'img',name:'Annotated picture (.png or .jpg)',desc:'The photo with the outlines and numbers drawn in.',opts:['size','imgtype','key'],go:'Download'},
+  {id:'pdf',name:'PDF or print',desc:'The photo with numbered markers, then one section per marker. Choose “Save as PDF” in the print dialog.',opts:['size','numbers','outlines','crops'],go:'Print…'},
+  {id:'docx',name:'Word document (.docx)',desc:'The same document for Word, Pages or Google Docs, with headings you can edit.',opts:['size','numbers','outlines','crops'],go:'Download'},
+  {id:'md',name:'Markdown (.md)',desc:'Every note under its marker’s heading, for notes apps and websites.',opts:['embed','numbers','outlines'],go:'Download'},
+  {id:'img',name:'Annotated picture (.png or .jpg)',desc:'The photo with the marker numbers drawn in, and the zone outlines if you want them.',opts:['size','imgtype','numbers','outlines','key'],go:'Download'},
   {id:'project',name:'Project file (.json)',desc:'Photo, zones and notes, to open again later with File › Open a project.',opts:['size'],go:'Download'},
   {id:'zones',name:'Zones only (.json)',desc:'No photo: the zones and notes in the photo-annotations/1 format, for AI tools and scripts.',opts:[],go:'Download'}
 ];
@@ -1473,12 +1481,14 @@ function exportForm(){
 <label class="row" data-o="size" style="gap:6px">Photo size <select name="size" style="width:auto"><option value="original">Original</option><option value="large">Large (2400 px)</option><option value="small">Small (1200 px)</option></select></label>
 <label class="row" data-o="imgtype" style="gap:6px">Type <select name="imgtype" style="width:auto"><option value="png">PNG</option><option value="jpg">JPEG</option></select></label>
 <label class="row" data-o="editable" style="gap:6px"><input type="checkbox" name="editable"> Let readers edit the zones</label>
+<label class="row" data-o="numbers" style="gap:6px"><input type="checkbox" name="numbers"> Marker numbers on the photo</label>
+<label class="row" data-o="outlines" style="gap:6px"><input type="checkbox" name="outlines"> Zone outlines on the photo</label>
 <label class="row" data-o="crops" style="gap:6px"><input type="checkbox" name="crops"> Add a close-up of each zone</label>
 <label class="row" data-o="embed" style="gap:6px"><input type="checkbox" name="embed"> Include the annotated picture</label>
 <label class="row" data-o="key" style="gap:6px"><input type="checkbox" name="key"> Add a numbered key below</label>
 </div><div class="status" id="exStatus" role="status" aria-live="polite"></div>`;
   const E=f.elements;E.fmt.value=pref.fmt||'html';E.size.value=pref.size||'large';E.imgtype.value=pref.imgtype||'png';
-  E.editable.checked=pref.editable!==false;E.crops.checked=!!pref.crops;E.embed.checked=pref.embed!==false;E.key.checked=!!pref.key;
+  E.editable.checked=pref.editable!==false;E.crops.checked=!!pref.crops;E.embed.checked=pref.embed!==false;E.key.checked=!!pref.key;E.numbers.checked=pref.numbers!==false;E.outlines.checked=!!pref.outlines;
   return f;
 }
 async function exportDialog(){
@@ -1489,7 +1499,7 @@ async function exportDialog(){
   const p=modal({title:'Export',node:f,buttons:[{label:'Cancel',value:false},{label:'Download',value:true,primary:true}]});
   sync();
   if(!(await p))return;
-  const o={fmt:E.fmt.value,size:E.size.value,imgtype:E.imgtype.value,editable:E.editable.checked,crops:E.crops.checked,embed:E.embed.checked,key:E.key.checked};
+  const o={fmt:E.fmt.value,size:E.size.value,imgtype:E.imgtype.value,editable:E.editable.checked,crops:E.crops.checked,embed:E.embed.checked,key:E.key.checked,numbers:E.numbers.checked,outlines:E.outlines.checked};
   try{localStorage.setItem('tw.export',JSON.stringify(o));}catch(e){}
   try{await runExport(o);}catch(e){await modal({title:'Export failed',html:`<p style="margin:0">${esc(e.message||String(e))}</p>`,buttons:[{label:'OK',value:true,primary:true}]});}
 }
@@ -1497,10 +1507,10 @@ async function runExport(o){
   const mx=SIZES[o.size]||2400,b=baseName();
   switch(o.fmt){
     case 'html':return download(b+'-annotated.html','text/html',await shareablePage(mx,o.editable));
-    case 'pdf':return printDoc({maxDim:Math.min(mx,2400),crops:o.crops});
-    case 'docx':return download(b+'.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document',await docxBlob({maxDim:Math.min(mx,2400),crops:o.crops}));
-    case 'md':return download(b+'-notes.md','text/markdown',await notesMarkdown({embed:o.embed,maxDim:mx}));
-    case 'img':{const c=await annotatedCanvas(mx,{key:o.key}),jpg=o.imgtype==='jpg';return download(b+'-annotated.'+(jpg?'jpg':'png'),'',await canvasBlob(c,jpg?'image/jpeg':'image/png',.92));}
+    case 'pdf':return printDoc({...o,maxDim:Math.min(mx,2400)});
+    case 'docx':return download(b+'.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document',await docxBlob({...o,maxDim:Math.min(mx,2400)}));
+    case 'md':return download(b+'-notes.md','text/markdown',await notesMarkdown({...o,maxDim:mx}));
+    case 'img':{const c=await annotatedCanvas(mx,o),jpg=o.imgtype==='jpg';return download(b+'-annotated.'+(jpg?'jpg':'png'),'',await canvasBlob(c,jpg?'image/jpeg':'image/png',.92));}
     case 'project':return download(b+'-project.json','application/json',JSON.stringify(projectDoc(await imageDataUrl(mx))));
     case 'zones':return download(b+'-zones.json','application/json',JSON.stringify(docFor('normalized'),null,2));
   }
