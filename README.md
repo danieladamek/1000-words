@@ -11,6 +11,7 @@ Everything runs in your browser. Photos and notes are never uploaded anywhere; t
 ## What it does
 
 - Draw boxes, ellipses, traced outlines and points; edit, move, resize and undo.
+- **Magnetic lasso** (`L`): click on an edge and trace around a subject; the line snaps to edges in the photo, computed in your browser. The result is an ordinary outline you can edit.
 - Write notes in Markdown. `[[3]]` links to zone 3.
 - **View mode** turns zones into clickable hotspots with a spotlight on the selected zone.
 - **Prompts tab** generates ready-to-paste prompts for Claude, ChatGPT, Gemini and open vision models (Qwen-VL and others), each asking for the coordinate format that model handles best, with an optional grid copy of the photo for precision.
@@ -30,6 +31,11 @@ Everything runs in your browser. Photos and notes are never uploaded anywhere; t
 ```
 
 Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gemini, 0 to 1000, y first), `polygon`, `ellipse`, `point`, and COCO `bbox` / `segmentation`. Coordinates are fractions of the image size, so zones survive swapping in a larger or smaller copy of the photo.
+
+## Versions
+
+- **v0.2** (2026-12-11): magnetic lasso tool.
+- **v0.1** (2026-12-11): first public release.
 
 ## Development
 

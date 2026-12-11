@@ -102,6 +102,8 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .canvas.tool-draw .z{cursor:crosshair}
 .h{fill:#fff;stroke:#0d0f13;stroke-width:1.5;vector-effect:non-scaling-stroke;touch-action:none}
 .draft{fill:rgba(255,255,255,.12);stroke:#fff;stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;pointer-events:none}
+.wire0,.wire{fill:none;vector-effect:non-scaling-stroke;pointer-events:none;stroke-linejoin:round;stroke-linecap:round}
+.wire0{stroke:#0d0f13;stroke-width:4}.wire{stroke:#fff;stroke-width:2}
 .badge{fill:#0d0f13;fill-opacity:.82;pointer-events:none}
 .badget{fill:#fff;font-family:var(--font);font-weight:600;pointer-events:none}
 .z{touch-action:none}
@@ -112,6 +114,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
         <button class="btn" type="button" data-tool="box" aria-pressed="false" title="Draw a box (B)">Box <kbd>B</kbd></button>
         <button class="btn" type="button" data-tool="ellipse" aria-pressed="false" title="Draw an ellipse (E)">Ellipse <kbd>E</kbd></button>
         <button class="btn" type="button" data-tool="polygon" aria-pressed="false" title="Trace an outline (P)">Outline <kbd>P</kbd></button>
+        <button class="btn" type="button" data-tool="lasso" aria-pressed="false" title="Magnetic lasso: the outline snaps to edges in the photo (L)">Lasso <kbd>L</kbd></button>
         <button class="btn" type="button" data-tool="point" aria-pressed="false" title="Drop a point (O)">Point <kbd>O</kbd></button>
       </div>
       <div class="overlay zoomc" role="toolbar" aria-label="View options">
@@ -506,7 +509,13 @@ function render(){
   }
   const d=drag&&drag.kind==='create'?drag.draft:null;
   if(d){
-    if(d.type==='polygon'){
+    if(d.type==='lasso'){
+      const gx=q=>((q[0]+.5)/EM.w*W)+','+((q[1]+.5)/EM.h*H),line=a=>a.map(gx).join(' ');
+      const done=lassoPts(d);
+      if(done.length>1)out+=`<polyline class="wire0" points="${line(done)}"/><polyline class="wire" points="${line(done)}"/>`;
+      if(d.live&&d.live.length>1)out+=`<polyline class="draft" fill="none" points="${line(d.live)}"/>`;
+      d.anchors.forEach((q,i)=>{const [x,y]=gx(q).split(',');out+=`<circle cx="${x}" cy="${y}" r="${(i===0?7:4)/k}" fill="#fff" stroke="#0d0f13" stroke-width="1.5" vector-effect="non-scaling-stroke" pointer-events="none"/>`;});
+    }else if(d.type==='polygon'){
       const pts=d.pts.concat(d.cur?[d.cur]:[]);
       out+=`<polyline class="draft" fill="none" points="${pts.map(p=>(p[0]*W)+','+(p[1]*H)).join(' ')}"/>`;
       d.pts.forEach((p,i)=>{out+=`<circle cx="${p[0]*W}" cy="${p[1]*H}" r="${(i===0?7:4)/k}" fill="#fff" stroke="#0d0f13" stroke-width="1.5" vector-effect="non-scaling-stroke" pointer-events="none"/>`;});
@@ -556,6 +565,15 @@ ov.addEventListener('pointerdown',e=>{
     if(d.pts.length>=3&&pxDist(p,d.pts[0])<10){finishPolygon();return;}
     d.pts.push(p);d.cur=p;render();return;
   }
+  if(S.tool==='lasso'){
+    edgeMap();
+    if(!drag||drag.kind!=='create'||drag.draft.type!=='lasso')drag={kind:'create',draft:{type:'lasso',anchors:[],segs:[],live:null}};
+    const d=drag.draft;
+    if(d.anchors.length>=2&&pxDist(p,fromG(d.anchors[0]))<10){closeLasso();return;}
+    if(!d.anchors.length)d.anchors.push(e.altKey?toG(p):snapG(toG(p)));
+    else{lassoTo(p,e.altKey);commitLive();}
+    render();return;
+  }
   if(S.tool==='point'){addRegion({type:'point',x:p[0],y:p[1]});}
 });
 ov.addEventListener('pointermove',e=>{
@@ -563,7 +581,7 @@ ov.addEventListener('pointermove',e=>{
   const p=pt(e);
   if(drag){
     if(drag.kind==='pan'){vp.scrollLeft=drag.l-(e.clientX-drag.sx);vp.scrollTop=drag.t-(e.clientY-drag.sy);}
-    else if(drag.kind==='create'){const d=drag.draft;if(d.type==='polygon')d.cur=p;else{d.x1=p[0];d.y1=p[1];}render();}
+    else if(drag.kind==='create'){const d=drag.draft;if(d.type==='lasso'){lassoMove(p,e.altKey);tipHide();return;}if(d.type==='polygon')d.cur=p;else{d.x1=p[0];d.y1=p[1];}render();}
     else if(drag.kind==='move'){
       const r=byId(drag.id),b=bbox(drag.orig);
       const dx=clamp(p[0]-drag.p0[0],-b[0],1-b[2]),dy=clamp(p[1]-drag.p0[1],-b[1],1-b[3]);
@@ -582,7 +600,7 @@ ov.addEventListener('pointermove',e=>{
 function finish(e){
   if(!drag)return;
   const d=drag;
-  if(d.kind==='create'&&d.draft.type!=='polygon'){
+  if(d.kind==='create'&&d.draft.type!=='polygon'&&d.draft.type!=='lasso'){
     drag=null;const q=d.draft;const w=Math.abs(q.x1-q.x0),h=Math.abs(q.y1-q.y0);
     if(w>0.004&&h>0.004){
       addRegion(q.type==='box'?{type:'box',x:Math.min(q.x0,q.x1),y:Math.min(q.y0,q.y1),w,h}:{type:'ellipse',cx:(q.x0+q.x1)/2,cy:(q.y0+q.y1)/2,rx:w/2,ry:h/2});
@@ -602,6 +620,7 @@ ov.addEventListener('pointerleave',tipHide);
 ov.addEventListener('dblclick',e=>{
   if(S.mode!=='edit')return;
   const p=pt(e);
+  if(S.tool==='lasso'&&drag&&drag.kind==='create'&&drag.draft.type==='lasso'){closeLasso();return;}
   if(S.tool==='polygon'&&drag&&drag.kind==='create'){
     const d=drag.draft;if(d.pts.length>=2&&pxDist(d.pts[d.pts.length-1],d.pts[d.pts.length-2])<4)d.pts.pop();
     if(d.pts.length>=3)finishPolygon();return;
@@ -623,6 +642,134 @@ ov.addEventListener('dblclick',e=>{
 function finishPolygon(){
   const d=drag&&drag.draft;if(!d||d.pts.length<3){drag=null;render();return;}
   const pts=d.pts.map(p=>[rd(p[0]),rd(p[1])]);drag=null;addRegion({type:'polygon',pts});
+}
+/* ---------- magnetic lasso ----------
+   Intelligent scissors on a downscaled copy of the photo, computed in this page:
+   edge strength is a colour Sobel gradient, and the live path is the cheapest
+   8-neighbour route (Dijkstra) from the last anchor to the pointer, so it hugs edges.
+   The finished outline is simplified and saved as an ordinary polygon. */
+const EM={img:null,w:0,h:0,gn:null,cost:null};
+function edgeMap(){
+  if(!S.img||EM.img===S.img)return EM;
+  EM.img=S.img;EM.gn=EM.cost=null;
+  const sc=Math.min(1,1200/Math.max(S.img.w,S.img.h)),w=Math.max(3,Math.round(S.img.w*sc)),h=Math.max(3,Math.round(S.img.h*sc));
+  EM.w=w;EM.h=h;
+  try{
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(photo,0,0,w,h);
+    const d=x.getImageData(0,0,w,h).data,g=new Float32Array(w*h),hist=new Uint32Array(2048);
+    for(let y=1;y<h-1;y++)for(let i=y*w+1,e=y*w+w-1;i<e;i++){
+      let best=0;
+      for(let ch=0;ch<3;ch++){
+        const o=i*4+ch,u=o-w*4,v=o+w*4;
+        const gx=(d[u+4]+2*d[o+4]+d[v+4])-(d[u-4]+2*d[o-4]+d[v-4]);
+        const gy=(d[v-4]+2*d[v]+d[v+4])-(d[u-4]+2*d[u]+d[u+4]);
+        const m=gx*gx+gy*gy;if(m>best)best=m;
+      }
+      const m=Math.sqrt(best);g[i]=m;hist[Math.min(2047,m|0)]++;
+    }
+    let need=w*h*0.02,top=2047;while(top>1&&need>0){need-=hist[top];top--;}
+    const cap=Math.max(top,24),gn=new Float32Array(w*h),cost=new Float32Array(w*h);
+    for(let i=0;i<w*h;i++){const n=Math.min(1,g[i]/cap);gn[i]=n;cost[i]=0.06+(1-n)*(1-n);}
+    EM.gn=gn;EM.cost=cost;
+  }catch(err){/* pixels not readable: the lasso falls back to straight lines */}
+  return EM;
+}
+const toG=p=>[clamp(Math.round(p[0]*EM.w-.5),0,EM.w-1),clamp(Math.round(p[1]*EM.h-.5),0,EM.h-1)];
+const fromG=q=>[clamp((q[0]+.5)/EM.w),clamp((q[1]+.5)/EM.h)];
+const gridPx=()=>S.zoom*S.img.w/EM.w;
+function snapG(q){
+  if(!EM.gn)return q;
+  const r=clamp(Math.round(7/gridPx()),1,12),w=EM.w,h=EM.h;let best=q,bv=0.18;
+  for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+    const x=q[0]+dx,y=q[1]+dy,dd=dx*dx+dy*dy;if(x<0||y<0||x>=w||y>=h||dd>r*r)continue;
+    const v=EM.gn[y*w+x]-0.25*Math.sqrt(dd)/r;if(v>bv){bv=v;best=[x,y];}
+  }
+  return best;
+}
+const NX=[1,-1,0,0,1,1,-1,-1],NY=[0,0,1,-1,1,-1,1,-1],NL=[1,1,1,1,Math.SQRT2,Math.SQRT2,Math.SQRT2,Math.SQRT2];
+let HK=new Float64Array(1<<16),HV=new Int32Array(1<<16),HN=0,WD=new Float32Array(0),WP=new Int32Array(0),WS=new Uint8Array(0);
+function hpush(k,v){
+  if(HN>=HK.length){const a=new Float64Array(HK.length*2);a.set(HK);HK=a;const b=new Int32Array(HV.length*2);b.set(HV);HV=b;}
+  let i=HN++;while(i>0){const q=(i-1)>>1;if(HK[q]<=k)break;HK[i]=HK[q];HV[i]=HV[q];i=q;}HK[i]=k;HV[i]=v;
+}
+function hpop(){
+  const top=HV[0],k=HK[--HN],v=HV[HN];let i=0;
+  for(;;){let c=2*i+1;if(c>=HN)break;if(c+1<HN&&HK[c+1]<HK[c])c++;if(HK[c]>=k)break;HK[i]=HK[c];HV[i]=HV[c];i=c;}
+  HK[i]=k;HV[i]=v;return top;
+}
+function wirePath(a,b){
+  if(a[0]===b[0]&&a[1]===b[1])return[a];
+  if(!EM.cost)return[a,b];
+  const w=EM.w,C=EM.cost,m=Math.max(16,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])*0.4));
+  const x0=Math.max(0,Math.min(a[0],b[0])-m),x1=Math.min(w-1,Math.max(a[0],b[0])+m),y0=Math.max(0,Math.min(a[1],b[1])-m),y1=Math.min(EM.h-1,Math.max(a[1],b[1])+m);
+  const ww=x1-x0+1,hh=y1-y0+1,n=ww*hh;
+  if(WD.length<n){WD=new Float32Array(n);WP=new Int32Array(n);WS=new Uint8Array(n);}
+  WD.fill(Infinity,0,n);WS.fill(0,0,n);
+  const s=(a[1]-y0)*ww+a[0]-x0,t=(b[1]-y0)*ww+b[0]-x0;
+  WD[s]=0;WP[s]=-1;HN=0;hpush(0,s);
+  while(HN){
+    const u=hpop();if(WS[u])continue;WS[u]=1;if(u===t)break;
+    const ux=u%ww,uy=(u-ux)/ww,du=WD[u];
+    for(let k=0;k<8;k++){
+      const vx=ux+NX[k],vy=uy+NY[k];if(vx<0||vy<0||vx>=ww||vy>=hh)continue;
+      const v=vy*ww+vx;if(WS[v])continue;
+      const nd=du+C[(vy+y0)*w+vx+x0]*NL[k];if(nd<WD[v]){WD[v]=nd;WP[v]=u;hpush(nd,v);}
+    }
+  }
+  if(!WS[t])return[a,b];
+  const out=[];for(let v=t;v!==-1;v=WP[v]){const vx=v%ww;out.push([vx+x0,(v-vx)/ww+y0]);}
+  return out.reverse();
+}
+function lassoTo(p,alt){
+  const d=drag.draft,a=d.anchors[d.anchors.length-1],q=toG(p);
+  d.live=alt?[a,q]:wirePath(a,snapG(q));
+}
+function commitLive(){
+  const d=drag.draft,L=d.live;d.live=null;
+  if(!L||L.length<2)return;
+  const e=L[L.length-1],a=d.anchors[d.anchors.length-1];if(e[0]===a[0]&&e[1]===a[1])return;
+  d.segs.push(L);d.anchors.push(e);
+}
+function lassoPts(d){const out=d.anchors.length?[d.anchors[0]]:[];for(const sg of d.segs)for(let i=1;i<sg.length;i++)out.push(sg[i]);return out;}
+let lassoRAF=0,lassoNext=null;
+function lassoMove(p,alt){
+  lassoNext=[p,alt];if(lassoRAF)return;
+  lassoRAF=requestAnimationFrame(()=>{
+    lassoRAF=0;if(!drag||drag.kind!=='create'||drag.draft.type!=='lasso'||!drag.draft.anchors.length)return;
+    const [q,al]=lassoNext,d=drag.draft;lassoTo(q,al);
+    // Auto-anchor: once the pointer is far enough from the last anchor, fix the path so far.
+    if(!al&&pxDist(q,fromG(d.anchors[d.anchors.length-1]))>60&&!(d.anchors.length>2&&pxDist(q,fromG(d.anchors[0]))<24))commitLive();
+    render();
+  });
+}
+function lassoBack(){
+  const d=drag.draft;d.live=null;
+  if(d.segs.length){d.segs.pop();d.anchors.pop();}else drag=null;
+  render();
+}
+function simplifyPts(pts,tol){
+  if(pts.length<4)return pts.slice();
+  const keep=new Uint8Array(pts.length);keep[0]=keep[pts.length-1]=1;const st=[[0,pts.length-1]];
+  while(st.length){
+    const [i,j]=st.pop(),[ax,ay]=pts[i],[bx,by]=pts[j],dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy);let md=-1,mi=-1;
+    for(let k=i+1;k<j;k++){const px=pts[k][0]-ax,py=pts[k][1]-ay;const dd=L>1e-9?Math.abs(dy*px-dx*py)/L:Math.hypot(px,py);if(dd>md){md=dd;mi=k;}}
+    if(md>tol){keep[mi]=1;st.push([i,mi],[mi,j]);}
+  }
+  return pts.filter((_,k)=>keep[k]);
+}
+function closeLasso(){
+  const d=drag&&drag.draft;if(!d||d.type!=='lasso')return;
+  d.live=null;
+  const pts=lassoPts(d);
+  if(pts.length<3){drag=null;render();return;}
+  const back=wirePath(pts[pts.length-1],d.anchors[0]);
+  for(let i=1;i<back.length;i++)pts.push(back[i]);
+  let tol=Math.max(1.2,1.5/gridPx()),out=simplifyPts(pts,tol);
+  while(out.length>121&&tol<64){tol*=1.4;out=simplifyPts(pts,tol);}
+  if(out.length>3){const a=out[0],z=out[out.length-1];if(a[0]===z[0]&&a[1]===z[1])out.pop();}
+  if(out.length<3){drag=null;render();return;}
+  drag=null;addRegion({type:'polygon',pts:out.map(q=>{const f=fromG(q);return[rd(f[0]),rd(f[1])];})});
 }
 function resizeTo(d,p){
   const r=byId(d.id);if(!r)return;const o=d.orig;
@@ -656,8 +803,9 @@ function tipHide(){tip.hidden=true;}
 /* ---------- tools / mode ---------- */
 function updateTools(){
   $$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===S.tool)));
-  const hints={select:'Click a zone to select it. Drag to move, drag handles to resize. Double-click an outline edge to add a point.',box:'Drag on the photo to draw a box.',ellipse:'Drag on the photo to draw an ellipse.',polygon:'Click to place points. Click the first point, press Enter or double-click to finish. Backspace removes the last point, Esc cancels.',point:'Click to drop a point.'};
+  const hints={select:'Click a zone to select it. Drag to move, drag handles to resize. Double-click an outline edge to add a point.',box:'Drag on the photo to draw a box.',ellipse:'Drag on the photo to draw an ellipse.',polygon:'Click to place points. Click the first point, press Enter or double-click to finish. Backspace removes the last point, Esc cancels.',lasso:'Click on an edge, then trace around the subject: the line snaps to edges and drops anchors as you go. Click to add an anchor, hold Alt for a straight line. Click the first point, press Enter or double-click to finish. Backspace undoes the last anchor, Esc cancels.',point:'Click to drop a point.'};
   $('#hint').textContent=S.mode==='view'?'Click a zone to read its note. Left and right arrow keys step through zones.':hints[S.tool];
+  if(S.tool==='lasso'&&S.img&&S.mode==='edit')setTimeout(()=>{edgeMap();if(S.tool==='lasso'&&!EM.cost)$('#hint').textContent='This photo\u2019s pixels cannot be read here, so the lasso draws straight lines like Outline.';},0);
   render();
 }
 $$('[data-tool]').forEach(b=>b.onclick=()=>{if(S.mode!=='edit')setMode('edit');S.tool=b.dataset.tool;drag=null;updateTools();});
@@ -700,7 +848,7 @@ function updateSwatches(){const r=byId(S.sel);$$('.sw').forEach(b=>b.setAttribut
 function renderEditor(){
   const r=byId(S.sel),view=S.mode==='view';
   $('#edForm').hidden=!(r&&!view);$('#vwForm').hidden=!(r&&view);$('#edEmpty').hidden=!!r;
-  $('#edEmpty').textContent=view?'Click a zone on the photo, or pick one from the list, to read its note.':'Select a zone to edit it, or draw a new one with the Box, Ellipse, Outline or Point tool. You can also import zones from an AI model in the Data tab.';
+  $('#edEmpty').textContent=view?'Click a zone on the photo, or pick one from the list, to read its note.':'Select a zone to edit it, or draw a new one with the Box, Ellipse, Outline, Lasso or Point tool. You can also import zones from an AI model in the Data tab.';
   if(!r)return;
   const i=S.regions.indexOf(r);
   if(view){
@@ -752,6 +900,12 @@ document.addEventListener('keydown',e=>{
     if(k==='d'&&S.mode==='edit'){e.preventDefault();dupSel();return;}
   }
   if(typing||dlg.open)return;
+  if(drag&&drag.kind==='create'&&drag.draft.type==='lasso'){
+    if(e.key==='Enter'){closeLasso();return;}
+    if(e.key==='Escape'){drag=null;render();return;}
+    if(e.key==='Backspace'){e.preventDefault();lassoBack();return;}
+    if(e.key==='Alt'){e.preventDefault();return;}
+  }
   if(drag&&drag.kind==='create'&&drag.draft.type==='polygon'){
     if(e.key==='Enter'){finishPolygon();return;}
     if(e.key==='Escape'){drag=null;render();return;}
@@ -764,7 +918,7 @@ document.addEventListener('keydown',e=>{
   }
   if(k==='Escape'){S.sel=null;drag=null;renderAll();return;}
   if(S.mode!=='edit')return;
-  const map={v:'select',b:'box',e:'ellipse',p:'polygon',o:'point'};
+  const map={v:'select',b:'box',e:'ellipse',p:'polygon',l:'lasso',o:'point'};
   if(map[k.toLowerCase()]&&!e.ctrlKey&&!e.metaKey){S.tool=map[k.toLowerCase()];drag=null;updateTools();return;}
   const r=byId(S.sel);if(!r)return;
   if(k==='Delete'||k==='Backspace'){e.preventDefault();delSel();return;}
@@ -1110,16 +1264,17 @@ function scheduleSave(){clearTimeout(saveT);saveT=setTimeout(async()=>{if(!S.img
 
 /* ---------- help ---------- */
 $('#helpBtn').onclick=()=>modal({title:'How it works',html:`
-<p style="margin:0 0 8px"><strong>Annotate by hand.</strong> Open a photo, pick Box, Ellipse, Outline or Point, draw on it, then write in the Notes tab. Notes take Markdown, so a zone can hold a sentence or a full essay. Use [[3]] in a note to link to zone 3.</p>
+<p style="margin:0 0 8px"><strong>Annotate by hand.</strong> Open a photo, pick Box, Ellipse, Outline, Lasso or Point, draw on it, then write in the Notes tab. Notes take Markdown, so a zone can hold a sentence or a full essay. Use [[3]] in a note to link to zone 3.</p>
 <p style="margin:0 0 8px"><strong>Annotate with an AI.</strong> In the Prompts tab choose a tool and what to find, copy the prompt into that tool with your photo, then paste the reply into Data &rarr; Import. Fix any rough outlines by dragging. To get notes written for zones you drew yourself, choose "Write notes for the zones I already drew" and import with "Update existing zones by id".</p>
 <p style="margin:0 0 8px"><strong>Share.</strong> View mode turns zones into clickable hotspots. Data &rarr; Standalone viewer .html saves the photo, zones and notes as one file.</p>
-<table><tr><td><kbd>V</kbd> <kbd>B</kbd> <kbd>E</kbd> <kbd>P</kbd> <kbd>O</kbd></td><td>Select, box, ellipse, outline, point</td></tr>
+<table><tr><td><kbd>V</kbd> <kbd>B</kbd> <kbd>E</kbd> <kbd>P</kbd> <kbd>L</kbd> <kbd>O</kbd></td><td>Select, box, ellipse, outline, magnetic lasso, point</td></tr>
 <tr><td><kbd>Arrows</kbd></td><td>Nudge selected zone (Shift for bigger steps). In View mode, step between zones</td></tr>
 <tr><td><kbd>Del</kbd></td><td>Delete selected zone</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo and redo</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate zone</td></tr>
 <tr><td><kbd>Ctrl</kbd>+scroll</td><td>Zoom at the pointer</td></tr>
-<tr><td><kbd>Enter</kbd> / <kbd>Esc</kbd></td><td>Finish or cancel an outline</td></tr></table>
+<tr><td><kbd>Enter</kbd> / <kbd>Esc</kbd></td><td>Finish or cancel an outline or lasso</td></tr>
+<tr><td><kbd>Alt</kbd></td><td>While using the lasso, draw a straight segment instead of following edges</td></tr></table>
 <p class="muted" style="margin:10px 0 0">Zones are stored as fractions of the image size, so they stay in place if you swap in a smaller or larger copy of the same photo. Work is saved in this browser automatically.</p>`,buttons:[{label:'Got it',value:true,primary:true}]});
 
 /* ---------- sample ---------- */
