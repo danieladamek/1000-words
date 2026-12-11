@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>1000 Words</title>
-<meta name="description" content="1000 Words: annotate any photo. Draw boxes, outlines or points on an image and attach a note, paragraph or essay to each zone. Import zones from Claude, ChatGPT or Gemini with built-in prompts. Runs entirely in your browser; your photos never leave your device.">
-<meta property="og:title" content="1000 Words">
+<title>A Thousand Words Worth</title>
+<meta name="description" content="A Thousand Words Worth: annotate any photo. Draw boxes, outlines or points on an image and attach a note, paragraph or essay to each zone. Import zones from Claude, ChatGPT or Gemini with built-in prompts. Runs entirely in your browser; your photos never leave your device.">
+<meta property="og:title" content="A Thousand Words Worth">
 <meta property="og:description" content="Annotate any photo with notes and essays, by hand or with AI-generated zones. Private, in-browser, free.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23c2410c%27/%3E%3Crect x=%277%27 y=%277%27 width=%2718%27 height=%2718%27 rx=%272%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%272.5%27 stroke-dasharray=%274 3%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%273%27 fill=%27%23fff%27/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -41,9 +41,29 @@ button,input,select,textarea{font:inherit;color:inherit}
 <body>
 <style>
 .app{height:100%;display:grid;grid-template-rows:auto 1fr;min-height:0}
-.top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
-.brand{font-weight:600;letter-spacing:.01em;margin-right:4px}
-.imgname{color:var(--muted);max-width:26ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top{display:flex;align-items:center;gap:10px;padding:7px 12px;background:#14181f;color:#f4f6fa;border-bottom:1px solid #000;flex-wrap:wrap;position:relative;z-index:30}
+.brand{display:inline-flex;align-items:center;gap:9px;font-weight:650;font-size:17px;letter-spacing:.01em;margin-right:6px;white-space:nowrap}
+.imgname{color:#9aa4b2;max-width:30ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .btn{background:transparent;color:#e8ebf0;border-color:#3a424e}
+.top .btn:hover{background:#2a313c}
+.top .btn.primary{background:#c2410c;border-color:#c2410c;color:#fff}
+.top .seg{border-color:#3a424e}
+.top .seg button{background:transparent;color:#cfd5de}
+.top .seg button[aria-pressed="true"]{background:#f4f6fa;color:#14181f}
+.menubar{display:flex;gap:2px}
+.menu{position:relative}
+.mbtn{background:none;border:0;color:#cfd5de;padding:6px 11px;border-radius:6px;cursor:pointer}
+.mbtn:hover,.mbtn[aria-expanded="true"]{background:#2a313c;color:#fff}
+.mlist{position:absolute;left:0;top:calc(100% + 4px);min-width:270px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 32px rgba(0,0,0,.35);padding:5px;display:flex;flex-direction:column;z-index:40}
+.mlist button{display:flex;justify-content:space-between;align-items:center;gap:16px;border:0;background:none;text-align:left;padding:7px 10px;border-radius:5px;cursor:pointer;color:var(--ink)}
+.mlist button:hover,.mlist button:focus-visible{background:var(--soft);outline:none}
+.mlist button[disabled]{opacity:.4;cursor:default;background:none}
+.mlist button[aria-checked="true"]::before{content:'✓';margin-right:-8px;order:-1;width:12px}
+.mlist button[aria-checked="false"]::before{content:'';margin-right:-8px;order:-1;width:12px}
+.mlist kbd{margin-left:auto}
+.mlist hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.mlist .mdanger{color:var(--danger)}
+body.ro [data-edit]{display:none!important}
 .spacer{flex:1}
 .btn{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer;white-space:nowrap}
 .btn:hover{background:var(--soft)}
@@ -60,18 +80,64 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 </style>
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">1000 Words</span>
-    <button class="btn primary" id="openBtn" type="button">Open image</button>
+    <span class="brand"><svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#c2410c"/><rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 3"/><circle cx="16" cy="16" r="3" fill="#fff"/></svg><span>A Thousand Words Worth</span></span>
+    <nav class="menubar" id="menubar" aria-label="Main menu">
+      <div class="menu"><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">File</button>
+        <div class="mlist" role="menu" hidden>
+          <button type="button" role="menuitem" data-cmd="open">Open image…<kbd>Ctrl+O</kbd></button>
+          <button type="button" role="menuitem" data-cmd="openProject">Open a project or shared page…</button>
+          <button type="button" role="menuitem" data-cmd="save" data-needimg>Save project<kbd>Ctrl+S</kbd></button>
+          <button type="button" role="menuitem" data-cmd="export" data-needimg>Export…<kbd>Ctrl+E</kbd></button>
+          <button type="button" role="menuitem" data-cmd="print" data-needimg>Print or save as PDF…<kbd>Ctrl+P</kbd></button>
+          <hr>
+          <button type="button" role="menuitem" data-cmd="import" data-edit>Import an AI reply…</button>
+          <button type="button" role="menuitem" data-cmd="clear" data-edit class="mdanger">Delete all zones…</button>
+        </div></div>
+      <div class="menu" data-edit><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">Edit</button>
+        <div class="mlist" role="menu" hidden>
+          <button type="button" role="menuitem" data-cmd="undo" id="undoBtn">Undo<kbd>Ctrl+Z</kbd></button>
+          <button type="button" role="menuitem" data-cmd="redo" id="redoBtn">Redo<kbd>Ctrl+Shift+Z</kbd></button>
+          <hr>
+          <button type="button" role="menuitem" data-cmd="dup" data-needsel>Duplicate zone<kbd>Ctrl+D</kbd></button>
+          <button type="button" role="menuitem" data-cmd="del" data-needsel>Delete zone<kbd>Del</kbd></button>
+        </div></div>
+      <div class="menu"><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">View</button>
+        <div class="mlist" role="menu" hidden>
+          <button type="button" role="menuitemradio" data-cmd="modeEdit" data-edit>Edit mode</button>
+          <button type="button" role="menuitemradio" data-cmd="modeView" data-edit>View mode</button>
+          <button type="button" role="menuitem" data-cmd="read">Read all notes</button>
+          <hr>
+          <button type="button" role="menuitem" data-cmd="fsPhoto">Photo full screen<kbd>F</kbd></button>
+          <button type="button" role="menuitem" data-cmd="fsSide">Notes full screen</button>
+          <button type="button" role="menuitem" data-cmd="panel" id="mPanel">Hide notes panel<kbd>\</kbd></button>
+          <button type="button" role="menuitem" data-cmd="wide">Wider notes panel</button>
+          <hr>
+          <button type="button" role="menuitemcheckbox" data-cmd="outlines">Zone outlines</button>
+          <button type="button" role="menuitem" data-cmd="labels">Cycle zone labels</button>
+          <button type="button" role="menuitemcheckbox" data-cmd="spot">Spotlight in View mode</button>
+          <button type="button" role="menuitem" data-cmd="fit">Fit photo to window</button>
+        </div></div>
+      <div class="menu" data-edit><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">AI</button>
+        <div class="mlist" role="menu" hidden>
+          <button type="button" role="menuitem" data-cmd="prompts">Write a prompt for an AI model…</button>
+          <button type="button" role="menuitem" data-cmd="import">Import the model's reply…</button>
+        </div></div>
+      <div class="menu"><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">Help</button>
+        <div class="mlist" role="menu" hidden>
+          <button type="button" role="menuitem" data-cmd="help" id="helpBtn">How it works and shortcuts</button>
+          <button type="button" role="menuitem" data-cmd="privacy">Privacy</button>
+        </div></div>
+    </nav>
     <input type="file" id="fileIn" accept="image/*" hidden>
+    <input type="file" id="projIn" accept=".json,.html,.htm,application/json,text/html" hidden>
     <span class="imgname" id="imgName"></span>
     <span class="spacer"></span>
-    <div class="seg" role="group" aria-label="Mode">
+    <button class="btn tb" id="openBtn" type="button" data-edit>Open image</button>
+    <div class="seg" role="group" aria-label="Mode" data-edit>
       <button type="button" id="modeEdit" aria-pressed="true">Edit</button>
       <button type="button" id="modeView" aria-pressed="false">View</button>
     </div>
-    <button class="btn" id="undoBtn" type="button" title="Undo (Ctrl+Z)">Undo</button>
-    <button class="btn" id="redoBtn" type="button" title="Redo (Ctrl+Shift+Z)">Redo</button>
-    <button class="btn" id="helpBtn" type="button" aria-label="Help and shortcuts">Help</button>
+    <button class="btn primary" id="exportBtn" type="button">Export…</button>
   </header>
 
   <main class="main" id="main">
@@ -89,8 +155,10 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .overlay .btn:hover{background:rgba(255,255,255,.12)}
 .overlay .btn[aria-pressed="true"]{background:#f4f6fa;color:#14181f;border-color:#f4f6fa}
 .overlay kbd{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#cfd5de}
-.tools{top:12px;left:12px}
-.zoomc{top:12px;right:12px;justify-content:flex-end}
+.ovbar{position:absolute;top:12px;left:12px;right:30px;z-index:3;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;pointer-events:none}
+.ovbar .overlay{position:static;pointer-events:auto;max-width:100%}
+.zoomc{margin-left:auto;justify-content:flex-end}
+@media (max-width:1560px){.tools kbd{display:none}}
 .hint{position:absolute;left:12px;bottom:10px;z-index:2;color:#aab3c0;font-size:12px;max-width:calc(100% - 24px);text-shadow:0 1px 2px #000}
 .tip{position:fixed;z-index:20;pointer-events:none;background:#0d0f13;color:#fff;border-radius:6px;padding:4px 8px;font-size:12.5px;max-width:260px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
 .dropmask{position:absolute;inset:10px;border:2px dashed #f4f6fa;border-radius:12px;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;font-size:18px;z-index:9;pointer-events:none}
@@ -109,6 +177,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .z{touch-action:none}
 </style>
     <section class="stage" id="stage" aria-label="Photo">
+      <div class="ovbar">
       <div class="overlay tools" id="tools" role="toolbar" aria-label="Drawing tools">
         <button class="btn" type="button" data-tool="select" aria-pressed="true" title="Select and move (V)">Select <kbd>V</kbd></button>
         <button class="btn" type="button" data-tool="box" aria-pressed="false" title="Draw a box (B)">Box <kbd>B</kbd></button>
@@ -124,7 +193,10 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
         <button class="btn" type="button" id="tOutline" aria-pressed="true" title="Show zone outlines">Outlines</button>
         <button class="btn" type="button" id="tLabels" title="Cycle zone labels">Labels: numbers</button>
         <button class="btn" type="button" id="tSpot" aria-pressed="true" title="Dim everything except the selected zone in View mode">Spotlight</button>
+        <button class="btn fsb" type="button" id="fsPhoto" title="Show the photo full screen (F)"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg><span>Full screen</span></button>
       </div>
+      </div>
+      <button class="panetab" type="button" id="paneTab" aria-controls="side" aria-expanded="true" title="Hide the notes panel (\)"><span aria-hidden="true">›</span><span class="vh-only">Hide the notes panel</span></button>
       <div class="viewport" id="viewport">
         <div class="canvas" id="canvas">
           <img id="photo" alt="The photo being annotated" draggable="false">
@@ -139,7 +211,27 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .tabs{display:flex;align-items:center;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line)}
 .tab{border:0;background:none;padding:8px 12px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);font-weight:500}
 .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
-.tabs .btn{margin-left:auto;margin-bottom:4px}
+.tabs{flex-wrap:wrap}
+.tab{padding:8px 10px}
+.tabtools{margin-left:auto;margin-bottom:4px;display:flex;gap:4px}
+.tabtools .btn{padding:4px 7px;min-height:28px}
+.vh-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fsb{display:inline-flex;align-items:center;gap:5px}
+.readhead{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.rsec{padding:12px 12px 14px;margin:0 -12px;border-radius:8px;border-bottom:1px solid var(--line);cursor:pointer;scroll-margin-top:8px}
+.rsec:hover{background:var(--soft)}
+.rsec.on{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
+.rsec h3{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:16px}
+.rnum{flex:none;min-width:24px;height:24px;padding:0 6px;border-radius:12px;color:#fff;font-size:12.5px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+.rsec .redit{margin-left:auto;font-weight:400}
+.rsec .body{cursor:text}
+.panetab{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:4;width:22px;height:64px;border:0;border-radius:8px 0 0 8px;background:var(--accent);color:var(--accent-ink);font-size:18px;line-height:1;cursor:pointer;padding:0;opacity:.85}
+.panetab:hover{opacity:1}
+.main.collapsed{grid-template-columns:minmax(0,1fr) 0}
+.main.collapsed .side{display:none}
+.stage:fullscreen,.side:fullscreen{width:100vw;height:100vh}
+.side:fullscreen .pane{max-width:900px;width:100%;margin:0 auto}
+.pseudo-fs{position:fixed!important;inset:0;z-index:60;width:auto!important;height:auto!important;max-height:none!important}
 .pane{flex:1;min-height:0;display:none;flex-direction:column}
 .pane.on{display:flex}
 .scroll{overflow:auto;padding:14px;min-height:0;flex:1}
@@ -192,9 +284,14 @@ summary{cursor:pointer;font-weight:500}
     <aside class="side" id="side">
       <div class="tabs" role="tablist" aria-label="Side panel">
         <button class="tab" role="tab" id="tb-notes" aria-selected="true" aria-controls="tab-notes" type="button">Notes</button>
-        <button class="tab" role="tab" id="tb-data" aria-selected="false" aria-controls="tab-data" type="button">Data</button>
-        <button class="tab" role="tab" id="tb-prompts" aria-selected="false" aria-controls="tab-prompts" type="button">Prompts</button>
-        <button class="btn sm" id="wideBtn" type="button" aria-pressed="false" title="Make the side panel wider for long notes">Wider</button>
+        <button class="tab" role="tab" id="tb-read" aria-selected="false" aria-controls="tab-read" type="button">Read all</button>
+        <button class="tab" role="tab" id="tb-data" aria-selected="false" aria-controls="tab-data" type="button" data-edit>Data</button>
+        <button class="tab" role="tab" id="tb-prompts" aria-selected="false" aria-controls="tab-prompts" type="button" data-edit>Prompts</button>
+        <span class="tabtools">
+          <button class="btn sm" id="wideBtn" type="button" aria-pressed="false" aria-label="Wider panel" title="Make the notes panel wider for long notes"><svg width="14" height="12" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 7h16M5 3 1 7l4 4M13 3l4 4-4 4"/></svg></button>
+          <button class="btn sm fsb" id="fsSide" type="button" title="Show the notes panel full screen"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg><span class="vh-only">Full screen</span></button>
+          <button class="btn sm" id="hideSide" type="button" aria-label="Hide the notes panel" title="Hide the notes panel (\)"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l5 5-5 5M9 3l5 5-5 5"/></svg></button>
+        </span>
       </div>
 
       <div class="pane on" id="tab-notes" role="tabpanel" aria-labelledby="tb-notes">
@@ -229,6 +326,11 @@ summary{cursor:pointer;font-weight:500}
         </div>
       </div>
 
+      <div class="pane" id="tab-read" role="tabpanel" aria-labelledby="tb-read">
+        <div class="readhead"><span class="muted" id="readCount"></span><span class="spacer"></span><button class="btn sm" id="readPrint" type="button">Print or save as PDF</button></div>
+        <div class="scroll md" id="readAll"></div>
+      </div>
+
       <div class="pane" id="tab-data" role="tabpanel" aria-labelledby="tb-data">
         <div class="scroll">
           <section class="sec">
@@ -248,6 +350,8 @@ summary{cursor:pointer;font-weight:500}
           </section>
           <section class="sec">
             <h3>Export</h3>
+            <p style="margin:0 0 8px"><button class="btn primary" id="exDlgBtn" type="button">Export… shareable page, PDF, Word, picture, Markdown</button></p>
+            <p class="muted" style="margin:0 0 8px">Or produce a file here to copy or download:</p>
             <div class="grid2">
               <button class="btn" id="exJson" type="button">Zones as JSON</button>
               <button class="btn" id="exProject" type="button">Project JSON with image</button>
@@ -309,6 +413,13 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .db img{max-width:100%;border-radius:6px;display:block}
 .db table{border-collapse:collapse;width:100%}
 .db td{padding:3px 8px 3px 0;vertical-align:top}
+.exlist{display:flex;flex-direction:column;gap:4px}
+.exopt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:2px solid transparent;border-radius:8px;cursor:pointer}
+.exopt:hover{background:var(--soft)}
+.exopt.on{border-color:var(--accent);background:var(--soft)}
+.exopt input{margin-top:4px}
+.exopt .muted{font-size:13px}
+.exrow{gap:16px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 @media (max-width:900px){
   body{overflow:auto}
   .app{height:auto;min-height:100%;display:block}
@@ -318,8 +429,9 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   .listbox{max-height:240px}
   .editor{overflow:visible}
   #wideBtn{display:none}
+  .panetab,#hideSide,[data-cmd="panel"],[data-cmd="wide"]{display:none!important}
+  .main.collapsed .side{display:flex}
   .hint{display:none}
-  .zoomc{top:auto;bottom:10px;right:10px}
 }
 </style>
 <dialog id="dlg" aria-labelledby="dlgT"><h2 class="dh" id="dlgT"></h2><div class="db" id="dlgB"></div><div class="df" id="dlgF"></div></dialog>
@@ -788,7 +900,7 @@ function addRegion(shape,extra={}){
   S.tool='select';S.sel=r.id;updateTools();renderAll();setTab('notes');
   setTimeout(()=>{const f=$('#fLabel');if(f){f.focus();}},30);
 }
-function select(id,o={}){S.sel=id;renderAll();if(!o.noReveal)reveal(id);if(S.tab!=='notes')setTab('notes');}
+function select(id,o={}){S.sel=id;if(S.tab!=='notes'&&S.tab!=='read')setTab('notes');renderAll();if(!o.noReveal)reveal(id);}
 function reveal(id){
   const r=byId(id);if(!r||!S.img)return;const b=bbox(r.shape),k=S.zoom,W=S.img.w,H=S.img.h;
   const x0=b[0]*W*k,x1=b[2]*W*k,y0=b[1]*H*k,y1=b[3]*H*k,cr=canvas.getBoundingClientRect(),vr=vp.getBoundingClientRect();
@@ -818,16 +930,16 @@ $('#modeEdit').onclick=()=>setMode('edit');$('#modeView').onclick=()=>setMode('v
 $('#tOutline').onclick=()=>{S.outlines=!S.outlines;$('#tOutline').setAttribute('aria-pressed',String(S.outlines));render();};
 $('#tSpot').onclick=()=>{S.spot=!S.spot;$('#tSpot').setAttribute('aria-pressed',String(S.spot));render();};
 $('#tLabels').onclick=()=>{S.labels=(S.labels+1)%3;$('#tLabels').textContent='Labels: '+['off','numbers','names'][S.labels];render();};
-$('#undoBtn').onclick=undo;$('#redoBtn').onclick=redo;
 $('#openBtn').onclick=()=>$('#fileIn').click();
 $('#fileIn').onchange=e=>{openFile(e.target.files[0]);e.target.value='';};
 
 /* ---------- side panel: tabs ---------- */
 function setTab(t){
   S.tab=t;
-  for(const n of ['notes','data','prompts']){$('#tb-'+n).setAttribute('aria-selected',String(n===t));$('#tab-'+n).classList.toggle('on',n===t);}
+  for(const n of ['notes','read','data','prompts']){$('#tb-'+n).setAttribute('aria-selected',String(n===t));$('#tab-'+n).classList.toggle('on',n===t);}
+  if(t==='read')renderRead();
 }
-['notes','data','prompts'].forEach(n=>$('#tb-'+n).onclick=()=>setTab(n));
+['notes','read','data','prompts'].forEach(n=>$('#tb-'+n).onclick=()=>setTab(n));
 $('#wideBtn').onclick=()=>{const w=$('#main').classList.toggle('wide');$('#wideBtn').setAttribute('aria-pressed',String(w));};
 
 /* ---------- list + editor ---------- */
@@ -884,7 +996,7 @@ const step=d=>{const n=S.regions.length;if(!n)return;const i=S.regions.findIndex
 $('#prevBtn').onclick=()=>step(-1);$('#nextBtn').onclick=()=>step(1);
 
 function renderAll(opts={}){
-  render();renderList();if(opts.editor!==false)renderEditor();
+  render();renderList();if(opts.editor!==false)renderEditor();if(S.tab==='read'&&opts.editor!==false)renderRead();
   $('#undoBtn').disabled=!S.hist.length;$('#redoBtn').disabled=!S.fut.length;
   if(opts.editor===false){const r=byId(S.sel);if(r)geoText(r);}
 }
@@ -893,7 +1005,14 @@ function changed(opts){renderAll(opts);scheduleSave();updatePromptUI();}
 /* ---------- keyboard ---------- */
 document.addEventListener('keydown',e=>{
   const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
-  if((e.ctrlKey||e.metaKey)&&!typing){
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!dlg.open){
+    const k=e.key.toLowerCase(),ro=document.body.classList.contains('ro');
+    if(k==='s'&&!e.shiftKey&&S.img){e.preventDefault();saveProject();return;}
+    if(k==='e'&&!e.shiftKey&&S.img){e.preventDefault();exportDialog();return;}
+    if(k==='p'&&!e.shiftKey&&S.img){e.preventDefault();printDoc({});return;}
+    if(k==='o'&&!e.shiftKey&&!ro){e.preventDefault();$('#fileIn').click();return;}
+  }
+  if((e.ctrlKey||e.metaKey)&&!typing&&!document.body.classList.contains('ro')){
     const k=e.key.toLowerCase();
     if(k==='z'){e.preventDefault();e.shiftKey?redo():undo();return;}
     if(k==='y'){e.preventDefault();redo();return;}
@@ -912,6 +1031,11 @@ document.addEventListener('keydown',e=>{
     if(e.key==='Backspace'){e.preventDefault();drag.draft.pts.pop();if(!drag.draft.pts.length)drag=null;render();return;}
   }
   const k=e.key;
+  if(k==='Escape'&&pseudoFS){exitFS();return;}
+  if(!e.ctrlKey&&!e.metaKey&&!e.altKey){
+    if(k==='f'||k==='F'){e.preventDefault();toggleFS($('#stage'));return;}
+    if(k==='\\'){e.preventDefault();showSide(!sideOpen());return;}
+  }
   if(S.mode==='view'||!S.sel){
     if(k==='ArrowRight'||k==='ArrowDown'){e.preventDefault();step(1);return;}
     if(k==='ArrowLeft'||k==='ArrowUp'){e.preventDefault();step(-1);return;}
@@ -1137,6 +1261,351 @@ $('#exMd').onclick=()=>{
 };
 $('#clearBtn').onclick=async()=>{if(!S.regions.length)return;if(await confirmBox('Delete all zones?',`This removes ${S.regions.length} zone${S.regions.length>1?'s':''}. You can undo it right after.`,'Delete all')){mutate(()=>{S.regions=[];});S.sel=null;renderAll();}};
 
+/* ---------- annotated picture (canvas) ---------- */
+const canvasBlob=(c,type,q)=>new Promise((ok,no)=>{try{c.toBlob(b=>b?ok(b):no(new Error('The browser could not make the picture.')),type,q);}catch(e){no(new Error('This photo cannot be copied into a picture in this browser.'));}});
+async function annotatedCanvas(maxDim,opt={}){
+  const im=await loadHTMLImage(S.img.url);
+  const iw=im.naturalWidth||S.img.w,ih=im.naturalHeight||S.img.h,sc=Math.min(1,maxDim/Math.max(iw,ih));
+  const W=Math.round(iw*sc),H=Math.round(ih*sc),u=Math.max(W,H)/1000;
+  const lw=Math.max(2,2.2*u),fs=Math.max(13,Math.round(16*u)),font=`600 ${fs}px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif`;
+  const lineH=Math.round(fs*1.7),pad=Math.round(fs*1.1);
+  const keyH=opt.key&&S.regions.length?pad*2+S.regions.length*lineH:0;
+  const c=el('canvas');c.width=W;c.height=H+keyH;const g=c.getContext('2d');
+  g.fillStyle='#ffffff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,W,H);
+  const path=s=>{g.beginPath();
+    if(s.type==='box')g.rect(s.x*W,s.y*H,s.w*W,s.h*H);
+    else if(s.type==='ellipse')g.ellipse(s.cx*W,s.cy*H,Math.max(s.rx*W,.5),Math.max(s.ry*H,.5),0,0,Math.PI*2);
+    else if(s.type==='polygon'){s.pts.forEach((p,i)=>i?g.lineTo(p[0]*W,p[1]*H):g.moveTo(p[0]*W,p[1]*H));g.closePath();}
+    else g.arc(s.x*W,s.y*H,7*u+3,0,Math.PI*2);};
+  g.lineJoin='round';
+  const order=S.regions.slice().sort((a,b)=>area(b.shape)-area(a.shape));
+  for(const r of order){
+    path(r.shape);
+    if(r.shape.type==='point'){g.fillStyle=r.color;g.fill();g.lineWidth=lw;g.strokeStyle='#ffffff';g.stroke();continue;}
+    g.globalAlpha=.12;g.fillStyle=r.color;g.fill();g.globalAlpha=.55;g.lineWidth=lw+2*u+1;g.strokeStyle='#0d0f13';g.stroke();
+    g.globalAlpha=1;g.lineWidth=lw;g.strokeStyle=r.color;g.stroke();
+  }
+  g.font=font;g.textBaseline='middle';
+  const bh=Math.round(fs*1.5);
+  S.regions.forEach((r,i)=>{
+    const b=bbox(r.shape),t=String(i+1),bw=Math.round(g.measureText(t).width+fs*.9);
+    let x=b[0]*W,y=b[1]*H-bh;if(r.shape.type==='point'){x=b[0]*W+8*u+3;y=b[1]*H-bh/2;}
+    if(y<0)y=b[1]*H;if(x+bw>W)x=W-bw;if(x<0)x=0;
+    g.fillStyle='rgba(13,15,19,.85)';g.beginPath();g.roundRect?g.roundRect(x,y,bw,bh,bh*.2):g.rect(x,y,bw,bh);g.fill();
+    g.fillStyle='#ffffff';g.fillText(t,x+fs*.45,y+bh/2+1);
+  });
+  if(keyH){
+    g.fillStyle='#ffffff';g.fillRect(0,H,W,keyH);
+    S.regions.forEach((r,i)=>{
+      const y=H+pad+i*lineH+lineH/2;g.fillStyle=r.color;g.beginPath();g.arc(pad+fs*.5,y,fs*.45,0,Math.PI*2);g.fill();
+      g.fillStyle='#14181f';g.font=font;const n=`${i+1}.`;g.fillText(n,pad+fs*1.4,y);
+      g.font=`400 ${fs}px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif`;let t=r.label||'Untitled';const x0=pad+fs*1.4+g.measureText('000.').width,mx=W-x0-pad;
+      while(t.length>1&&g.measureText(t).width>mx)t=t.slice(0,-2)+'…';g.fillText(t,x0,y);
+    });
+  }
+  return c;
+}
+function cropCanvas(src,r,size){
+  const W=src.width,H=src.height,b=bbox(r.shape);let x0=b[0]*W,y0=b[1]*H,x1=b[2]*W,y1=b[3]*H;
+  if(r.shape.type==='point'){const h=Math.max(W,H)*.08;x0-=h;x1+=h;y0-=h;y1+=h;}
+  const p=Math.max(x1-x0,y1-y0)*.12+4;x0=Math.max(0,x0-p);y0=Math.max(0,y0-p);x1=Math.min(W,x1+p);y1=Math.min(H,y1+p);
+  const sc=Math.min(1,size/Math.max(x1-x0,y1-y0)),c=el('canvas');c.width=Math.max(1,Math.round((x1-x0)*sc));c.height=Math.max(1,Math.round((y1-y0)*sc));
+  c.getContext('2d').drawImage(src,x0,y0,x1-x0,y1-y0,0,0,c.width,c.height);return c;
+}
+
+/* ---------- document (print / PDF) ---------- */
+const docTitle=()=>S.sample?'Sample drawing':baseName()||'Photo';
+async function docHTML(o){
+  const c=await annotatedCanvas(o.maxDim||2000);const img=c.toDataURL('image/jpeg',.9);
+  const secs=S.regions.map((r,i)=>{
+    const crop=o.crops?`<img class="crop" alt="" src="${cropCanvas(c,r,480).toDataURL('image/jpeg',.88)}">`:'';
+    const chips=[r.category,...r.tags].filter(Boolean).map(esc).join(' · ');
+    return `<section><h2><span class="n" style="background:${esc(r.color)}">${i+1}</span>${esc(r.label||'Untitled')}</h2>${chips?`<div class="chips">${chips}</div>`:''}${crop}${r.note.trim()?md(r.note):'<p class="none">No note.</p>'}</section>`;
+  }).join('');
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(docTitle())}</title><style>
+body{font:15px/1.6 Georgia,'Times New Roman',serif;color:#14181f;max-width:820px;margin:0 auto;padding:32px}
+h1{font-size:26px;margin:0 0 2px;line-height:1.2}.meta,.chips{font:12.5px system-ui,sans-serif;color:#586272}.meta{margin-bottom:16px}
+img.photo{width:100%;height:auto;display:block;margin:0 0 22px}
+section{border-top:1px solid #d9dee6;padding-top:10px;margin-bottom:18px;overflow:hidden}
+h2{font-size:18px;margin:0 0 2px;display:flex;align-items:center;gap:9px;break-after:avoid}
+h3,h4,h5{break-after:avoid;margin:.9em 0 .3em}
+.n{flex:none;min-width:24px;height:24px;padding:0 6px;border-radius:12px;color:#fff;font:600 12.5px system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.crop{float:right;max-width:200px;max-height:200px;margin:4px 0 8px 16px;border:1px solid #d9dee6}
+blockquote{margin:.6em 0;padding:.1em .9em;border-left:3px solid #d9dee6;color:#586272}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+a{color:inherit;text-decoration:none}.none{color:#586272;font-style:italic}
+footer{font:11px system-ui,sans-serif;color:#8a93a0;margin-top:24px}
+@page{margin:16mm}@media print{body{padding:0;max-width:none}}
+</style></head><body><h1>${esc(docTitle())}</h1><div class="meta">${S.regions.length} ${S.regions.length===1?'zone':'zones'}${S.img?` · ${esc(S.img.name)}`:''}</div>
+<img class="photo" alt="The photo with numbered zones" src="${img}">${secs}<footer>Made with A Thousand Words Worth</footer></body></html>`;
+}
+async function printDoc(o={}){
+  if(!S.img)return;
+  const html=await docHTML(o);
+  const f=el('iframe',{style:'position:fixed;right:0;bottom:0;width:0;height:0;border:0','aria-hidden':'true',title:'Print preview'});
+  document.body.append(f);
+  await new Promise(r=>{f.onload=r;f.srcdoc=html;});
+  await Promise.all([...f.contentDocument.images].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;})));
+  f.contentWindow.focus();f.contentWindow.print();
+  setTimeout(()=>f.remove(),60000);
+}
+
+/* ---------- Word (.docx), built in the browser ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(a){let c=0xFFFFFFFF;for(let i=0;i<a.length;i++)c=CRC[(c^a[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
+function zipStore(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){
+    const name=enc.encode(f.name),data=typeof f.data==='string'?enc.encode(f.data):f.data,crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(12,0x21,true);
+    h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);
+    parts.push(h.buffer,name,data);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);
+    c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    cen.push(c.buffer,name);off+=30+name.length+data.length;
+  }
+  const size=cen.reduce((s,b)=>s+(b.byteLength),0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,size,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e.buffer],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+const xe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
+function wRuns(text){
+  let out='',last=0,m;const re=/`([^`]+)`|\*\*([^*]+)\*\*|(^|[\s(])\*([^*\s][^*]*)\*|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\[\[(\d+)\]\]/g;
+  const run=(t,p='')=>t?`<w:r>${p?`<w:rPr>${p}</w:rPr>`:''}<w:t xml:space="preserve">${xe(t)}</w:t></w:r>`:'';
+  while((m=re.exec(text))){
+    let pre=text.slice(last,m.index);if(m[3]!==undefined&&m[4]!==undefined)pre+=m[3];out+=run(pre);
+    if(m[1]!==undefined)out+=run(m[1],'<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/>');
+    else if(m[2]!==undefined)out+=run(m[2],'<w:b/>');
+    else if(m[4]!==undefined)out+=run(m[4],'<w:i/>');
+    else if(m[5]!==undefined)out+=run(m[5],'<w:u w:val="single"/>')+run(` (${m[6]})`);
+    else{const r=S.regions[m[7]-1];out+=run(r?`${m[7]}${r.label?' '+r.label:''}`:m[0],'<w:i/>');}
+    last=re.lastIndex;
+  }
+  return out+run(text.slice(last));
+}
+const wP=(runs,style,extra='')=>`<w:p>${style||extra?`<w:pPr>${style?`<w:pStyle w:val="${style}"/>`:''}${extra}</w:pPr>`:''}${runs}</w:p>`;
+function wNote(src){
+  const lines=String(src||'').replace(/\r/g,'').split('\n');let out='',para=[],n=0;
+  const fp=()=>{if(para.length){out+=wP(para.map(wRuns).join('<w:r><w:br/></w:r>'));para=[];}};
+  for(const ln of lines){
+    let m;
+    if(!ln.trim()){fp();n=0;continue;}
+    if((m=ln.match(/^(#{1,3})\s+(.*)$/))){fp();out+=wP(wRuns(m[2]),'Heading'+(m[1].length+1));continue;}
+    if(/^\s*(-{3,}|\*{3,})\s*$/.test(ln)){fp();out+=wP('','','<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="C9CED6"/></w:pBdr>');continue;}
+    if((m=ln.match(/^>\s?(.*)$/))){fp();out+=wP(wRuns(m[1]),'Quote');continue;}
+    if((m=ln.match(/^\s*[-*]\s+(.*)$/))){fp();out+=wP(`<w:r><w:t xml:space="preserve">•\t</w:t></w:r>`+wRuns(m[1]),'ListItem');continue;}
+    if((m=ln.match(/^\s*(\d+)[.)]\s+(.*)$/))){fp();out+=wP(`<w:r><w:t xml:space="preserve">${m[1]}.\t</w:t></w:r>`+wRuns(m[2]),'ListItem');continue;}
+    para.push(ln);
+  }
+  fp();return out;
+}
+function wImg(rid,id,wpx,hpx,maxIn){
+  const emu=914400,mx=maxIn[0]*emu,my=maxIn[1]*emu;let cx=wpx*9525,cy=hpx*9525;const k=Math.min(1,mx/cx,my/cy);cx=Math.round(cx*k);cy=Math.round(cy*k);
+  return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Picture ${id}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="image${id}.jpeg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+}
+async function docxBlob(o){
+  const c=await annotatedCanvas(o.maxDim||2000),imgs=[];
+  const add=async cv=>{const b=await canvasBlob(cv,'image/jpeg',.9);imgs.push({data:new Uint8Array(await b.arrayBuffer()),w:cv.width,h:cv.height});return imgs.length;};
+  let body=wP(wRuns(docTitle()),'Title')+wP(wRuns(`${S.regions.length} ${S.regions.length===1?'zone':'zones'}${S.img?' · '+S.img.name:''}`),'Subtitle');
+  const n0=await add(c);body+=wP(wImg('rIdImg'+n0,n0,c.width,c.height,[6.5,7.5]),'','<w:jc w:val="center"/>');
+  for(let i=0;i<S.regions.length;i++){
+    const r=S.regions[i];
+    body+=wP(`<w:r><w:rPr><w:color w:val="${(r.color||'#586272').replace('#','').toUpperCase()}"/></w:rPr><w:t xml:space="preserve">${i+1}. </w:t></w:r>`+wRuns(r.label||'Untitled'),'Heading1');
+    const chips=[r.category,...r.tags].filter(Boolean).join(' · ');if(chips)body+=wP(wRuns(chips),'Caption');
+    if(o.crops){const cc=cropCanvas(c,r,600),k=await add(cc);body+=wP(wImg('rIdImg'+k,k,cc.width,cc.height,[2.6,2.6]));}
+    body+=r.note.trim()?wNote(r.note):wP('<w:r><w:rPr><w:i/></w:rPr><w:t>No note.</w:t></w:r>');
+  }
+  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1080" w:right="1080" w:bottom="1080" w:left="1080" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const st=(id,name,rpr,ppr='',based='Normal')=>`<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="${based}"/><w:next w:val="Normal"/><w:qFormat/>${ppr?`<w:pPr>${ppr}</w:pPr>`:''}<w:rPr>${rpr}</w:rPr></w:style>`;
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Georgia" w:hAnsi="Georgia" w:eastAsia="Georgia" w:cs="Georgia"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-US"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>`
+    +st('Title','Title','<w:b/><w:sz w:val="48"/>','<w:spacing w:after="40"/>')
+    +st('Subtitle','Subtitle','<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:color w:val="586272"/><w:sz w:val="20"/>','<w:spacing w:after="240"/>')
+    +st('Heading1','heading 1','<w:b/><w:sz w:val="32"/>','<w:keepNext/><w:spacing w:before="360" w:after="60"/><w:pBdr><w:top w:val="single" w:sz="4" w:space="8" w:color="D9DEE6"/></w:pBdr><w:outlineLvl w:val="0"/>')
+    +st('Heading2','heading 2','<w:b/><w:sz w:val="28"/>','<w:keepNext/><w:spacing w:before="240" w:after="60"/><w:outlineLvl w:val="1"/>')
+    +st('Heading3','heading 3','<w:b/><w:sz w:val="24"/>','<w:keepNext/><w:spacing w:before="200" w:after="40"/><w:outlineLvl w:val="2"/>')
+    +st('Heading4','heading 4','<w:b/><w:i/><w:sz w:val="22"/>','<w:keepNext/><w:spacing w:before="160" w:after="40"/><w:outlineLvl w:val="3"/>')
+    +st('Caption','caption','<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:color w:val="586272"/><w:sz w:val="18"/>')
+    +st('Quote','Quote','<w:i/><w:color w:val="586272"/>','<w:ind w:left="567"/>')
+    +st('ListItem','List Item','','<w:ind w:left="567" w:hanging="283"/><w:spacing w:after="60"/>')
+    +`</w:styles>`;
+  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${imgs.map((m,i)=>`<Relationship Id="rIdImg${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${i+1}.jpeg"/>`).join('')}</Relationships>`;
+  const files=[
+    {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`},
+    {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`},
+    {name:'word/document.xml',data:doc},{name:'word/styles.xml',data:styles},{name:'word/_rels/document.xml.rels',data:rels},
+    ...imgs.map((m,i)=>({name:`word/media/image${i+1}.jpeg`,data:m.data}))
+  ];
+  return zipStore(files);
+}
+
+/* ---------- export dialog ---------- */
+const SIZES={original:Infinity,large:2400,small:1200};
+function projectDoc(dataUrl,extra){const d=docFor('normalized');d.image.dataUrl=dataUrl;return Object.assign(d,extra||{});}
+async function notesMarkdown(o){
+  let t=`# ${docTitle()}\n\n${S.regions.length} annotated ${S.regions.length===1?'zone':'zones'}.\n\n`;
+  if(o&&o.embed){const c=await annotatedCanvas(o.maxDim===Infinity?1600:Math.min(o.maxDim,1600));t+=`![The photo with numbered zones](${c.toDataURL('image/jpeg',.85)})\n\n`;}
+  S.regions.forEach((r,i)=>{t+=`## ${i+1}. ${r.label||'Untitled'}\n\n*${r.category}${r.tags.length?' · '+r.tags.join(', '):''}*\n\n${r.note.trim()||'(no note)'}\n\n`;});
+  return t;
+}
+async function shareablePage(maxDim,editable){
+  const d=projectDoc(await imageDataUrl(maxDim));if(!editable)d.viewer={editable:false};
+  const json=JSON.stringify(d).replace(/</g,'\\u003c');
+  return SRC_HTML.replace(/(<script type="application\/json" id="embedded-data">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
+}
+async function saveProject(){
+  if(!S.img)return;
+  download(baseName()+'-project.json','application/json',JSON.stringify(projectDoc(await imageDataUrl(Infinity))));
+}
+const FORMATS=[
+  {id:'html',name:'Shareable page (.html)',desc:'One file that opens in any browser: the photo, clickable numbered markers and every note. Works offline.',opts:['size','editable'],go:'Download'},
+  {id:'pdf',name:'PDF or print',desc:'The photo with numbered markers, then one section per marker. Choose “Save as PDF” in the print dialog.',opts:['size','crops'],go:'Print…'},
+  {id:'docx',name:'Word document (.docx)',desc:'The same document for Word, Pages or Google Docs, with headings you can edit.',opts:['size','crops'],go:'Download'},
+  {id:'md',name:'Markdown (.md)',desc:'Every note under its marker’s heading, for notes apps and websites.',opts:['embed'],go:'Download'},
+  {id:'img',name:'Annotated picture (.png or .jpg)',desc:'The photo with the outlines and numbers drawn in.',opts:['size','imgtype','key'],go:'Download'},
+  {id:'project',name:'Project file (.json)',desc:'Photo, zones and notes, to open again later with File › Open a project.',opts:['size'],go:'Download'},
+  {id:'zones',name:'Zones only (.json)',desc:'No photo: the zones and notes in the photo-annotations/1 format, for AI tools and scripts.',opts:[],go:'Download'}
+];
+function exportForm(){
+  let pref={};try{pref=JSON.parse(localStorage.getItem('tw.export')||'{}');}catch(e){}
+  const f=el('form',{class:'exf'});f.onsubmit=e=>e.preventDefault();
+  f.innerHTML=`<p class="muted" style="margin:0 0 10px">Made in your browser; nothing is uploaded. The photo goes inside every file except “Zones only”.</p><div class="exlist">${FORMATS.map(x=>`<label class="exopt"><input type="radio" name="fmt" value="${x.id}"><span><b>${esc(x.name)}</b><br><span class="muted">${esc(x.desc)}</span></span></label>`).join('')}</div>
+<div class="row exrow">
+<label class="row" data-o="size" style="gap:6px">Photo size <select name="size" style="width:auto"><option value="original">Original</option><option value="large">Large (2400 px)</option><option value="small">Small (1200 px)</option></select></label>
+<label class="row" data-o="imgtype" style="gap:6px">Type <select name="imgtype" style="width:auto"><option value="png">PNG</option><option value="jpg">JPEG</option></select></label>
+<label class="row" data-o="editable" style="gap:6px"><input type="checkbox" name="editable"> Let readers edit the zones</label>
+<label class="row" data-o="crops" style="gap:6px"><input type="checkbox" name="crops"> Add a close-up of each zone</label>
+<label class="row" data-o="embed" style="gap:6px"><input type="checkbox" name="embed"> Include the annotated picture</label>
+<label class="row" data-o="key" style="gap:6px"><input type="checkbox" name="key"> Add a numbered key below</label>
+</div><div class="status" id="exStatus" role="status" aria-live="polite"></div>`;
+  const E=f.elements;E.fmt.value=pref.fmt||'html';E.size.value=pref.size||'large';E.imgtype.value=pref.imgtype||'png';
+  E.editable.checked=pref.editable!==false;E.crops.checked=!!pref.crops;E.embed.checked=pref.embed!==false;E.key.checked=!!pref.key;
+  return f;
+}
+async function exportDialog(){
+  if(!S.img)return;closeMenus();
+  const f=exportForm(),E=f.elements;
+  const sync=()=>{const x=FORMATS.find(q=>q.id===E.fmt.value);$$('[data-o]',f).forEach(n=>n.hidden=!x.opts.includes(n.dataset.o));$$('.exopt',f).forEach(n=>n.classList.toggle('on',n.querySelector('input').checked));const b=$('#dlgF .primary');if(b)b.textContent=x.go;};
+  f.addEventListener('change',sync);
+  const p=modal({title:'Export',node:f,buttons:[{label:'Cancel',value:false},{label:'Download',value:true,primary:true}]});
+  sync();
+  if(!(await p))return;
+  const o={fmt:E.fmt.value,size:E.size.value,imgtype:E.imgtype.value,editable:E.editable.checked,crops:E.crops.checked,embed:E.embed.checked,key:E.key.checked};
+  try{localStorage.setItem('tw.export',JSON.stringify(o));}catch(e){}
+  try{await runExport(o);}catch(e){await modal({title:'Export failed',html:`<p style="margin:0">${esc(e.message||String(e))}</p>`,buttons:[{label:'OK',value:true,primary:true}]});}
+}
+async function runExport(o){
+  const mx=SIZES[o.size]||2400,b=baseName();
+  switch(o.fmt){
+    case 'html':return download(b+'-annotated.html','text/html',await shareablePage(mx,o.editable));
+    case 'pdf':return printDoc({maxDim:Math.min(mx,2400),crops:o.crops});
+    case 'docx':return download(b+'.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document',await docxBlob({maxDim:Math.min(mx,2400),crops:o.crops}));
+    case 'md':return download(b+'-notes.md','text/markdown',await notesMarkdown({embed:o.embed,maxDim:mx}));
+    case 'img':{const c=await annotatedCanvas(mx,{key:o.key}),jpg=o.imgtype==='jpg';return download(b+'-annotated.'+(jpg?'jpg':'png'),'',await canvasBlob(c,jpg?'image/jpeg':'image/png',.92));}
+    case 'project':return download(b+'-project.json','application/json',JSON.stringify(projectDoc(await imageDataUrl(mx))));
+    case 'zones':return download(b+'-zones.json','application/json',JSON.stringify(docFor('normalized'),null,2));
+  }
+}
+$('#exportBtn').onclick=exportDialog;$('#exDlgBtn').onclick=exportDialog;$('#readPrint').onclick=()=>printDoc({});
+
+/* ---------- open a project or shared page ---------- */
+$('#projIn').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const text=await f.text();
+  try{
+    let obj=null;const m=text.match(/<script type="application\/json" id="embedded-data">([\s\S]*?)<\/script>/);
+    if(m&&m[1].trim())obj=JSON.parse(m[1]);else if(!m)obj=extractJSON(text);
+    if(!obj||!obj.image||typeof obj.image.dataUrl!=='string')throw new Error('That file has no photo in it. Open a project file or a shared page saved from this app, or import zones in the Data tab.');
+    if(S.regions.length&&!S.sample&&!(await confirmBox('Open this project?','It replaces the photo and zones you have open now. Export them first if you want to keep them.','Open')))return;
+    await loadProject(obj);S.mode='edit';applyMode();scheduleSave();
+  }catch(err){await modal({title:'Could not open that file',html:`<p style="margin:0">${esc(err.message)}</p>`,buttons:[{label:'OK',value:true,primary:true}]});}
+};
+
+/* ---------- side panel: collapse and full screen ---------- */
+const sideOpen=()=>!$('#main').classList.contains('collapsed');
+function showSide(on,noSave){
+  if(!on&&fsEl()===$('#side'))exitFS();
+  $('#main').classList.toggle('collapsed',!on);
+  const t=$('#paneTab');t.firstElementChild.textContent=on?'›':'‹';t.lastElementChild.textContent=on?'Hide the notes panel':'Show the notes panel';
+  t.title=(on?'Hide':'Show')+' the notes panel (\\)';t.setAttribute('aria-expanded',String(on));
+  if(!noSave)try{localStorage.setItem('tw.side',on?'1':'0');}catch(e){}
+}
+$('#paneTab').onclick=()=>showSide(!sideOpen());$('#hideSide').onclick=()=>showSide(false);
+let pseudoFS=null;
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement||pseudoFS;
+async function exitFS(){
+  if(pseudoFS){pseudoFS.classList.remove('pseudo-fs');pseudoFS=null;fsSync();return;}
+  const ex=document.exitFullscreen||document.webkitExitFullscreen;if(ex&&(document.fullscreenElement||document.webkitFullscreenElement))try{await ex.call(document);}catch(e){}
+}
+async function toggleFS(node){
+  const cur=fsEl();if(cur){await exitFS();if(cur===node)return;}
+  const rq=node.requestFullscreen||node.webkitRequestFullscreen;
+  if(rq){try{await rq.call(node);return;}catch(e){}}
+  pseudoFS=node;node.classList.add('pseudo-fs');fsSync();
+}
+function fsSync(){
+  const cur=fsEl(),set=(b,on)=>{b.querySelector('span').textContent=on?'Exit full screen':'Full screen';b.title=on?'Leave full screen (Esc)':b.id==='fsPhoto'?'Show the photo full screen (F)':'Show the notes panel full screen';};
+  set($('#fsPhoto'),cur===$('#stage'));set($('#fsSide'),cur===$('#side'));
+  if(S.fit&&S.img)requestAnimationFrame(fitView);
+}
+document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);
+$('#fsPhoto').onclick=()=>toggleFS($('#stage'));$('#fsSide').onclick=()=>toggleFS($('#side'));
+
+/* ---------- Read all: one section per marker ---------- */
+function renderRead(){
+  const box=$('#readAll'),n=S.regions.length,edit=S.mode==='edit'&&!document.body.classList.contains('ro');
+  $('#readCount').textContent=n?`${n} ${n===1?'zone':'zones'}, in marker order`:'';
+  $('#readPrint').disabled=!S.img;
+  if(!n){box.innerHTML='<p class="empty">No zones yet. Draw one on the photo, or import zones from an AI model.</p>';return;}
+  box.innerHTML=S.regions.map((r,i)=>{const chips=[r.category,...r.tags].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('');
+    return `<section class="rsec${r.id===S.sel?' on':''}" data-rid="${esc(r.id)}"><h3><span class="rnum" style="background:${esc(r.color)}">${i+1}</span><span>${esc(r.label||'Untitled')}</span>${edit?`<button type="button" class="btn sm redit" data-redit="${esc(r.id)}">Edit</button>`:''}</h3>${chips?`<div class="row" style="gap:4px;margin-bottom:4px">${chips}</div>`:''}<div class="body">${r.note.trim()?md(r.note):'<p class="muted">No note yet.</p>'}</div></section>`;}).join('');
+  const on=box.querySelector('.rsec.on');if(on)on.scrollIntoView({block:'nearest'});
+}
+$('#readAll').addEventListener('click',e=>{
+  const ed=e.target.closest('[data-redit]');if(ed){S.sel=ed.dataset.redit;setTab('notes');renderAll();reveal(S.sel);$('#fLabel').focus();return;}
+  if(e.target.closest('a'))return;
+  const s=e.target.closest('[data-rid]');if(s&&!(getSelection()+''))select(s.dataset.rid);
+});
+
+/* ---------- menus ---------- */
+const menus=$$('.menu');
+const mItems=l=>[...l.querySelectorAll('button')].filter(b=>!b.disabled&&b.offsetParent!==null);
+function closeMenus(except){menus.forEach(m=>{if(m===except)return;m.querySelector('.mbtn').setAttribute('aria-expanded','false');m.querySelector('.mlist').hidden=true;});}
+function syncMenus(){
+  const ed=S.mode==='edit';
+  $$('[data-needimg]').forEach(b=>b.disabled=!S.img);$$('[data-needsel]').forEach(b=>b.disabled=!(ed&&byId(S.sel)));
+  const chk=(cmd,v)=>$$(`[data-cmd="${cmd}"]`).forEach(b=>b.setAttribute('aria-checked',String(v)));
+  chk('modeEdit',ed);chk('modeView',!ed);chk('outlines',S.outlines);chk('spot',S.spot);
+  $('#mPanel').firstChild.textContent=sideOpen()?'Hide notes panel':'Show notes panel';
+}
+function openMenu(m,focus){closeMenus(m);syncMenus();m.querySelector('.mbtn').setAttribute('aria-expanded','true');const l=m.querySelector('.mlist');l.hidden=false;if(focus){const it=mItems(l)[0];if(it)it.focus();}}
+menus.forEach(m=>{
+  const b=m.querySelector('.mbtn'),l=m.querySelector('.mlist');
+  b.onclick=()=>l.hidden?openMenu(m,false):closeMenus();
+  b.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();openMenu(m,true);}};
+  b.onmouseenter=()=>{if(menus.some(x=>x!==m&&!x.querySelector('.mlist').hidden))openMenu(m,false);};
+  l.onkeydown=e=>{
+    const it=mItems(l),i=it.indexOf(document.activeElement);
+    if(e.key==='ArrowDown'){e.preventDefault();it[(i+1)%it.length].focus();}
+    else if(e.key==='ArrowUp'){e.preventDefault();it[(i-1+it.length)%it.length].focus();}
+    else if(e.key==='Escape'||e.key==='Tab'){if(e.key==='Escape')e.preventDefault();closeMenus();b.focus();}
+    else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const vis=menus.filter(x=>x.offsetParent!==null),j=(vis.indexOf(m)+(e.key==='ArrowRight'?1:-1)+vis.length)%vis.length;openMenu(vis[j],true);}
+    e.stopPropagation();
+  };
+  l.onclick=e=>{const it=e.target.closest('[data-cmd]');if(!it||it.disabled)return;closeMenus();b.focus();run(it.dataset.cmd);};
+});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.menu'))closeMenus();});
+const CMD={
+  open:()=>$('#fileIn').click(),openProject:()=>$('#projIn').click(),save:saveProject,export:exportDialog,print:()=>printDoc({}),
+  import:()=>{showSide(true);setTab('data');$('#impText').focus();},clear:()=>$('#clearBtn').click(),
+  undo:()=>undo(),redo:()=>redo(),dup:()=>dupSel(),del:()=>delSel(),
+  modeEdit:()=>setMode('edit'),modeView:()=>setMode('view'),read:()=>{showSide(true);setTab('read');},
+  fsPhoto:()=>toggleFS($('#stage')),fsSide:()=>{showSide(true);toggleFS($('#side'));},panel:()=>showSide(!sideOpen()),wide:()=>{showSide(true);$('#wideBtn').click();},
+  outlines:()=>$('#tOutline').click(),labels:()=>$('#tLabels').click(),spot:()=>$('#tSpot').click(),fit:()=>fitView(),
+  prompts:()=>{showSide(true);setTab('prompts');},help:()=>showHelp(),privacy:()=>showPrivacy()
+};
+function run(c){const f=CMD[c];if(f)f();}
+const showPrivacy=()=>modal({title:'Privacy',html:`<p style="margin:0 0 8px">A Thousand Words Worth runs entirely in your browser. Your photos and notes are never uploaded: there is no server, no account and no tracking, and the page makes no requests to other sites.</p><p style="margin:0 0 8px">Your work is kept in this browser's storage on this device until you open another photo. Exported files are made on your device and go wherever you save or send them.</p><p class="muted" style="margin:0">The prompts in the Prompts tab are for you to paste into an AI tool yourself, together with your photo. Whatever you send there is covered by that tool's own privacy terms.</p>`,buttons:[{label:'OK',value:true,primary:true}]});
+
 /* ---------- prompts ---------- */
 const TARGETS={
   claude:{name:'Claude',mode:'normalized',steps:['Open claude.ai (or the app) and start a new chat. A Claude Project works well if you annotate many photos.','Attach your photo'+'. If you ticked the grid option, attach the grid copy as well.','Paste the prompt and send it.','Copy the whole reply, then use Go to Import.'],tips:['Turn on code execution or analysis if your plan has it. With the self-check ticked, Claude can draw its boxes over your photo and correct them before answering.','Claude writes strong notes but its boxes are approximate. Expect to nudge some in Edit mode.','For crowded photos, work in passes using the narrowing field: front row, middle row, back row. Import each with Add.']},
@@ -1263,13 +1732,16 @@ let saveT=null;
 function scheduleSave(){clearTimeout(saveT);saveT=setTimeout(async()=>{if(!S.img||!S.img.blob)return;try{await idb.set('session',{blob:S.img.blob,name:S.img.name,regions:S.regions});}catch(e){}},700);}
 
 /* ---------- help ---------- */
-$('#helpBtn').onclick=()=>modal({title:'How it works',html:`
+const showHelp=()=>modal({title:'How it works',html:`
 <p style="margin:0 0 8px"><strong>Annotate by hand.</strong> Open a photo, pick Box, Ellipse, Outline, Lasso or Point, draw on it, then write in the Notes tab. Notes take Markdown, so a zone can hold a sentence or a full essay. Use [[3]] in a note to link to zone 3.</p>
 <p style="margin:0 0 8px"><strong>Annotate with an AI.</strong> In the Prompts tab choose a tool and what to find, copy the prompt into that tool with your photo, then paste the reply into Data &rarr; Import. Fix any rough outlines by dragging. To get notes written for zones you drew yourself, choose "Write notes for the zones I already drew" and import with "Update existing zones by id".</p>
-<p style="margin:0 0 8px"><strong>Share.</strong> View mode turns zones into clickable hotspots. Data &rarr; Standalone viewer .html saves the photo, zones and notes as one file.</p>
+<p style="margin:0 0 8px"><strong>Read and share.</strong> View mode turns zones into clickable hotspots, and the Read all tab shows every note in marker order. File &rarr; Export saves the photo, zones and notes as a shareable page, a PDF, a Word document, Markdown or an annotated picture. Save project (Ctrl+S) keeps a file you can open again later.</p>
+<p style="margin:0 0 8px"><strong>Make room.</strong> Hide the notes panel with the tab on its edge or <kbd>\\</kbd>, and put the photo or the notes full screen from their Full screen buttons.</p>
 <table><tr><td><kbd>V</kbd> <kbd>B</kbd> <kbd>E</kbd> <kbd>P</kbd> <kbd>L</kbd> <kbd>O</kbd></td><td>Select, box, ellipse, outline, magnetic lasso, point</td></tr>
 <tr><td><kbd>Arrows</kbd></td><td>Nudge selected zone (Shift for bigger steps). In View mode, step between zones</td></tr>
 <tr><td><kbd>Del</kbd></td><td>Delete selected zone</td></tr>
+<tr><td><kbd>F</kbd> / <kbd>\\</kbd></td><td>Photo full screen / hide or show the notes panel</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>E</kbd> / <kbd>P</kbd> / <kbd>O</kbd></td><td>Save project, export, print or save as PDF, open an image</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo and redo</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate zone</td></tr>
 <tr><td><kbd>Ctrl</kbd>+scroll</td><td>Zoom at the pointer</td></tr>
@@ -1301,9 +1773,10 @@ async function loadSample(){
 /* ---------- init ---------- */
 async function init(){
   setTab('notes');applyMode();updatePromptUI();
+  try{if(localStorage.getItem('tw.side')==='0')showSide(false,true);}catch(e){}
   const emb=$('#embedded-data').textContent.trim();
   if(emb){
-    try{await loadProject(JSON.parse(emb));S.mode='view';applyMode();return;}catch(e){}
+    try{const d=JSON.parse(emb);if(d.viewer&&d.viewer.editable===false)document.body.classList.add('ro');await loadProject(d);S.mode='view';applyMode();if(document.body.classList.contains('ro'))setTab('read');return;}catch(e){}
   }
   try{
     const ses=await idb.get('session');

@@ -1,8 +1,10 @@
-# 1000 Words
+# A Thousand Words Worth
 
 Annotate any photo. Draw a box, ellipse, outline or point on an image and attach a note, a paragraph or an essay to it. Or have Claude, ChatGPT, Gemini or another vision model find the people, animals and objects for you, and import their answer as clickable zones.
 
 **Live app:** https://danieladamek.github.io/1000-words/
+
+(The project and repository are called 1000 Words; the app's public name is A Thousand Words Worth.)
 
 ## Private by design
 
@@ -14,6 +16,9 @@ Everything runs in your browser. Photos and notes are never uploaded anywhere; t
 - **Magnetic lasso** (`L`): click on an edge and trace around a subject; the line snaps to edges in the photo, computed in your browser. The result is an ordinary outline you can edit.
 - Write notes in Markdown. `[[3]]` links to zone 3.
 - **View mode** turns zones into clickable hotspots with a spotlight on the selected zone.
+- **Read all** shows every note as its own numbered section, in marker order; click a section to highlight its zone.
+- **Menus** for File, Edit, View, AI and Help. Hide the notes panel (`\`), or put the photo (`F`) or the notes full screen.
+- **Export** (`Ctrl+E`) with the photo inside: a shareable `.html` page (editable or read-only), PDF via the print dialog (`Ctrl+P`), a Word `.docx`, Markdown, an annotated `.png`/`.jpg`, or a project file. Everything is built in the browser. `Ctrl+S` saves a project file you can reopen with File › Open.
 - **Prompts tab** generates ready-to-paste prompts for Claude, ChatGPT, Gemini and open vision models (Qwen-VL and others), each asking for the coordinate format that model handles best, with an optional grid copy of the photo for precision.
 - **Data tab** imports the model's reply (messy replies are fine) and exports zones as JSON, a project file with the image, Markdown, or a standalone `.html` viewer you can send to anyone.
 
@@ -34,6 +39,7 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 ## Versions
 
+- **v0.3** (2026-12-11): new public name A Thousand Words Worth; banner with menus; Read all tab with a section per marker; collapsible notes panel; full screen per pane; Export dialog with HTML, PDF, Word, Markdown, picture and project formats.
 - **v0.2** (2026-12-11): magnetic lasso tool.
 - **v0.1** (2026-12-11): first public release.
 
