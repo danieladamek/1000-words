@@ -40,7 +40,7 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 ## Versions
 
-- **v0.4** (2026-12-11): AI packet: prompt and photo as one PDF, a two-step copy (prompt, then photo), and ready-to-send API request files whose raw responses import straight back.
+- **v0.4** (2026-12-11): AI packet: prompt and photo as one PDF, a two-step copy (prompt, then photo), and ready-to-send API request files whose raw responses import straight back. Spotlight now works in Edit mode too.
 - **v0.3.1** (2026-12-11): exported pictures and documents show only round numbered markers by default, with options for numbers and zone outlines.
 - **v0.3** (2026-12-11): new public name A Thousand Words Worth; banner with menus; Read all tab with a section per marker; collapsible notes panel; full screen per pane; Export dialog with HTML, PDF, Word, Markdown, picture and project formats.
 - **v0.2** (2026-12-11): magnetic lasso tool.

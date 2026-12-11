@@ -114,7 +114,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <hr>
           <button type="button" role="menuitemcheckbox" data-cmd="outlines">Zone outlines</button>
           <button type="button" role="menuitem" data-cmd="labels">Cycle zone labels</button>
-          <button type="button" role="menuitemcheckbox" data-cmd="spot">Spotlight in View mode</button>
+          <button type="button" role="menuitemcheckbox" data-cmd="spot">Spotlight the selected zone</button>
           <button type="button" role="menuitem" data-cmd="fit">Fit photo to window</button>
         </div></div>
       <div class="menu" data-edit><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">AI</button>
@@ -196,7 +196,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
         <button class="btn" type="button" id="zIn" aria-label="Zoom in">+</button>
         <button class="btn" type="button" id="tOutline" aria-pressed="true" title="Show zone outlines">Outlines</button>
         <button class="btn" type="button" id="tLabels" title="Cycle zone labels">Labels: numbers</button>
-        <button class="btn" type="button" id="tSpot" aria-pressed="true" title="Dim everything except the selected zone in View mode">Spotlight</button>
+        <button class="btn" type="button" id="tSpot" aria-pressed="true" title="Dim everything except the selected zone">Spotlight</button>
         <button class="btn fsb" type="button" id="fsPhoto" title="Show the photo full screen (F)"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg><span>Full screen</span></button>
       </div>
       </div>
@@ -602,7 +602,7 @@ function render(){
   if(!S.img)return;
   const W=S.img.w,H=S.img.h,k=S.zoom;ov.setAttribute('viewBox',`0 0 ${W} ${H}`);
   const sel=byId(S.sel),view=S.mode==='view';let out='';
-  if(view&&S.spot&&sel)out+=`<defs><mask id="spot"><rect width="${W}" height="${H}" fill="#fff"/>${shapeSVG(sel.shape,'fill="#000"',k)}</mask></defs><rect width="${W}" height="${H}" fill="rgba(0,0,0,.58)" mask="url(#spot)" pointer-events="none"/>`;
+  if(S.spot&&sel)out+=`<defs><mask id="spot"><rect width="${W}" height="${H}" fill="#fff"/>${shapeSVG(sel.shape,'fill="#000"',k)}</mask></defs><rect width="${W}" height="${H}" fill="rgba(0,0,0,${view?.58:.4})" mask="url(#spot)" pointer-events="none"/>`;
   const order=S.regions.map((r,i)=>({r,i})).sort((a,b)=>area(b.r.shape)-area(a.r.shape));
   for(const {r} of order)out+=shapeSVG(r.shape,`class="z${r.id===S.sel?' sel':''}" data-id="${esc(r.id)}" style="--c:${esc(r.color)}"`,k);
   if(S.labels){
