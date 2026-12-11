@@ -2,7 +2,7 @@
 
 Annotate any photo. Draw a box, ellipse, outline or point on an image and attach a note, a paragraph or an essay to it. Or have Claude, ChatGPT, Gemini or another vision model find the people, animals and objects for you, and import their answer as clickable zones.
 
-**Live app:** https://danieladamek.github.io/1000-words/
+**Live app:** https://1000wordsworth.com/ (also https://danieladamek.github.io/1000-words/, which redirects there)
 
 (The project and repository are called 1000 Words; the app's public name is A Thousand Words Worth.)
 
