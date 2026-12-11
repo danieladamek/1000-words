@@ -20,6 +20,7 @@ Everything runs in your browser. Photos and notes are never uploaded anywhere; t
 - **Menus** for File, Edit, View, AI and Help. Hide the notes panel (`\`), or put the photo (`F`) or the notes full screen.
 - **Export** (`Ctrl+E`) with the photo inside: a shareable `.html` page (editable or read-only), PDF via the print dialog (`Ctrl+P`), a Word `.docx`, Markdown, an annotated `.png`/`.jpg`, or a project file. Everything is built in the browser. `Ctrl+S` saves a project file you can reopen with File › Open.
 - **Prompts tab** generates ready-to-paste prompts for Claude, ChatGPT, Gemini and open vision models (Qwen-VL and others), each asking for the coordinate format that model handles best, with an optional grid copy of the photo for precision.
+- **AI packet** (AI menu, Prompts tab or Export): take the prompt and the photo to a model in one go. Three ways: one **PDF** with the prompt on the first page and the photo on its own page, to upload to Claude, ChatGPT or Gemini; **Copy prompt, then photo**, two clicks for pasting into a chat; or a ready-to-send **API request** `.json` (Anthropic, OpenAI, Gemini, or an OpenAI-compatible local server such as Ollama) with the photo inside, plus the `curl` command to send it with your own key. The app never calls any AI service itself. Import the saved API response as it is: the app reads the model's reply out of it.
 - **Data tab** imports the model's reply (messy replies are fine) and exports zones as JSON, a project file with the image, Markdown, or a standalone `.html` viewer you can send to anyone.
 
 ## Zone format (`photo-annotations/1`)
@@ -39,6 +40,7 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 ## Versions
 
+- **v0.4** (2026-12-11): AI packet: prompt and photo as one PDF, a two-step copy (prompt, then photo), and ready-to-send API request files whose raw responses import straight back.
 - **v0.3.1** (2026-12-11): exported pictures and documents show only round numbered markers by default, with options for numbers and zone outlines.
 - **v0.3** (2026-12-11): new public name A Thousand Words Worth; banner with menus; Read all tab with a section per marker; collapsible notes panel; full screen per pane; Export dialog with HTML, PDF, Word, Markdown, picture and project formats.
 - **v0.2** (2026-12-11): magnetic lasso tool.

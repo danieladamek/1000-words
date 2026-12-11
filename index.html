@@ -120,6 +120,10 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
       <div class="menu" data-edit><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">AI</button>
         <div class="mlist" role="menu" hidden>
           <button type="button" role="menuitem" data-cmd="prompts">Write a prompt for an AI model…</button>
+          <button type="button" role="menuitem" data-cmd="copyPacket" data-needimg>Copy prompt, then photo</button>
+          <button type="button" role="menuitem" data-cmd="pdfPacket" data-needimg>AI packet as one PDF…</button>
+          <button type="button" role="menuitem" data-cmd="apiPacket" data-needimg>API request file…</button>
+          <hr>
           <button type="button" role="menuitem" data-cmd="import">Import the model's reply…</button>
         </div></div>
       <div class="menu"><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">Help</button>
@@ -394,7 +398,8 @@ summary{cursor:pointer;font-weight:500}
           <label class="row" style="gap:6px;margin-bottom:6px"><input type="checkbox" id="pVerify" checked> Ask it to draw and check its own boxes if it can run code</label>
           <label class="row" style="gap:6px;margin-bottom:12px"><input type="checkbox" id="pGrid"> I will also attach the grid copy of the photo (more precise)</label>
           <textarea id="pOut" class="out" rows="12" readonly aria-label="Generated prompt"></textarea>
-          <div class="row" style="margin-top:8px"><button class="btn primary" id="pCopy" type="button">Copy prompt</button><button class="btn" id="pGridBtn" type="button">Make grid copy of photo</button><button class="btn" id="pToImport" type="button">Go to Import</button></div>
+          <div class="row" style="margin-top:8px"><button class="btn primary" id="pCopy" type="button">Copy prompt, then photo</button><button class="btn" id="pGridBtn" type="button">Make grid copy of photo</button><button class="btn" id="pToImport" type="button">Go to Import</button></div>
+          <div class="row" style="margin-top:6px"><span class="muted">Or take it as one file:</span><button class="btn sm" id="pPdf" type="button">AI packet (PDF)</button><button class="btn sm" id="pApi" type="button">API request (.json)</button></div>
           <div class="status" id="pStatus" role="status" aria-live="polite"></div>
           <div class="note-box" id="pHow"></div>
           <details><summary>Format reference</summary><div class="md" id="pRef" style="margin-top:8px"></div></details>
@@ -535,7 +540,7 @@ function modal({title,html,node,buttons}){
     $('#dlgT').textContent=title;const b=$('#dlgB');b.replaceChildren();
     if(node)b.append(node);else b.innerHTML=html||'';
     $('#dlgF').replaceChildren(...buttons.map(x=>{const n=el('button',{class:'btn'+(x.primary?' primary':''),type:'button'},x.label);n.onclick=()=>{dlg.close();res(x.value);};return n;}));
-    dlg.onclose=()=>res(null);dlg.showModal();
+    dlg.onclose=()=>{if(!dlg.open)res(null);};dlg.showModal(); /* a close event left over from a previous dialog arrives while this one is open: ignore it */
   });
 }
 const confirmBox=(title,msg,yes='Continue')=>modal({title,html:`<p style="margin:0">${esc(msg)}</p>`,buttons:[{label:'Cancel',value:false},{label:yes,value:true,primary:true}]});
@@ -1123,8 +1128,24 @@ function rawGeo(o){
   for(const k of ['point','center','position']){const p=o[k];if(Array.isArray(p)&&p.length>=2&&isNum(p[0]))return{kind:'point',v:[p[0],p[1]]};if(p&&isNum(p.x)&&isNum(p.y))return{kind:'point',v:[p.x,p.y]};}
   return null;
 }
+/* A raw response saved from an AI API: pull out the model's text (Anthropic, OpenAI chat or responses, Gemini, Ollama). */
+function apiReply(r){
+  if(!r||typeof r!=='object'||Array.isArray(r))return null;
+  for(const k of ['regions','annotations','objects','detections','zones'])if(Array.isArray(r[k]))return null;
+  const txt=c=>typeof c==='string'?c:Array.isArray(c)?c.map(x=>typeof x==='string'?x:x&&typeof x.text==='string'?x.text:'').join('\n'):'';
+  if(r.error&&!r.candidates&&!r.choices&&!r.content)throw new Error('That file is an error from the AI service, not a reply: '+(r.error.message||JSON.stringify(r.error)).slice(0,300));
+  if(r.type==='message'&&Array.isArray(r.content))return r.content.filter(c=>c&&c.type==='text').map(c=>c.text).join('\n');
+  if(Array.isArray(r.choices)&&r.choices[0]&&r.choices[0].message)return txt(r.choices[0].message.content);
+  if(Array.isArray(r.candidates)){const c=r.candidates[0];return c&&c.content&&Array.isArray(c.content.parts)?c.content.parts.filter(x=>!x.thought).map(x=>x.text||'').join('\n'):'';}
+  if(Array.isArray(r.output)&&r.output.some(o=>o&&Array.isArray(o.content)))return r.output.flatMap(o=>o&&Array.isArray(o.content)?o.content:[]).filter(c=>c&&typeof c.text==='string').map(c=>c.text).join('\n');
+  if(r.message&&typeof r.message.content==='string'&&r.model)return r.message.content;
+  if(typeof r.response==='string'&&r.model)return r.response;
+  return null;
+}
 function parseAnnotations(text,dims){
-  const warn=[];const root=extractJSON(text);let list=null,meta={};
+  const warn=[];let root=extractJSON(text),list=null,meta={};
+  const inner=apiReply(root);
+  if(inner!==null){if(!inner.trim())throw new Error('The AI response has no text in it. It may have been cut off or refused; check the file.');root=extractJSON(inner);warn.push('Read the model’s reply out of the API response.');}
   if(Array.isArray(root))list=root;
   else if(root&&typeof root==='object'){
     meta=root;
@@ -1349,7 +1370,9 @@ footer{font:11px system-ui,sans-serif;color:#8a93a0;margin-top:24px}
 }
 async function printDoc(o={}){
   if(!S.img)return;
-  const html=await docHTML(o);
+  return printHTML(await docHTML(o));
+}
+async function printHTML(html){
   const f=el('iframe',{style:'position:fixed;right:0;bottom:0;width:0;height:0;border:0','aria-hidden':'true',title:'Print preview'});
   document.body.append(f);
   await new Promise(r=>{f.onload=r;f.srcdoc=html;});
@@ -1471,7 +1494,9 @@ const FORMATS=[
   {id:'md',name:'Markdown (.md)',desc:'Every note under its marker’s heading, for notes apps and websites.',opts:['embed','numbers','outlines'],go:'Download'},
   {id:'img',name:'Annotated picture (.png or .jpg)',desc:'The photo with the marker numbers drawn in, and the zone outlines if you want them.',opts:['size','imgtype','numbers','outlines','key'],go:'Download'},
   {id:'project',name:'Project file (.json)',desc:'Photo, zones and notes, to open again later with File › Open a project.',opts:['size'],go:'Download'},
-  {id:'zones',name:'Zones only (.json)',desc:'No photo: the zones and notes in the photo-annotations/1 format, for AI tools and scripts.',opts:[],go:'Download'}
+  {id:'zones',name:'Zones only (.json)',desc:'No photo: the zones and notes in the photo-annotations/1 format, for AI tools and scripts.',opts:[],go:'Download'},
+  {id:'aipdf',name:'AI packet (PDF)',desc:'The prompt from the Prompts tab on page 1 and the photo on page 2: one file to upload to Claude, ChatGPT or Gemini. Choose “Save as PDF”.',opts:[],go:'Print…'},
+  {id:'api',name:'API request (.json)',desc:'A ready-to-send request for a model’s API with the photo inside, for developers. Its response imports straight back.',opts:[],go:'Next…'}
 ];
 function exportForm(){
   let pref={};try{pref=JSON.parse(localStorage.getItem('tw.export')||'{}');}catch(e){}
@@ -1513,6 +1538,8 @@ async function runExport(o){
     case 'img':{const c=await annotatedCanvas(mx,o),jpg=o.imgtype==='jpg';return download(b+'-annotated.'+(jpg?'jpg':'png'),'',await canvasBlob(c,jpg?'image/jpeg':'image/png',.92));}
     case 'project':return download(b+'-project.json','application/json',JSON.stringify(projectDoc(await imageDataUrl(mx))));
     case 'zones':return download(b+'-zones.json','application/json',JSON.stringify(docFor('normalized'),null,2));
+    case 'aipdf':return printHTML(await aiPacketHTML());
+    case 'api':return apiDialog();
   }
 }
 $('#exportBtn').onclick=exportDialog;$('#exDlgBtn').onclick=exportDialog;$('#readPrint').onclick=()=>printDoc({});
@@ -1611,10 +1638,11 @@ const CMD={
   modeEdit:()=>setMode('edit'),modeView:()=>setMode('view'),read:()=>{showSide(true);setTab('read');},
   fsPhoto:()=>toggleFS($('#stage')),fsSide:()=>{showSide(true);toggleFS($('#side'));},panel:()=>showSide(!sideOpen()),wide:()=>{showSide(true);$('#wideBtn').click();},
   outlines:()=>$('#tOutline').click(),labels:()=>$('#tLabels').click(),spot:()=>$('#tSpot').click(),fit:()=>fitView(),
-  prompts:()=>{showSide(true);setTab('prompts');},help:()=>showHelp(),privacy:()=>showPrivacy()
+  prompts:()=>{showSide(true);setTab('prompts');},
+  copyPacket:()=>{showSide(true);setTab('prompts');setCopyStep(0);copyStepRun();},pdfPacket:()=>aiPacketPDF(),apiPacket:()=>apiDialog(),help:()=>showHelp(),privacy:()=>showPrivacy()
 };
 function run(c){const f=CMD[c];if(f)f();}
-const showPrivacy=()=>modal({title:'Privacy',html:`<p style="margin:0 0 8px">A Thousand Words Worth runs entirely in your browser. Your photos and notes are never uploaded: there is no server, no account and no tracking, and the page makes no requests to other sites.</p><p style="margin:0 0 8px">Your work is kept in this browser's storage on this device until you open another photo. Exported files are made on your device and go wherever you save or send them.</p><p class="muted" style="margin:0">The prompts in the Prompts tab are for you to paste into an AI tool yourself, together with your photo. Whatever you send there is covered by that tool's own privacy terms.</p>`,buttons:[{label:'OK',value:true,primary:true}]});
+const showPrivacy=()=>modal({title:'Privacy',html:`<p style="margin:0 0 8px">A Thousand Words Worth runs entirely in your browser. Your photos and notes are never uploaded: there is no server, no account and no tracking, and the page makes no requests to other sites.</p><p style="margin:0 0 8px">Your work is kept in this browser's storage on this device until you open another photo. Exported files are made on your device and go wherever you save or send them.</p><p class="muted" style="margin:0">The prompts, AI packets and API request files are for you to take to an AI tool yourself, together with your photo; the app never contacts one. Whatever you send there is covered by that tool's own privacy terms.</p>`,buttons:[{label:'OK',value:true,primary:true}]});
 
 /* ---------- prompts ---------- */
 const TARGETS={
@@ -1652,7 +1680,7 @@ function geoSpec(mode,shape,W,H){
     rules:['"coords" is "normalized": every coordinate is a decimal fraction from 0 to 1 of the full image width (x) or height (y). Origin is the top-left corner. Use 3 decimals.','"box" is [x, y, width, height], where x and y are the top-left corner.'+(poly?' "polygon" is a list of [x, y] points tracing the outline, 8 to 30 points, in the same 0 to 1 units.':'')]};
 }
 function formatSpec(o){
-  const T=TARGETS[o.target],mode=T.mode,W=S.img?S.img.w:'WIDTH',H=S.img?S.img.h:'HEIGHT',g=geoSpec(mode,o.shape,W,H);
+  const T=TARGETS[o.target],mode=T.mode,W=o.dims?o.dims.w:S.img?S.img.w:'WIDTH',H=o.dims?o.dims.h:S.img?S.img.h:'HEIGHT',g=geoSpec(mode,o.shape,W,H);
   const imgLine=mode==='pixels'?`  "image": {"width": ${W}, "height": ${H}},\n`:'';
   const ex=`{\n  "schema": "${SCHEMA}",\n  "coords": "${mode}",\n${imgLine}  "regions": [\n    {\n      "id": "r1",\n      "label": "Short name, 6 words at most",\n      "category": "person",\n${g.ex}\n      "note": "Markdown text",\n      "confidence": 0.8\n    }\n  ]\n}`;
   const rules=[
@@ -1668,10 +1696,11 @@ function formatSpec(o){
 }
 function buildPrompt(o){
   const T=TARGETS[o.target],mode=T.mode;
-  const dims=S.img?` (${S.img.w} × ${S.img.h} pixels)`:'';
+  const D=o.dims||(S.img?{w:S.img.w,h:S.img.h}:null),dims=D?` (${D.w} × ${D.h} pixels)`:'';
   if(o.task==='spec')return `When I send you a photograph and ask you to find things in it, follow this format exactly. The output is imported into an interactive annotation web app that turns each region into a clickable zone.\n\n`+formatSpec(o)+'\n\nPeople: never identify anyone from their face or guess names. Describe people by what is visible (position, clothing, posture). If a name tag or caption is legible, transcribe it. Use names I give you.';
   const p=[];
-  p.push(`I am annotating a photograph in an interactive web app that turns your JSON into clickable zones with notes. The photo is attached${dims}.`);
+  if(o.carrier==='pdf')p.push(`I am annotating a photograph in an interactive web app that turns your JSON into clickable zones with notes. This PDF holds my instructions first, then the photo${dims} on a page of its own${o.grid?', then a grid copy of the photo':''}. All coordinates refer to the photo itself, not to the PDF page around it.`);
+  else p.push(`I am annotating a photograph in an interactive web app that turns your JSON into clickable zones with notes. The photo is attached${dims}.`);
   let task;
   if(o.task==='update'){
     const nt=o.note==='none'?'Keep the existing notes as they are.':NOTES[o.note];
@@ -1686,7 +1715,7 @@ function buildPrompt(o){
   if(o.task!=='update')p.push('NOTES\n'+NOTES[o.note]);
   if(o.grid){
     const lab=mode==='normalized'?'every 0.1 of the width and height, labelled 0.1 to 0.9':mode==='permille'?'every 100 units of 1000, labelled 100 to 900':'every 10% of the image, labelled with pixel positions';
-    p.push(`GRID COPY\nI also attached a copy of the photo overlaid with a measuring grid: lines ${lab}. Read coordinates from the grid labels instead of estimating. The grid is only a measuring aid; ignore it when describing the content.`);
+    p.push(`GRID COPY\nI also ${o.carrier==='pdf'?'included':'attached'} a copy of the photo overlaid with a measuring grid: lines ${lab}. Read coordinates from the grid labels instead of estimating. The grid is only a measuring aid; ignore it when describing the content.`);
   }
   p.push(formatSpec(o));
   if(o.verify)p.push('SELF-CHECK\nIf you can run code (Python), load the image, draw each region with its id on top of it, look at the result and correct any region that is misplaced before you reply. If you cannot run code, check each region against the photo: its box should sit tightly on the thing it names, and the count of regions should match what you can see.');
@@ -1703,7 +1732,6 @@ function updatePromptUI(){
   $('#pRef').innerHTML=md(`**Top level:** \`schema\` ("${SCHEMA}"), \`coords\` (normalized, permille or pixels), optional \`image\` {width, height}, \`regions\` (list), optional \`comments\`.\n\n**Region:** \`id\`, \`label\`, \`category\`, \`tags\` (list), \`color\` (#rrggbb), \`note\` (Markdown), plus one geometry.\n\n**Geometry keys the importer understands**\n- \`box\` [x, y, w, h] (also \`bbox\`, as COCO uses)\n- \`box_xyxy\` [x1, y1, x2, y2]\n- \`box_2d\` [ymin, xmin, ymax, xmax] in 0 to 1000 (Gemini style)\n- \`polygon\` [[x, y], ...] (also \`points\`, or COCO \`segmentation\`)\n- \`ellipse\` [cx, cy, rx, ry]\n- \`point\` [x, y]\n\nBoxes given as objects ({x, y, width, height}) also work. The importer guesses the coordinate system when \`coords\` is missing.`);
 }
 ['#pTarget','#pTask','#pShape','#pNote','#pFocus','#pCtx','#pVerify','#pGrid'].forEach(s=>$(s).addEventListener('input',updatePromptUI));
-$('#pCopy').onclick=async()=>{const ok=await copyText($('#pOut').value);setStatus('#pStatus',ok?'Prompt copied.':'Copy was blocked. Select the text and copy it by hand.',ok?'ok':'err');};
 $('#pToImport').onclick=()=>{setTab('data');$('#impText').focus();};
 async function gridImage(mode){
   const im=await loadHTMLImage(S.img.url),sc=Math.min(1,2200/Math.max(im.naturalWidth,im.naturalHeight));
@@ -1733,6 +1761,107 @@ $('#pGridBtn').onclick=async()=>{
   const v=await modal({title:'Grid copy of your photo',node,buttons:[{label:'Close',value:null},{label:'Download',value:'dl',primary:true}]});
   if(v==='dl')download(baseName()+'-grid.jpg','image/jpeg',blob);
 };
+
+/* ---------- AI packet: one PDF, copy prompt then photo, API request file ---------- */
+/* Nothing here sends anything anywhere: the app only builds files and clipboard contents that the user takes to an AI tool. */
+async function photoCanvas(maxDim){
+  const im=await loadHTMLImage(S.img.url),sc=Math.min(1,maxDim/Math.max(im.naturalWidth,im.naturalHeight));
+  const c=el('canvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);return c;
+}
+async function aiPacketHTML(){
+  const o=promptOpts(),T=TARGETS[o.target];
+  const c=await photoCanvas(2400),photo=c.toDataURL('image/jpeg',.9),dims={w:c.width,h:c.height};
+  const prompt=buildPrompt({...o,carrier:'pdf',dims});
+  const grid=o.grid&&o.task!=='spec'?await readDataURL(await gridImage(T.mode)):null;
+  const wide=c.width>c.height,page=(src,alt)=>`<div class="ph${wide?' l':''}"><img src="${src}" alt="${alt}"></div>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(docTitle()+' - AI packet for '+T.name)}</title><style>
+body{margin:0;color:#111;font:10pt/1.4 ui-monospace,Menlo,Consolas,monospace}
+.p{white-space:pre-wrap;overflow-wrap:anywhere}
+.ph{break-before:page;display:flex;align-items:center;justify-content:center;height:245mm}
+.ph img{display:block;max-width:100%;max-height:245mm}
+.ph.l{page:wide;height:178mm}.ph.l img{max-height:178mm}
+@page{margin:14mm}@page wide{size:landscape}
+</style></head><body><div class="p">${esc(prompt)}</div>${page(photo,'The photo')}${grid?page(grid,'The photo with a measuring grid'):''}</body></html>`;
+}
+async function aiPacketPDF(){
+  if(!S.img)return;
+  try{await printHTML(await aiPacketHTML());}catch(e){setStatus('#pStatus',e.message||String(e),'err');}
+}
+/* Two-step copy: most chat apps keep only one item from a clipboard holding text and a picture, so the prompt and photo go one after the other. */
+let copyStep=0,copyT=null;
+function setCopyStep(n){copyStep=n;clearTimeout(copyT);$('#pCopy').textContent=n?'Now copy the photo':'Copy prompt, then photo';if(n)copyT=setTimeout(()=>setCopyStep(0),120000);}
+async function copyPhoto(){
+  if(!navigator.clipboard||!window.ClipboardItem)return false;
+  try{const png=photoCanvas(2048).then(c=>canvasBlob(c,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);return true;}catch(e){return false;}
+}
+async function copyStepRun(){
+  if(copyStep===0||!S.img||$('#pTask').value==='spec'){
+    if($('#pTask').value==='spec'){const ok=await copyText($('#pOut').value);setStatus('#pStatus',ok?'Format spec copied.':'Copy was blocked. Select the text and copy it by hand.',ok?'ok':'err');return;}
+    const ok=await copyText($('#pOut').value);
+    if(!ok){setStatus('#pStatus','Copy was blocked. Select the text and copy it by hand.','err');return;}
+    if(!S.img){setStatus('#pStatus','Prompt copied. Open a photo to copy it as well.','ok');return;}
+    setCopyStep(1);setStatus('#pStatus','Step 1 of 2: prompt copied. Paste it into the chat, then click “Now copy the photo” and paste again.','ok');
+  }else{
+    setStatus('#pStatus','Copying the photo…');
+    const ok=await copyPhoto();setCopyStep(0);
+    if(ok)setStatus('#pStatus','Step 2 of 2: photo copied. Paste it into the same message and send.','ok');
+    else{setStatus('#pStatus','This browser would not copy a picture. The photo was downloaded instead: attach that file.','err');download(baseName()+'.png','image/png',await canvasBlob(await photoCanvas(2048),'image/png'));}
+  }
+}
+const API={
+  anthropic:{name:'Anthropic (Claude)',model:'claude-sonnet-5-5',max:1568,key:'ANTHROPIC_API_KEY',
+    url:()=>'https://api.anthropic.com/v1/messages',
+    headers:k=>[`x-api-key: $${k}`,'anthropic-version: 2023-06-01','content-type: application/json'],
+    body:(m,p,mime,b)=>({model:m,max_tokens:16000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mime,data:b}},{type:'text',text:p}]}]})},
+  openai:{name:'OpenAI (ChatGPT)',model:'gpt-6.3-astra',max:2048,key:'OPENAI_API_KEY',
+    url:()=>'https://api.openai.com/v1/chat/completions',
+    headers:k=>[`Authorization: Bearer $${k}`,'Content-Type: application/json'],
+    body:(m,p,mime,b)=>({model:m,messages:[{role:'user',content:[{type:'text',text:p},{type:'image_url',image_url:{url:`data:${mime};base64,${b}`,detail:'high'}}]}]})},
+  gemini:{name:'Google (Gemini)',model:'gemini-4-hydrogen',max:2048,key:'GEMINI_API_KEY',
+    url:m=>`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,
+    headers:k=>[`x-goog-api-key: $${k}`,'Content-Type: application/json'],
+    body:(m,p,mime,b)=>({contents:[{role:'user',parts:[{inline_data:{mime_type:mime,data:b}},{text:p}]}]})},
+  local:{name:'OpenAI-compatible local server (Ollama, LM Studio, vLLM)',model:'qwen2.5vl:7b',max:1536,key:'',
+    url:()=>'http://localhost:11434/v1/chat/completions',
+    headers:()=>['Content-Type: application/json'],
+    body:(m,p,mime,b)=>({model:m,messages:[{role:'user',content:[{type:'text',text:p},{type:'image_url',image_url:{url:`data:${mime};base64,${b}`}}]}]})}
+};
+const API_FOR={claude:'anthropic',chatgpt:'openai',gemini:'gemini',qwen:'local',other:'local'};
+async function apiRequestFile(prov,model){
+  const A=API[prov],c=await photoCanvas(A.max),url=c.toDataURL('image/jpeg',.9),dims={w:c.width,h:c.height};
+  const prompt=buildPrompt({...promptOpts(),grid:false,dims});
+  return{json:JSON.stringify(A.body(model,prompt,'image/jpeg',url.slice(url.indexOf(',')+1)),null,1),dims};
+}
+const curlFor=(prov,model,file)=>{const A=API[prov];return `curl ${A.url(model)} \\\n`+A.headers(A.key).map(h=>`  -H "${h}" \\\n`).join('')+`  -d @${file} -o response.json`;};
+async function apiDialog(){
+  if(!S.img)return;closeMenus();
+  let pref={};try{pref=JSON.parse(localStorage.getItem('tw.api')||'{}');}catch(e){}
+  const o=promptOpts(),f=el('form',{class:'exf'});f.onsubmit=e=>e.preventDefault();
+  f.innerHTML=`<p class="muted" style="margin:0 0 10px">A ready-to-send request for a model’s API, with your photo inside and the prompt from the Prompts tab (${esc(TARGETS[o.target].name)}, “${esc($('#pTask').selectedOptions[0].textContent)}”). The app does not send it: you run it yourself with your own API key, then import the saved response here.</p>
+<div class="field"><label for="apiProv">API</label><select id="apiProv" name="prov">${Object.keys(API).map(k=>`<option value="${k}">${esc(API[k].name)}</option>`).join('')}</select></div>
+<div class="field"><label for="apiModel">Model id</label><input type="text" id="apiModel" name="model" spellcheck="false" autocomplete="off"></div>
+<p class="muted" style="margin:0">Model names change often; check the provider’s model list if the request is refused.</p>`;
+  const E=f.elements,models=pref.models||{};
+  E.prov.value=API_FOR[o.target]||'anthropic';
+  const sync=()=>{E.model.value=models[E.prov.value]||API[E.prov.value].model;};
+  E.prov.addEventListener('change',sync);sync();
+  if(!(await modal({title:'API request file',node:f,buttons:[{label:'Cancel',value:false},{label:'Download',value:true,primary:true}]})))return;
+  const prov=E.prov.value,model=E.model.value.trim()||API[prov].model;
+  models[prov]=model;try{localStorage.setItem('tw.api',JSON.stringify({models}));}catch(e){}
+  const file=baseName().replace(/\s+/g,'-')+'-'+prov+'-request.json';
+  try{const r=await apiRequestFile(prov,model);download(file,'application/json',r.json);}
+  catch(e){return modal({title:'Could not make the request file',html:`<p style="margin:0">${esc(e.message||String(e))}</p>`,buttons:[{label:'OK',value:true,primary:true}]});}
+  const cmd=curlFor(prov,model,file),ta=el('textarea',{class:'out',rows:'7',readonly:'','aria-label':'Command to send the request'});ta.value=cmd;
+  const st=el('div',{class:'status',role:'status'});
+  const cp=el('button',{class:'btn sm',type:'button'},'Copy command');cp.onclick=async()=>{const ok=await copyText(cmd);st.textContent=ok?'Copied.':'Copy was blocked; select the text and copy it by hand.';};
+  const node=el('div',{},el('p',{style:'margin:0 0 8px'},`Saved ${file}. In a terminal, in the folder where it was saved, run:`),ta,el('div',{class:'row',style:'margin-top:6px'},cp,st),
+    el('p',{class:'muted',style:'margin:10px 0 0'},(API[prov].key?`The command reads your key from the ${API[prov].key} environment variable, so the key never goes into the file. `:'Start your local server first and pull a vision model. ')+'Then import response.json with Data › Load a .json file: the zones in the reply come straight in.'));
+  await modal({title:'Send it yourself',node,buttons:[{label:'Done',value:true,primary:true}]});
+}
+$('#pCopy').onclick=copyStepRun;
+$('#pPdf').onclick=aiPacketPDF;
+$('#pApi').onclick=apiDialog;
 
 /* ---------- persistence (this browser only) ---------- */
 const idb={db:null,async open(){if(this.db)return this.db;this.db=await new Promise((ok,no)=>{const q=indexedDB.open('photo-annotator',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});return this.db;},
