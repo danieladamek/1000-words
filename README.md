@@ -40,7 +40,7 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 ## Versions
 
-- **v0.5.1** (2026-12-12): a zone drawn inside another becomes its subzone automatically (inside several, the smallest); Add subzone stays for zones that do not fit inside.
+- **v0.5.1** (2026-12-12): a zone drawn inside another becomes its subzone automatically (inside several, the smallest); Add subzone stays for zones that do not fit inside. Picking a zone on the photo now scrolls the zone list to it.
 - **v0.5** (2026-12-11): subzones. A zone can sit inside another and is numbered under it (3.1, 3.2, deeper if needed) in the list, on the photo, in Read all and in every export; Add subzone button and an "Inside zone" picker; subzones move with their zone and move up a level when it is deleted. Saved files add an optional `parent` key, so older files open unchanged and older copies of the app show a flat list.
 - **v0.4.1** (2026-12-11): Fit zone to screen: press Z, use the Zone button or View menu, or double-click a zone in the list (or on the photo in View mode) to zoom to it; press again for the whole photo.
 - **v0.4** (2026-12-11): AI packet: prompt and photo as one PDF, a two-step copy (prompt, then photo), and ready-to-send API request files whose raw responses import straight back. Spotlight now works in Edit mode too.

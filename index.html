@@ -1015,11 +1015,14 @@ function setTab(t){
 $('#wideBtn').onclick=()=>{const w=$('#main').classList.toggle('wide');$('#wideBtn').setAttribute('aria-pressed',String(w));};
 
 /* ---------- list + editor ---------- */
+let listSel=null;
 function renderList(){
   const q=S.filter.trim().toLowerCase();
   const items=zoneTree().filter(({r})=>!q||(r.label+' '+r.category+' '+r.tags.join(' ')+' '+r.note).toLowerCase().includes(q));
   $('#count').textContent=S.regions.length+(S.regions.length===1?' zone':' zones');
   $('#list').innerHTML=items.map(({r,n,d})=>`<li><button type="button" class="item" data-id="${esc(r.id)}" ${r.id===S.sel?'aria-current="true"':''}${d?` style="padding-left:${8+d*18}px"`:''}><span class="dot" style="background:${esc(r.color)}"></span><span class="num">${n}</span><span class="itx">${esc(r.label||'Untitled')}</span>${r.note.trim()?'<span class="chip" title="Has a note">note</span>':''}<span class="chip">${esc(r.category)}</span></button></li>`).join('')||'<li class="muted" style="padding:6px 10px">No zones yet.</li>';
+  /* keep the list in step with the photo: when the selection changes, bring its row into view */
+  if(S.sel!==listSel&&$('#list').clientHeight){listSel=S.sel;const c=$('#list [aria-current="true"]'),L=$('#list');if(c){const cr=c.getBoundingClientRect(),lr=L.getBoundingClientRect();if(cr.top<lr.top||cr.bottom>lr.bottom)L.scrollTop+=cr.top-lr.top-(L.clientHeight-cr.height)/2;}}
 }
 $('#list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;if(e.detail>1&&dblTap(b.dataset.id)){S.zf=null;fitZone(b.dataset.id);}else{dblTap(b.dataset.id);select(b.dataset.id);}});
 $('#q').oninput=e=>{S.filter=e.target.value;renderList();};
