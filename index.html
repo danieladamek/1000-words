@@ -177,7 +177,12 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .ants{fill:none;stroke:#fff;stroke-width:2.5;stroke-dasharray:8 6;vector-effect:non-scaling-stroke;pointer-events:none;animation:ants .7s linear infinite}
 @keyframes ants{to{stroke-dashoffset:-14}}
 @media (prefers-reduced-motion:reduce){.ants{animation:none}}
+.unmem{border:0;background:none;color:var(--muted,#888);cursor:pointer;padding:0 2px;font:inherit}
+.unmem:hover{color:var(--danger,#e5484d)}
+.nowrap{white-space:nowrap}
 .bdg.grp .badge{fill:var(--c);fill-opacity:1}
+.ring{fill:none;stroke:var(--c);stroke-opacity:.9;vector-effect:non-scaling-stroke;pointer-events:none}
+.canvas.nooutline .ring{display:none}
 .bdg.on .badge{fill:var(--accent);fill-opacity:1}
 .item.msel{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
 .canvas.nooutline .z{fill-opacity:.001;stroke-opacity:0}
@@ -331,7 +336,8 @@ summary{cursor:pointer;font-weight:500}
             </div>
             <div class="field"><label for="fParent">Inside zone</label><select id="fParent"></select><p class="warn" id="outWarn" hidden></p>
               <div class="row" style="gap:6px;margin-top:8px;flex-wrap:nowrap"><input type="checkbox" id="fSuper"><span><label for="fSuper">Group</label> <span class="muted">(lettered A, B, C when it is not inside another zone)</span></span></div>
-              <div class="row" id="clusterRow" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><input type="checkbox" id="fCluster"><span><label for="fCluster">Show as a cluster</label> <span class="muted">(no box of its own: its zones show in the group's colour)</span></span></div></div>
+              <div class="row" id="clusterRow" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><input type="checkbox" id="fCluster"><span><label for="fCluster">Show as a cluster</label> <span class="muted">(no box of its own: its zones keep their numbers, show in the group's colour and can be in other groups too)</span></span></div>
+              <p class="muted" id="grpInfo" style="margin:8px 0 0" hidden></p></div>
             <div class="field"><span class="lbl">Colour</span><div class="row" id="swatches" role="group" aria-label="Zone colour"></div></div>
             <div class="field">
               <div class="row" style="justify-content:space-between"><label for="note" class="lbl">Note</label>
@@ -517,13 +523,28 @@ function descendants(r){const out=[];const walk=id=>{for(const c of S.regions)if
 function cleanParents(){
   for(const r of S.regions){if(r.parent!=null)r.parent=String(r.parent);if(r.parent!=null&&!parentOf(r))delete r.parent;}
   /* groups made from a multi-select in v0.6 drew as one big box: show them as clusters of their zones instead */
-  for(const r of S.regions)if(r.group===true&&r.category==='group'&&r.cluster===undefined){r.cluster=true;for(const z of members(r))z.color=r.color;}
+  const fresh=S.regions.filter(r=>r.group===true&&r.category==='group'&&r.cluster===undefined);for(const r of fresh)r.cluster=true;
+  /* v0.6 to v0.6.4 made a cluster's zones its subzones (renumbered A.1, A.2). A cluster now only lists its zones,
+     which keep their own numbers and can be in several groups; [[n]] links follow the change. */
+  const was=numMap();let moved=false;
+  for(const r of S.regions)if(isCluster(r)){
+    const kids=S.regions.filter(z=>z.parent===r.id&&z!==r),up=parentOf(r);
+    r.members=[...new Set([...(Array.isArray(r.members)?r.members.map(String):[]),...kids.map(z=>z.id)])];
+    for(const z of kids){if(up&&up!==z)z.parent=up.id;else delete z.parent;moved=true;}
+    if(r.parent!=null){delete r.parent;moved=true;}
+  }
+  for(const r of S.regions)if(Array.isArray(r.members))r.members=r.members.map(String).filter((id,i,a)=>{const z=byId(id);return a.indexOf(id)===i&&z&&z!==r&&!isCluster(z);});
+  for(const r of fresh)for(const z of members(r))z.color=r.color;
+  if(moved)relink(was);
   syncClusters();
 }
-/* Clusters: a group with "cluster": true has no outline of its own; its zones show in the group's colour.
+/* Clusters: a group with "cluster": true lists its zones in "members"; it has no outline of its own and its zones show in the group's colour.
    Its stored shape is kept as the box around its zones, so older versions and fit/zoom still have a shape to use. */
 const isCluster=r=>!!r&&r.group===true&&r.cluster===true;
-const members=r=>descendants(r).filter(z=>!isCluster(z));
+const members=r=>isCluster(r)&&Array.isArray(r.members)?r.members.map(byId).filter(z=>z&&!isCluster(z)):[];
+const groupsOf=z=>S.regions.filter(g=>isCluster(g)&&members(g).includes(z));
+const sortNums=a=>a.sort((x,y)=>x.localeCompare(y,undefined,{numeric:true}));
+const chipsOf=r=>[r.category,...r.tags,...(isCluster(r)&&members(r).length?['zones '+sortNums(members(r).map(numOf)).join(', ')]:[])].filter(Boolean);
 function syncClusters(){
   for(const r of S.regions)if(isCluster(r)){const m=members(r);if(!m.length)continue;const b=groupBox(m.map(z=>z.shape)),pd=0.01;
     const x=Math.max(0,b[0]-pd),y=Math.max(0,b[1]-pd);r.shape={type:'box',x:rd(x,4),y:rd(y,4),w:rd(Math.min(1,b[2]+pd)-x,4),h:rd(Math.min(1,b[3]+pd)-y,4)};}
@@ -711,9 +732,12 @@ function render(){
   syncClusters();
   const W=S.img.w,H=S.img.h,k=S.zoom;ov.setAttribute('viewBox',`0 0 ${W} ${H}`);$('#zZone').setAttribute('aria-pressed',String(!!S.zf&&!S.fit));
   const sel=byId(S.sel),view=S.mode==='view';let out='';
-  if(S.spot&&sel)out+=`<defs><mask id="spot"><rect width="${W}" height="${H}" fill="#fff"/>${(S.multi.length?S.multi.map(byId).filter(Boolean):[sel]).flatMap(z=>[z,...descendants(z)]).filter(z=>!isCluster(z)).map(z=>shapeSVG(z.shape,'fill="#000"',k)).join('')}</mask></defs><rect width="${W}" height="${H}" fill="rgba(0,0,0,${view?.58:.4})" mask="url(#spot)" pointer-events="none"/>`;
+  if(S.spot&&sel)out+=`<defs><mask id="spot"><rect width="${W}" height="${H}" fill="#fff"/>${(S.multi.length?S.multi.map(byId).filter(Boolean):[sel]).flatMap(z=>isCluster(z)?members(z):[z,...descendants(z)]).filter(z=>!isCluster(z)).map(z=>shapeSVG(z.shape,'fill="#000"',k)).join('')}</mask></defs><rect width="${W}" height="${H}" fill="rgba(0,0,0,${view?.58:.4})" mask="url(#spot)" pointer-events="none"/>`;
   const order=S.regions.filter(r=>!isCluster(r)).map((r,i)=>({r,i})).sort((a,b)=>area(b.r.shape)-area(a.r.shape));
   const hl=isCluster(sel)?new Set(members(sel).map(z=>z.id)):null;
+  /* a zone in a further group gets a ring in that group's colour */
+  const rings=new Map();for(const g of S.regions)if(isCluster(g))for(const z of members(g))if(g.color!==z.color){if(!rings.has(z.id))rings.set(z.id,[]);if(!rings.get(z.id).includes(g.color))rings.get(z.id).push(g.color);}
+  for(const {r} of order){const cs=rings.get(r.id);if(cs)cs.map((c,j)=>[c,9+6*j]).reverse().forEach(([c,w])=>{out+=shapeSVG(r.shape,`class="ring" stroke-width="${w}" style="--c:${esc(c)}"`,k);});}
   for(const {r} of order)out+=shapeSVG(r.shape,`class="z${r.id===S.sel||(hl&&hl.has(r.id))?' sel':''}${S.multi.includes(r.id)?' msel':''}" data-id="${esc(r.id)}" style="--c:${esc(r.color)}"`,k);
   for(const z of S.multi.map(byId).filter(Boolean).flatMap(z=>isCluster(z)?members(z):[z]))out+=shapeSVG(z.shape,'class="ants0"',k)+shapeSVG(z.shape,'class="ants"',k);
   if(S.labels){
@@ -725,10 +749,10 @@ function render(){
       let x=b[0]*W,y=b[1]*H-bh;if(y<0)y=b[1]*H;if(x+bw>W)x=W-bw;pos.set(r.id,[x,y]);draw(r,x,y,t,bw);
     });
     /* A cluster has no box: its letter tag sits beside the tag of its first zone, in the group's colour. */
-    S.regions.filter(isCluster).forEach(r=>{
+    const off=new Map();S.regions.filter(isCluster).forEach(r=>{
       const {t,bw}=lab(r),m=members(r).map(z=>nums.get(z.id)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))[0];
-      const f=members(r).find(z=>nums.get(z.id)===m),q=f&&pos.get(f.id);if(!q)return;
-      let x=q[0]-bw-3/k,y=q[1];if(x<0){x=q[0];y=q[1]-bh-3/k;if(y<0)y=q[1]+bh+3/k;}
+      const f=members(r).find(z=>nums.get(z.id)===m),q=f&&pos.get(f.id);if(!q)return;const o=off.get(f.id)||0;off.set(f.id,o+bw+3/k);
+      let x=q[0]-bw-3/k-o,y=q[1];if(x<0){x=q[0]+o;y=q[1]-bh-3/k;if(y<0)y=q[1]+bh+3/k;}
       draw(r,x,y,t,bw,true);
     });
   }
@@ -1025,7 +1049,7 @@ function addRegion(shape,extra={}){
   const par=forced||containerFor(shape);
   if(par)r.parent=par.id;
   /* zones at the same level that the new zone wholly surrounds become its subzones; a new top-level zone that takes any is a lettered group */
-  const a=area(shape),kids=shape.type==='point'?[]:S.regions.filter(z=>parentOf(z)===par&&area(z.shape)<a&&samplePts(z.shape).every(q=>inShape(q,shape)));
+  const a=area(shape),kids=shape.type==='point'?[]:S.regions.filter(z=>parentOf(z)===par&&!isCluster(z)&&area(z.shape)<a&&samplePts(z.shape).every(q=>inShape(q,shape)));
   if(kids.length&&!par)r.group=true;
   const was=numMap();
   mutate(()=>{if(par){const at=Math.max(...[par,...descendants(par)].map(z=>S.regions.indexOf(z)));S.regions.splice(at+1,0,r);}else S.regions.push(r);
@@ -1102,7 +1126,8 @@ function updateSwatches(){const r=byId(S.sel);$$('.sw').forEach(b=>b.setAttribut
 function renderEditor(){
   S.multi=S.multi.filter(id=>byId(id));
   const many=S.multi.length>1&&S.mode==='edit';$('#multiBar').hidden=!many;
-  if(many){$('#edForm').hidden=true;$('#vwForm').hidden=true;$('#edEmpty').hidden=true;$('#multiTxt').textContent=`${S.multi.length} zones selected: ${S.multi.map(id=>numOf(byId(id))).join(', ')}.`;return;}
+  if(many){$('#edForm').hidden=true;$('#vwForm').hidden=true;$('#edEmpty').hidden=true;$('#multiTxt').textContent=`${S.multi.length} selected: ${S.multi.map(id=>numOf(byId(id))).join(', ')}.`;
+    const cl=S.multi.map(byId).filter(isCluster);$('#groupBtn').firstChild.textContent=cl.length===1?`Add to group ${numOf(cl[0])} `:'Group them ';return;}
   const r=byId(S.sel),view=S.mode==='view';
   $('#edForm').hidden=!(r&&!view);$('#vwForm').hidden=!(r&&view);$('#edEmpty').hidden=!!r;
   $('#edEmpty').textContent=view?'Click a zone on the photo, or pick one from the list, to read its note.':'Select a zone to edit it, or draw a new one with the Box, Ellipse, Outline, Lasso or Point tool. You can also import zones from an AI model in the Data tab.';
@@ -1120,8 +1145,11 @@ function renderEditor(){
     if($('#note')!==document.activeElement)$('#note').value=r.note;
     updateSwatches();updateWC();geoText(r);
     const no=new Set([r,...descendants(r)]),par=parentOf(r);
-    $('#fParent').innerHTML='<option value="">None (a top-level zone)</option>'+tr.filter(t=>!no.has(t.r)).map(t=>`<option value="${esc(t.r.id)}"${par===t.r?' selected':''}>${'\u2003'.repeat(t.d)}${esc(t.n+' '+(t.r.label||'Untitled'))}</option>`).join('');
-    $('#fSuper').checked=r.group===true;$('#clusterRow').hidden=r.group!==true;$('#fCluster').checked=isCluster(r);
+    $('#fParent').innerHTML='<option value="">None (a top-level zone)</option>'+tr.filter(t=>!no.has(t.r)&&!isCluster(t.r)).map(t=>`<option value="${esc(t.r.id)}"${par===t.r?' selected':''}>${'\u2003'.repeat(t.d)}${esc(t.n+' '+(t.r.label||'Untitled'))}</option>`).join('');
+    $('#fSuper').checked=r.group===true;$('#clusterRow').hidden=r.group!==true;$('#fCluster').checked=isCluster(r);$('#fParent').disabled=isCluster(r);
+    const gi=$('#grpInfo'),gs=groupsOf(r),zl=z=>`<a href="#" data-goto="${esc(z.id)}">${esc(numOf(z))}${z.label?' '+esc(z.label):''}</a>`;
+    if(isCluster(r)){const m=members(r).sort((x,y)=>numOf(x).localeCompare(numOf(y),undefined,{numeric:true}));gi.innerHTML=m.length?`Zones in this group: ${m.map(z=>`<span class="nowrap">${zl(z)} <button type="button" class="unmem" data-unmem="${esc(z.id)}" aria-label="Take zone ${esc(numOf(z))} out of this group" title="Take it out of this group">×</button></span>`).join(', ')}. To add zones, Shift-click this group and the zones, then Add to group.`:'This group has no zones yet. Shift-click it and some zones, then Add to group.';gi.hidden=false;}
+    else if(gs.length){gi.innerHTML=`In group${gs.length>1?'s':''} ${gs.map(zl).join(', ')}.`;gi.hidden=false;}else gi.hidden=true;
     const out=par&&!inside(r.shape,par.shape);$('#outWarn').hidden=!out;if(out)$('#outWarn').textContent=`This subzone reaches outside zone ${numOf(par)}. That is allowed; move or resize it if it should sit inside.`;
     if(!$('#pv').hidden)$('#pv').innerHTML=md(r.note);
   }
@@ -1139,7 +1167,7 @@ bindField('#note',(r,v)=>{r.note=v;updateWC();},'n');
 $('#wrBtn').onclick=()=>{$('#note').hidden=false;$('#pv').hidden=true;$('#wrBtn').setAttribute('aria-pressed','true');$('#pvBtn').setAttribute('aria-pressed','false');};
 $('#pvBtn').onclick=()=>{const r=byId(S.sel);$('#pv').innerHTML=md(r?r.note:'');$('#note').hidden=true;$('#pv').hidden=false;$('#pvBtn').setAttribute('aria-pressed','true');$('#wrBtn').setAttribute('aria-pressed','false');};
 function dupSel(){const r=byId(S.sel);if(!r)return;const c=JSON.parse(JSON.stringify(r));c.id=newId();c.label=r.label?r.label+' copy':'';c.shape=translate(c.shape,0.015,0.015);const b=bbox(c.shape);if(b[2]>1||b[3]>1)c.shape=translate(r.shape,-0.015,-0.015);mutate(()=>{S.regions.push(c);});select(c.id);}
-function delSel(){const r=byId(S.sel);if(!r)return;const up=parentOf(r),was=numMap();mutate(()=>{for(const c of S.regions)if(c.parent===r.id){if(up)c.parent=up.id;else delete c.parent;}S.regions=S.regions.filter(x=>x.id!==r.id);relink(was);});S.sel=null;renderAll();}
+function delSel(){const r=byId(S.sel);if(!r)return;const up=parentOf(r),was=numMap();mutate(()=>{for(const c of S.regions)if(c.parent===r.id){if(up)c.parent=up.id;else delete c.parent;}S.regions=S.regions.filter(x=>x.id!==r.id);for(const g of S.regions)if(Array.isArray(g.members))g.members=g.members.filter(id=>id!==r.id);relink(was);});S.sel=null;renderAll();}
 function toggleMulti(id){
   if(S.mode!=='edit')return;
   if(!S.multi.length&&S.sel&&S.sel!==id)S.multi=[S.sel];
@@ -1147,26 +1175,29 @@ function toggleMulti(id){
   S.sel=S.multi.length?S.multi[S.multi.length-1]:null;if(S.multi.length<2)S.multi=[];
   if(S.tab!=='notes'&&S.tab!=='read')setTab('notes');renderAll();
 }
-/* Group: a new box around the selected zones, lettered A, B when top level; the zones become its subzones */
+/* Group: the selected zones are listed as a group, lettered A, B. They keep their own numbers, and a zone can be in several groups.
+   With one group in the selection, the other zones are added to it. */
 function groupSel(){
-  if(S.mode!=='edit')return;let zs=S.multi.map(byId).filter(Boolean);if(zs.length<2)return;
-  zs=zs.filter(z=>!zs.some(o=>o!==z&&descendants(o).includes(z)));
-  const ps=new Set(zs.map(z=>(parentOf(z)||{}).id||'')),par=ps.size===1?byId([...ps][0]):null;
-  const b=groupBox(zs.flatMap(z=>[z,...descendants(z)]).map(z=>z.shape)),pad=0.012;
-  const x=Math.max(0,b[0]-pad),y=Math.max(0,b[1]-pad),shape={type:'box',x,y,w:Math.min(1,b[2]+pad)-x,h:Math.min(1,b[3]+pad)-y};
-  const r={id:newId(),label:'',category:'group',tags:[],color:groupColor(zs),note:'',source:'manual',group:true,cluster:true,shape};if(par)r.parent=par.id;
-  const was=numMap();
-  mutate(()=>{if(par){const at=Math.max(...[par,...descendants(par)].map(z=>S.regions.indexOf(z)));S.regions.splice(at+1,0,r);}else S.regions.push(r);for(const z of zs)z.parent=r.id;for(const z of members(r))z.color=r.color;syncClusters();relink(was);});
+  if(S.mode!=='edit')return;const sel=S.multi.map(byId).filter(Boolean);
+  const cls=sel.filter(isCluster),zs=sel.filter(z=>!isCluster(z));if(!zs.length||(cls.length!==1&&zs.length<2))return;
+  const ing=new Set(S.regions.filter(isCluster).flatMap(g=>members(g).map(z=>z.id)));let r;
+  if(cls.length===1){r=cls[0];mutate(()=>{r.members=[...new Set([...members(r).map(z=>z.id),...zs.map(z=>z.id)])];for(const z of zs)if(!ing.has(z.id))z.color=r.color;syncClusters();});}
+  else{r={id:newId(),label:'',category:'group',tags:[],color:groupColor(zs),note:'',source:'manual',group:true,cluster:true,members:zs.map(z=>z.id),shape:{type:'box',x:0,y:0,w:1,h:1}};
+    mutate(()=>{S.regions.push(r);for(const z of zs)if(!ing.has(z.id))z.color=r.color;syncClusters();});}
   S.multi=[];S.sel=r.id;S.tool='select';updateTools();renderAll();setTab('notes');
-  $('#hint').textContent=`Grouped ${zs.length} zones as ${numOf(r)}: they are now ${zs.map(numOf).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).join(', ')}. Give the group a label in the notes panel.`;
-  setTimeout(()=>{const f=$('#fLabel');if(f)f.focus();},30);
+  const ns=sortNums(zs.map(numOf)).join(', ');
+  $('#hint').textContent=cls.length===1?`Added zone${zs.length>1?'s':''} ${ns} to group ${numOf(r)}.`:`Made group ${numOf(r)} from zones ${ns}. They keep their numbers. Give the group a label in the notes panel.`;
+  if(cls.length!==1)setTimeout(()=>{const f=$('#fLabel');if(f)f.focus();},30);
 }
 $('#groupBtn').onclick=groupSel;$('#multiClear').onclick=()=>{S.multi=[];renderAll();};
 function addSub(){const r=byId(S.sel);if(!r||S.mode!=='edit')return;S.sub=r.id;if(S.tool==='select')S.tool='box';drag=null;updateTools();}
 $('#dupBtn').onclick=dupSel;$('#delBtn').onclick=delSel;$('#subBtn').onclick=addSub;
 $('#fParent').onchange=e=>{const r=byId(S.sel);if(!r)return;const v=e.target.value,was=numMap();mutate(()=>{if(v)r.parent=v;else delete r.parent;relink(was);});};
 $('#fSuper').onchange=e=>{const r=byId(S.sel);if(!r)return;const v=e.target.checked,was=numMap();mutate(()=>{if(v)r.group=true;else delete r.group;relink(was);});};
-$('#fCluster').onchange=e=>{const r=byId(S.sel);if(!r)return;const v=e.target.checked;mutate(()=>{r.cluster=v;if(v){for(const z of members(r))z.color=r.color;syncClusters();}});};
+$('#fCluster').onchange=e=>{const r=byId(S.sel);if(!r)return;const v=e.target.checked,was=numMap();
+  mutate(()=>{if(v){for(const z of S.regions)if(z.parent===r.id)z.color=r.color;r.cluster=true;cleanParents();}
+    else{const m=members(r);for(const z of m)if(!m.some(o=>o!==z&&descendants(o).includes(z)))z.parent=r.id;r.cluster=false;delete r.members;relink(was);}});};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-unmem]');if(!b)return;const r=byId(S.sel);if(!isCluster(r))return;mutate(()=>{r.members=members(r).map(z=>z.id).filter(id=>id!==b.dataset.unmem);syncClusters();});});
 const step=d=>{const t=zoneTree(),n=t.length;if(!n)return;const i=t.findIndex(x=>x.r.id===S.sel);const j=i<0?(d>0?0:n-1):(i+d+n)%n;select(t[j].r.id);};
 $('#prevBtn').onclick=()=>step(-1);$('#nextBtn').onclick=()=>step(1);
 
@@ -1244,6 +1275,7 @@ function ser(r,mode,forPrompt){
   if(parentOf(r))o.parent=r.parent;
   if(r.group===true)o.group=true;
   if(r.group===true&&typeof r.cluster==='boolean')o.cluster=r.cluster;
+  if(isCluster(r))o.members=members(r).map(z=>z.id);
   if(r.tags.length)o.tags=r.tags;
   if(!forPrompt&&r.color)o.color=r.color;
   const sc=mode==='permille'?(v,a)=>Math.round(v*1000):mode==='pixels'?(v,a)=>Math.round(v*a):(v)=>rd(v,4);
@@ -1374,27 +1406,28 @@ function parseAnnotations(text,dims){
     let id=typeof o.id==='string'||isNum(o.id)?String(o.id):'';if(id&&seen.has(id))id='';if(id)seen.add(id);
     out.push({id,label:label.trim(),category:(cat||'area').slice(0,24),tags:tags.map(t=>t.trim()).filter(Boolean),
       color:/^#[0-9a-f]{6}$/i.test(o.color||'')?o.color:'',note:str('note','notes','description','essay','text','comment','body'),
-      confidence:isNum(o.confidence)?o.confidence:undefined,source:'import',shape,key:key.get(o),pkey:pkey.get(o),...(o.group===true||o.group==='true'?{group:true}:{}),...(typeof o.cluster==='boolean'?{cluster:o.cluster}:{})});
+      confidence:isNum(o.confidence)?o.confidence:undefined,source:'import',shape,key:key.get(o),pkey:pkey.get(o),...(o.group===true||o.group==='true'?{group:true}:{}),...(typeof o.cluster==='boolean'?{cluster:o.cluster}:Array.isArray(o.members)&&(o.group===true||o.group==='true')?{cluster:true}:{}),...(Array.isArray(o.members)?{mkeys:o.members.filter(x=>typeof x==='string'||isNum(x)).map(String)}:{})});
   });
   if(skipped)warn.push(`${skipped} item${skipped>1?'s':''} had no usable shape and ${skipped>1?'were':'was'} skipped.`);
   return{regions:out,warnings:warn,mode,meta};
 }
 function applyImport(parsed,how,geom){
-  let added=0,updated=0;const ids=new Map(),links=[];
+  let added=0,updated=0;const ids=new Map(),links=[],mems=[];
   mutate(()=>{
     if(how==='replace')S.regions=[];
     for(const r of parsed.regions){
       const t=how==='update'&&r.id?byId(r.id):null;
       if(t){ids.set(r.key,t.id);if(r.pkey!=null)links.push([t,r.pkey]);
         if(r.label)t.label=r.label;if(r.category&&r.category!=='area')t.category=r.category;if(r.note)t.note=r.note;
-        if(r.tags.length)t.tags=[...new Set([...t.tags,...r.tags])];if(r.color)t.color=r.color;if(geom)t.shape=r.shape;updated++;continue;
+        if(r.tags.length)t.tags=[...new Set([...t.tags,...r.tags])];if(r.color)t.color=r.color;if(geom)t.shape=r.shape;if(r.mkeys)mems.push([t,r.mkeys]);updated++;continue;
       }
-      const n={...r};delete n.confidence;delete n.key;delete n.pkey;if(!n.id||byId(n.id))n.id=newId();
+      const n={...r};delete n.confidence;delete n.key;delete n.pkey;delete n.mkeys;if(r.mkeys)mems.push([n,r.mkeys]);if(!n.id||byId(n.id))n.id=newId();
       if(!n.color)n.color=colorFor(n.category,S.regions.length);
       ids.set(r.key,n.id);if(r.pkey!=null)links.push([n,r.pkey]);
       S.regions.push(n);added++;
     }
     for(const [z,k] of links){const id=ids.get(k)||(byId(k)?k:null);if(id&&id!==z.id)z.parent=id;else delete z.parent;}
+    for(const [g,ks] of mems)g.members=ks.map(k=>ids.get(k)||(byId(k)?k:null)).filter(Boolean);
     cleanParents();
   });
   return{added,updated};
@@ -1464,7 +1497,7 @@ $('#exHtml').onclick=async()=>{
 };
 $('#exMd').onclick=()=>{
   let t=`# ${S.img?S.img.name:'Photo'}\n\n${S.regions.length} annotated zones.\n\n`;
-  zoneTree().forEach(({r,n,d})=>{t+=`${'#'.repeat(2+Math.min(d,3))} ${n}. ${r.label||'Untitled'}\n\n*${r.category}${r.tags.length?' · '+r.tags.join(', '):''}*\n\n${r.note.trim()||'(no note)'}\n\n`;});
+  zoneTree().forEach(({r,n,d})=>{t+=`${'#'.repeat(2+Math.min(d,3))} ${n}. ${r.label||'Untitled'}\n\n*${chipsOf(r).join(' · ')}*\n\n${r.note.trim()||'(no note)'}\n\n`;});
   showOut(baseName()+'-notes.md','text/markdown',t,'');
 };
 $('#clearBtn').onclick=async()=>{if(!S.regions.length)return;if(await confirmBox('Delete all zones?',`This removes ${S.regions.length} zone${S.regions.length>1?'s':''}. You can undo it right after.`,'Delete all')){mutate(()=>{S.regions=[];});S.sel=null;renderAll();}};
@@ -1538,7 +1571,7 @@ async function docHTML(o){
   const c=await annotatedCanvas(o.maxDim||2000,o),img=c.toDataURL('image/jpeg',.9),clean=o.crops?await annotatedCanvas(o.maxDim||2000,{numbers:false}):null;
   const secs=zoneTree().map(({r,n,d})=>{
     const crop=o.crops?`<img class="crop" alt="" src="${cropCanvas(clean,r,480).toDataURL('image/jpeg',.88)}">`:'';
-    const chips=[r.category,...r.tags].filter(Boolean).map(esc).join(' · ');
+    const chips=chipsOf(r).map(esc).join(' · ');
     return `<section${d?` class="sub" style="margin-left:${Math.min(d,3)*28}px"`:''}><h2><span class="n" style="background:${esc(r.color)}">${n}</span>${esc(r.label||'Untitled')}</h2>${chips?`<div class="chips">${chips}</div>`:''}${crop}${r.note.trim()?md(r.note):'<p class="none">No note.</p>'}</section>`;
   }).join('');
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(docTitle())}</title><style>
@@ -1632,7 +1665,7 @@ async function docxBlob(o){
   const n0=await add(c);body+=wP(wImg('rIdImg'+n0,n0,c.width,c.height,[6.5,7.5]),'','<w:jc w:val="center"/>');
   for(const {r,n,d} of zoneTree()){
     body+=wP(`<w:r><w:rPr><w:color w:val="${(r.color||'#586272').replace('#','').toUpperCase()}"/></w:rPr><w:t xml:space="preserve">${n}. </w:t></w:r>`+wRuns(r.label||'Untitled'),d?'Heading2':'Heading1');
-    const chips=[r.category,...r.tags].filter(Boolean).join(' · ');if(chips)body+=wP(wRuns(chips),'Caption');
+    const chips=chipsOf(r).join(' · ');if(chips)body+=wP(wRuns(chips),'Caption');
     if(o.crops){const cc=cropCanvas(clean,r,600),k=await add(cc);body+=wP(wImg('rIdImg'+k,k,cc.width,cc.height,[2.6,2.6]));}
     body+=r.note.trim()?wNote(r.note):wP('<w:r><w:rPr><w:i/></w:rPr><w:t>No note.</w:t></w:r>');
   }
@@ -1665,7 +1698,7 @@ function projectDoc(dataUrl,extra){const d=docFor('normalized');d.image.dataUrl=
 async function notesMarkdown(o){
   let t=`# ${docTitle()}\n\n${S.regions.length} annotated ${S.regions.length===1?'zone':'zones'}.\n\n`;
   if(o&&o.embed){const c=await annotatedCanvas(o.maxDim===Infinity?1600:Math.min(o.maxDim,1600),o);t+=`![The photo with numbered zones](${c.toDataURL('image/jpeg',.85)})\n\n`;}
-  zoneTree().forEach(({r,n,d})=>{t+=`${'#'.repeat(2+Math.min(d,3))} ${n}. ${r.label||'Untitled'}\n\n*${r.category}${r.tags.length?' · '+r.tags.join(', '):''}*\n\n${r.note.trim()||'(no note)'}\n\n`;});
+  zoneTree().forEach(({r,n,d})=>{t+=`${'#'.repeat(2+Math.min(d,3))} ${n}. ${r.label||'Untitled'}\n\n*${chipsOf(r).join(' · ')}*\n\n${r.note.trim()||'(no note)'}\n\n`;});
   return t;
 }
 async function shareablePage(maxDim,editable){
@@ -1783,7 +1816,7 @@ function renderRead(){
   $('#readCount').textContent=n?`${n} ${n===1?'zone':'zones'}, in marker order`:'';
   $('#readPrint').disabled=!S.img;
   if(!n){box.innerHTML='<p class="empty">No zones yet. Draw one on the photo, or import zones from an AI model.</p>';return;}
-  box.innerHTML=zoneTree().map(({r,n:zn,d})=>{const chips=[r.category,...r.tags].filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('');
+  box.innerHTML=zoneTree().map(({r,n:zn,d})=>{const chips=chipsOf(r).map(t=>`<span class="chip">${esc(t)}</span>`).join('');
     return `<section class="rsec${r.id===S.sel?' on':''}" data-rid="${esc(r.id)}"${d?` style="padding-left:${12+Math.min(d,3)*22}px"`:''}><h3><span class="rnum" style="background:${esc(r.color)}">${zn}</span><span>${esc(r.label||'Untitled')}</span>${edit?`<button type="button" class="btn sm redit" data-redit="${esc(r.id)}">Edit</button>`:''}</h3>${chips?`<div class="row" style="gap:4px;margin-bottom:4px">${chips}</div>`:''}<div class="body">${r.note.trim()?md(r.note):'<p class="muted">No note yet.</p>'}</div></section>`;}).join('');
   const on=box.querySelector('.rsec.on');if(on)on.scrollIntoView({block:'nearest'});
 }
