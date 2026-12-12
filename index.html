@@ -656,12 +656,14 @@ function fitZone(id){
   if(S.zf===id&&!S.fit){fitView();return;}
   const b=bbox(r.shape),W=S.img.w,H=S.img.h,m=0.08*Math.max(W,H);
   const bw=Math.max((b[2]-b[0])*W,m),bh=Math.max((b[3]-b[1])*H,m);
-  S.fit=false;setZoom(Math.min(vp.clientWidth*0.8/bw,vp.clientHeight*0.8/bh));S.zf=id;
+  S.fit=false;setZoom(Math.min(vp.clientWidth*0.8/bw,vp.clientHeight*0.8/bh));S.zf=id;$('#zZone').setAttribute('aria-pressed','true');
   const k=S.zoom,cr=canvas.getBoundingClientRect(),vr=vp.getBoundingClientRect();
   vp.scrollLeft+=cr.left-vr.left+(b[0]+b[2])/2*W*k-vp.clientWidth/2;
   vp.scrollTop+=cr.top-vr.top+(b[1]+b[3])/2*H*k-vp.clientHeight/2;
 }
 $('#zZone').onclick=()=>fitZone();
+/* while the Zone view is on, picking another zone refocuses on it */
+function followZone(id){if(S.zf&&!S.fit&&S.zf!==id&&byId(id)&&S.img){fitZone(id);return true;}return false;}
 /* Second tap on the same zone within 400 ms. Rendering replaces the elements, so the browser's own dblclick does not fire reliably. */
 let lastTap={id:null,t:0};
 function dblTap(id){const t=performance.now(),d=lastTap.id===id&&t-lastTap.t<400;lastTap=d?{id:null,t:0}:{id,t};return d;}
@@ -679,7 +681,7 @@ function shapeSVG(s,attr,k){
 const CUR={nw:'nwse-resize',se:'nwse-resize',ne:'nesw-resize',sw:'nesw-resize',n:'ns-resize',s:'ns-resize',e:'ew-resize',w:'ew-resize'};
 function render(){
   if(!S.img)return;
-  const W=S.img.w,H=S.img.h,k=S.zoom;ov.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const W=S.img.w,H=S.img.h,k=S.zoom;ov.setAttribute('viewBox',`0 0 ${W} ${H}`);$('#zZone').setAttribute('aria-pressed',String(!!S.zf&&!S.fit));
   const sel=byId(S.sel),view=S.mode==='view';let out='';
   if(S.spot&&sel)out+=`<defs><mask id="spot"><rect width="${W}" height="${H}" fill="#fff"/>${(S.multi.length?S.multi.map(byId).filter(Boolean):[sel]).flatMap(z=>[z,...descendants(z)]).map(z=>shapeSVG(z.shape,'fill="#000"',k)).join('')}</mask></defs><rect width="${W}" height="${H}" fill="rgba(0,0,0,${view?.58:.4})" mask="url(#spot)" pointer-events="none"/>`;
   const order=S.regions.map((r,i)=>({r,i})).sort((a,b)=>area(b.r.shape)-area(a.r.shape));
@@ -744,7 +746,7 @@ ov.addEventListener('pointerdown',e=>{
     }
     if(zEl&&(e.shiftKey||e.metaKey||e.ctrlKey)){toggleMulti(zEl.dataset.id);return;}
     if(zEl){
-      const r=byId(zEl.dataset.id);select(r.id,{noReveal:true});
+      const r=byId(zEl.dataset.id);select(r.id,{noReveal:true,noFollow:true});
       ov.setPointerCapture(e.pointerId);
       drag={kind:'move',before:JSON.stringify(S.regions),orig:JSON.parse(JSON.stringify(r.shape)),kids:descendants(r).map(c=>[c,JSON.parse(JSON.stringify(c.shape))]),p0:p,id:r.id,moved:false};return;
     }
@@ -807,6 +809,7 @@ function finish(e){
   if(d.kind==='move'||d.kind==='handle'){
     drag=null;
     if(JSON.stringify(S.regions)!==d.before){pushHist(d.before);lastKey='';changed();}
+    else if(d.kind==='move')followZone(d.id);
     return;
   }
   if(d.kind==='pan')drag=null;
@@ -997,7 +1000,7 @@ function addRegion(shape,extra={}){
   if(msg.length)$('#hint').textContent=msg.join(' ')+' To change that, use Inside zone in the notes panel.';
   setTimeout(()=>{const f=$('#fLabel');if(f){f.focus();}},30);
 }
-function select(id,o={}){S.sel=id;if(!o.keepMulti)S.multi=[];if(S.tab!=='notes'&&S.tab!=='read')setTab('notes');renderAll();if(!o.noReveal)reveal(id);}
+function select(id,o={}){S.sel=id;if(!o.keepMulti)S.multi=[];if(S.tab!=='notes'&&S.tab!=='read')setTab('notes');renderAll();if(o.noFollow||!followZone(id)){if(!o.noReveal)reveal(id);}}
 function reveal(id){
   const r=byId(id);if(!r||!S.img)return;const b=bbox(r.shape),k=S.zoom,W=S.img.w,H=S.img.h;
   const x0=b[0]*W*k,x1=b[2]*W*k,y0=b[1]*H*k,y1=b[3]*H*k,cr=canvas.getBoundingClientRect(),vr=vp.getBoundingClientRect();
