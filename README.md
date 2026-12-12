@@ -40,7 +40,7 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 ## Versions
 
-- **v0.6** (2026-12-12): superzones. Draw a zone around existing zones and they become its subzones; a top-level zone that groups others is lettered A, B (its zones A.1, A.1.1), with a Superzone tick box to change that. Links like [[3]] in notes now follow zones when they are renumbered. Saved files add an optional `superzone` key.
+- **v0.6** (2026-12-12): groups. Shift- or Cmd-click several zones and press Group them (Ctrl+G), or draw a zone around existing zones; a top-level group is lettered A, B with its zones A.1, A.1.1, and a Group tick box changes that. Links like [[3]] in notes now follow zones when they are renumbered. Saved files add an optional `group` key.
 - **v0.5.1** (2026-12-12): a zone drawn inside another becomes its subzone automatically (inside several, the smallest); Add subzone stays for zones that do not fit inside. Picking a zone on the photo now scrolls the zone list to it.
 - **v0.5** (2026-12-11): subzones. A zone can sit inside another and is numbered under it (3.1, 3.2, deeper if needed) in the list, on the photo, in Read all and in every export; Add subzone button and an "Inside zone" picker; subzones move with their zone and move up a level when it is deleted. Saved files add an optional `parent` key, so older files open unchanged and older copies of the app show a flat list.
 - **v0.4.1** (2026-12-11): Fit zone to screen: press Z, use the Zone button or View menu, or double-click a zone in the list (or on the photo in View mode) to zoom to it; press again for the whole photo.
