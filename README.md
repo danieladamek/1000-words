@@ -41,6 +41,7 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 ## Versions
 
 - **v0.6.3** (2026-12-12): zones in a multi-selection get a moving dashed outline (still for people who turn off motion) and orange number markers.
+- **v0.6.4** (2026-12-12): a group made from a multi-selection shows as a cluster: no box of its own, its zones take a colour of their own and its letter tag sits beside its first zone. Selecting the group highlights just its zones. Groups drawn around zones keep their box; existing multi-select groups are shown as clusters when opened. A tick box in the notes panel switches between the two (new optional key `cluster`).
 - **v0.6.2** (2026-12-12): while the Zone view is on (the Zone button shows as pressed), picking another zone from the list, the photo, Read all or the arrow keys refocuses on it.
 - **v0.6.1** (2026-12-12): click a zone's number marker on the photo to select that zone, even where it sits inside or over another zone.
 - **v0.6** (2026-12-12): groups. Shift- or Cmd-click several zones and press Group them (Ctrl+G), or draw a zone around existing zones; a top-level group is lettered A, B with its zones A.1, A.1.1, and a Group tick box changes that. Links like [[3]] in notes now follow zones when they are renumbered. Saved files add an optional `group` key.

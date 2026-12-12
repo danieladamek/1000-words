@@ -177,6 +177,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .ants{fill:none;stroke:#fff;stroke-width:2.5;stroke-dasharray:8 6;vector-effect:non-scaling-stroke;pointer-events:none;animation:ants .7s linear infinite}
 @keyframes ants{to{stroke-dashoffset:-14}}
 @media (prefers-reduced-motion:reduce){.ants{animation:none}}
+.bdg.grp .badge{fill:var(--c);fill-opacity:1}
 .bdg.on .badge{fill:var(--accent);fill-opacity:1}
 .item.msel{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
 .canvas.nooutline .z{fill-opacity:.001;stroke-opacity:0}
@@ -329,7 +330,8 @@ summary{cursor:pointer;font-weight:500}
               <div class="field" style="flex:1.4;min-width:140px;margin:0"><label for="fTags">Tags (comma separated)</label><input type="text" id="fTags" placeholder="front row, family"></div>
             </div>
             <div class="field"><label for="fParent">Inside zone</label><select id="fParent"></select><p class="warn" id="outWarn" hidden></p>
-              <div class="row" style="gap:6px;margin-top:8px;flex-wrap:nowrap"><input type="checkbox" id="fSuper"><span><label for="fSuper">Group</label> <span class="muted">(lettered A, B, C when it is not inside another zone)</span></span></div></div>
+              <div class="row" style="gap:6px;margin-top:8px;flex-wrap:nowrap"><input type="checkbox" id="fSuper"><span><label for="fSuper">Group</label> <span class="muted">(lettered A, B, C when it is not inside another zone)</span></span></div>
+              <div class="row" id="clusterRow" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><input type="checkbox" id="fCluster"><span><label for="fCluster">Show as a cluster</label> <span class="muted">(no box of its own: its zones show in the group's colour)</span></span></div></div>
             <div class="field"><span class="lbl">Colour</span><div class="row" id="swatches" role="group" aria-label="Zone colour"></div></div>
             <div class="field">
               <div class="row" style="justify-content:space-between"><label for="note" class="lbl">Note</label>
@@ -512,7 +514,26 @@ function relink(before){
 function numMap(){const m=new Map();for(const t of zoneTree())m.set(t.r.id,t.n);return m;}
 const numOf=r=>numMap().get(r.id)||'';
 function descendants(r){const out=[];const walk=id=>{for(const c of S.regions)if(c.parent===id&&!out.includes(c)&&c!==r&&parentOf(c)){out.push(c);walk(c.id);}};walk(r.id);return out;}
-function cleanParents(){for(const r of S.regions){if(r.parent!=null)r.parent=String(r.parent);if(r.parent!=null&&!parentOf(r))delete r.parent;}}
+function cleanParents(){
+  for(const r of S.regions){if(r.parent!=null)r.parent=String(r.parent);if(r.parent!=null&&!parentOf(r))delete r.parent;}
+  /* groups made from a multi-select in v0.6 drew as one big box: show them as clusters of their zones instead */
+  for(const r of S.regions)if(r.group===true&&r.category==='group'&&r.cluster===undefined){r.cluster=true;for(const z of members(r))z.color=r.color;}
+  syncClusters();
+}
+/* Clusters: a group with "cluster": true has no outline of its own; its zones show in the group's colour.
+   Its stored shape is kept as the box around its zones, so older versions and fit/zoom still have a shape to use. */
+const isCluster=r=>!!r&&r.group===true&&r.cluster===true;
+const members=r=>descendants(r).filter(z=>!isCluster(z));
+function syncClusters(){
+  for(const r of S.regions)if(isCluster(r)){const m=members(r);if(!m.length)continue;const b=groupBox(m.map(z=>z.shape)),pd=0.01;
+    const x=Math.max(0,b[0]-pd),y=Math.max(0,b[1]-pd);r.shape={type:'box',x:rd(x,4),y:rd(y,4),w:rd(Math.min(1,b[2]+pd)-x,4),h:rd(Math.min(1,b[3]+pd)-y,4)};}
+}
+function groupColor(zs){
+  const ids=new Set(zs.flatMap(z=>[z,...descendants(z)]).map(z=>z.id)),own=new Set(zs.map(z=>z.color));
+  const others=new Set(S.regions.filter(r=>!ids.has(r.id)).map(r=>r.color)),groups=new Set(S.regions.filter(r=>r.group===true).map(r=>r.color));
+  const ok=c=>c!=='#3e63dd'&&c!=='#889096';
+  return PALETTE.find(c=>ok(c)&&!others.has(c)&&!own.has(c))||PALETTE.find(c=>ok(c)&&!others.has(c))||PALETTE.find(c=>ok(c)&&!groups.has(c)&&!own.has(c))||PALETTE.find(c=>!own.has(c))||PALETTE[2];
+}
 /* Automatic nesting: a new zone that lies wholly inside other zones becomes a subzone of the smallest of them. */
 function inShape(q,s,t=0.003){
   const [x,y]=q;
@@ -530,7 +551,7 @@ function samplePts(s){
 }
 function containerFor(shape,skip){
   const pts=samplePts(shape),a=area(shape);let best=null,ba=Infinity;
-  for(const z of S.regions){if(z===skip||z.shape.type==='point')continue;const za=area(z.shape);if(za<=a||za>=ba)continue;if(pts.every(q=>inShape(q,z.shape))){best=z;ba=za;}}
+  for(const z of S.regions){if(z===skip||z.shape.type==='point'||isCluster(z))continue;const za=area(z.shape);if(za<=a||za>=ba)continue;if(pts.every(q=>inShape(q,z.shape))){best=z;ba=za;}}
   return best;
 }
 const inside=(a,b)=>{const x=bbox(a),y=bbox(b),t=0.002;return x[0]>=y[0]-t&&x[1]>=y[1]-t&&x[2]<=y[2]+t&&x[3]<=y[3]+t;};
@@ -687,22 +708,31 @@ function shapeSVG(s,attr,k){
 const CUR={nw:'nwse-resize',se:'nwse-resize',ne:'nesw-resize',sw:'nesw-resize',n:'ns-resize',s:'ns-resize',e:'ew-resize',w:'ew-resize'};
 function render(){
   if(!S.img)return;
+  syncClusters();
   const W=S.img.w,H=S.img.h,k=S.zoom;ov.setAttribute('viewBox',`0 0 ${W} ${H}`);$('#zZone').setAttribute('aria-pressed',String(!!S.zf&&!S.fit));
   const sel=byId(S.sel),view=S.mode==='view';let out='';
-  if(S.spot&&sel)out+=`<defs><mask id="spot"><rect width="${W}" height="${H}" fill="#fff"/>${(S.multi.length?S.multi.map(byId).filter(Boolean):[sel]).flatMap(z=>[z,...descendants(z)]).map(z=>shapeSVG(z.shape,'fill="#000"',k)).join('')}</mask></defs><rect width="${W}" height="${H}" fill="rgba(0,0,0,${view?.58:.4})" mask="url(#spot)" pointer-events="none"/>`;
-  const order=S.regions.map((r,i)=>({r,i})).sort((a,b)=>area(b.r.shape)-area(a.r.shape));
-  for(const {r} of order)out+=shapeSVG(r.shape,`class="z${r.id===S.sel?' sel':''}${S.multi.includes(r.id)?' msel':''}" data-id="${esc(r.id)}" style="--c:${esc(r.color)}"`,k);
-  for(const z of S.multi.map(byId).filter(Boolean))out+=shapeSVG(z.shape,'class="ants0"',k)+shapeSVG(z.shape,'class="ants"',k);
+  if(S.spot&&sel)out+=`<defs><mask id="spot"><rect width="${W}" height="${H}" fill="#fff"/>${(S.multi.length?S.multi.map(byId).filter(Boolean):[sel]).flatMap(z=>[z,...descendants(z)]).filter(z=>!isCluster(z)).map(z=>shapeSVG(z.shape,'fill="#000"',k)).join('')}</mask></defs><rect width="${W}" height="${H}" fill="rgba(0,0,0,${view?.58:.4})" mask="url(#spot)" pointer-events="none"/>`;
+  const order=S.regions.filter(r=>!isCluster(r)).map((r,i)=>({r,i})).sort((a,b)=>area(b.r.shape)-area(a.r.shape));
+  const hl=isCluster(sel)?new Set(members(sel).map(z=>z.id)):null;
+  for(const {r} of order)out+=shapeSVG(r.shape,`class="z${r.id===S.sel||(hl&&hl.has(r.id))?' sel':''}${S.multi.includes(r.id)?' msel':''}" data-id="${esc(r.id)}" style="--c:${esc(r.color)}"`,k);
+  for(const z of S.multi.map(byId).filter(Boolean).flatMap(z=>isCluster(z)?members(z):[z]))out+=shapeSVG(z.shape,'class="ants0"',k)+shapeSVG(z.shape,'class="ants"',k);
   if(S.labels){
     const fs=12/k,bh=19/k,nums=numMap();const pick=view||S.tool==='select';
-    S.regions.forEach(r=>{
-      const b=bbox(r.shape),n=nums.get(r.id);const txt=S.labels===2&&r.label?`${n} ${r.label}`:n;
-      const t=txt.length>34?txt.slice(0,33)+'…':txt;const bw=(t.length*7.2+10)/k;
-      let x=b[0]*W,y=b[1]*H-bh;if(y<0)y=b[1]*H;if(x+bw>W)x=W-bw;
-      out+=`<g class="bdg${S.multi.includes(r.id)?' on':''}"${pick?` data-id="${esc(r.id)}"`:' pointer-events="none"'}><rect class="badge" x="${x}" y="${y}" width="${bw}" height="${bh}" rx="${3/k}"/><text class="badget" x="${x+5/k}" y="${y+bh*0.72}" font-size="${fs}">${esc(t)}</text></g>`;
+    const pos=new Map(),lab=r=>{const n=nums.get(r.id),txt=S.labels===2&&r.label?`${n} ${r.label}`:n;const t=txt.length>34?txt.slice(0,33)+'…':txt;return {t,bw:(t.length*7.2+10)/k};};
+    const draw=(r,x,y,t,bw,cl)=>{out+=`<g class="bdg${cl?' grp':''}${S.multi.includes(r.id)?' on':''}"${pick?` data-id="${esc(r.id)}"`:' pointer-events="none"'}${cl?` style="--c:${esc(r.color)}"`:''}><rect class="badge" x="${x}" y="${y}" width="${bw}" height="${bh}" rx="${3/k}"/><text class="badget" x="${x+5/k}" y="${y+bh*0.72}" font-size="${fs}">${esc(t)}</text></g>`;};
+    S.regions.filter(r=>!isCluster(r)).forEach(r=>{
+      const b=bbox(r.shape),{t,bw}=lab(r);
+      let x=b[0]*W,y=b[1]*H-bh;if(y<0)y=b[1]*H;if(x+bw>W)x=W-bw;pos.set(r.id,[x,y]);draw(r,x,y,t,bw);
+    });
+    /* A cluster has no box: its letter tag sits beside the tag of its first zone, in the group's colour. */
+    S.regions.filter(isCluster).forEach(r=>{
+      const {t,bw}=lab(r),m=members(r).map(z=>nums.get(z.id)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))[0];
+      const f=members(r).find(z=>nums.get(z.id)===m),q=f&&pos.get(f.id);if(!q)return;
+      let x=q[0]-bw-3/k,y=q[1];if(x<0){x=q[0];y=q[1]-bh-3/k;if(y<0)y=q[1]+bh+3/k;}
+      draw(r,x,y,t,bw,true);
     });
   }
-  if(!view&&sel&&S.tool==='select'&&!S.multi.length){
+  if(!view&&sel&&S.tool==='select'&&!S.multi.length&&!isCluster(sel)){
     const hs=10/k,s=sel.shape;
     const hnd=(x,y,n,cur)=>`<rect class="h" data-h="${n}" x="${x*W-hs/2}" y="${y*H-hs/2}" width="${hs}" height="${hs}" style="cursor:${cur}"/>`;
     if(s.type==='box'||s.type==='ellipse'){
@@ -1066,7 +1096,7 @@ $('#q').oninput=e=>{S.filter=e.target.value;renderList();};
 document.addEventListener('click',e=>{const a=e.target.closest('[data-goto]');if(a){e.preventDefault();select(a.dataset.goto);}});
 
 const sw=$('#swatches');
-PALETTE.forEach(c=>{const b=el('button',{class:'sw',type:'button','aria-label':'Colour '+c,style:`background:${c}`,'data-c':c});b.onclick=()=>{const r=byId(S.sel);if(!r)return;mutate(()=>{r.color=c;});updateSwatches();};sw.append(b);});
+PALETTE.forEach(c=>{const b=el('button',{class:'sw',type:'button','aria-label':'Colour '+c,style:`background:${c}`,'data-c':c});b.onclick=()=>{const r=byId(S.sel);if(!r)return;mutate(()=>{r.color=c;if(isCluster(r))for(const z of members(r))z.color=c;});updateSwatches();};sw.append(b);});
 function updateSwatches(){const r=byId(S.sel);$$('.sw').forEach(b=>b.setAttribute('aria-pressed',String(!!r&&r.color===b.dataset.c)));}
 
 function renderEditor(){
@@ -1091,7 +1121,7 @@ function renderEditor(){
     updateSwatches();updateWC();geoText(r);
     const no=new Set([r,...descendants(r)]),par=parentOf(r);
     $('#fParent').innerHTML='<option value="">None (a top-level zone)</option>'+tr.filter(t=>!no.has(t.r)).map(t=>`<option value="${esc(t.r.id)}"${par===t.r?' selected':''}>${'\u2003'.repeat(t.d)}${esc(t.n+' '+(t.r.label||'Untitled'))}</option>`).join('');
-    $('#fSuper').checked=r.group===true;
+    $('#fSuper').checked=r.group===true;$('#clusterRow').hidden=r.group!==true;$('#fCluster').checked=isCluster(r);
     const out=par&&!inside(r.shape,par.shape);$('#outWarn').hidden=!out;if(out)$('#outWarn').textContent=`This subzone reaches outside zone ${numOf(par)}. That is allowed; move or resize it if it should sit inside.`;
     if(!$('#pv').hidden)$('#pv').innerHTML=md(r.note);
   }
@@ -1124,9 +1154,9 @@ function groupSel(){
   const ps=new Set(zs.map(z=>(parentOf(z)||{}).id||'')),par=ps.size===1?byId([...ps][0]):null;
   const b=groupBox(zs.flatMap(z=>[z,...descendants(z)]).map(z=>z.shape)),pad=0.012;
   const x=Math.max(0,b[0]-pad),y=Math.max(0,b[1]-pad),shape={type:'box',x,y,w:Math.min(1,b[2]+pad)-x,h:Math.min(1,b[3]+pad)-y};
-  const r={id:newId(),label:'',category:'group',tags:[],color:colorFor('',S.regions.length),note:'',source:'manual',group:true,shape};if(par)r.parent=par.id;
+  const r={id:newId(),label:'',category:'group',tags:[],color:groupColor(zs),note:'',source:'manual',group:true,cluster:true,shape};if(par)r.parent=par.id;
   const was=numMap();
-  mutate(()=>{if(par){const at=Math.max(...[par,...descendants(par)].map(z=>S.regions.indexOf(z)));S.regions.splice(at+1,0,r);}else S.regions.push(r);for(const z of zs)z.parent=r.id;relink(was);});
+  mutate(()=>{if(par){const at=Math.max(...[par,...descendants(par)].map(z=>S.regions.indexOf(z)));S.regions.splice(at+1,0,r);}else S.regions.push(r);for(const z of zs)z.parent=r.id;for(const z of members(r))z.color=r.color;syncClusters();relink(was);});
   S.multi=[];S.sel=r.id;S.tool='select';updateTools();renderAll();setTab('notes');
   $('#hint').textContent=`Grouped ${zs.length} zones as ${numOf(r)}: they are now ${zs.map(numOf).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).join(', ')}. Give the group a label in the notes panel.`;
   setTimeout(()=>{const f=$('#fLabel');if(f)f.focus();},30);
@@ -1136,6 +1166,7 @@ function addSub(){const r=byId(S.sel);if(!r||S.mode!=='edit')return;S.sub=r.id;i
 $('#dupBtn').onclick=dupSel;$('#delBtn').onclick=delSel;$('#subBtn').onclick=addSub;
 $('#fParent').onchange=e=>{const r=byId(S.sel);if(!r)return;const v=e.target.value,was=numMap();mutate(()=>{if(v)r.parent=v;else delete r.parent;relink(was);});};
 $('#fSuper').onchange=e=>{const r=byId(S.sel);if(!r)return;const v=e.target.checked,was=numMap();mutate(()=>{if(v)r.group=true;else delete r.group;relink(was);});};
+$('#fCluster').onchange=e=>{const r=byId(S.sel);if(!r)return;const v=e.target.checked;mutate(()=>{r.cluster=v;if(v){for(const z of members(r))z.color=r.color;syncClusters();}});};
 const step=d=>{const t=zoneTree(),n=t.length;if(!n)return;const i=t.findIndex(x=>x.r.id===S.sel);const j=i<0?(d>0?0:n-1):(i+d+n)%n;select(t[j].r.id);};
 $('#prevBtn').onclick=()=>step(-1);$('#nextBtn').onclick=()=>step(1);
 
@@ -1212,6 +1243,7 @@ function ser(r,mode,forPrompt){
   const o={id:r.id,label:r.label,category:r.category};
   if(parentOf(r))o.parent=r.parent;
   if(r.group===true)o.group=true;
+  if(r.group===true&&typeof r.cluster==='boolean')o.cluster=r.cluster;
   if(r.tags.length)o.tags=r.tags;
   if(!forPrompt&&r.color)o.color=r.color;
   const sc=mode==='permille'?(v,a)=>Math.round(v*1000):mode==='pixels'?(v,a)=>Math.round(v*a):(v)=>rd(v,4);
@@ -1228,6 +1260,7 @@ function ser(r,mode,forPrompt){
   return o;
 }
 function docFor(mode,forPrompt){
+  syncClusters();
   const d={schema:SCHEMA,coords:mode};
   if(S.img)d.image={name:S.img.name,width:S.img.w,height:S.img.h};
   d.regions=S.regions.map(r=>ser(r,mode,forPrompt));return d;
@@ -1341,7 +1374,7 @@ function parseAnnotations(text,dims){
     let id=typeof o.id==='string'||isNum(o.id)?String(o.id):'';if(id&&seen.has(id))id='';if(id)seen.add(id);
     out.push({id,label:label.trim(),category:(cat||'area').slice(0,24),tags:tags.map(t=>t.trim()).filter(Boolean),
       color:/^#[0-9a-f]{6}$/i.test(o.color||'')?o.color:'',note:str('note','notes','description','essay','text','comment','body'),
-      confidence:isNum(o.confidence)?o.confidence:undefined,source:'import',shape,key:key.get(o),pkey:pkey.get(o),...(o.group===true||o.group==='true'?{group:true}:{})});
+      confidence:isNum(o.confidence)?o.confidence:undefined,source:'import',shape,key:key.get(o),pkey:pkey.get(o),...(o.group===true||o.group==='true'?{group:true}:{}),...(typeof o.cluster==='boolean'?{cluster:o.cluster}:{})});
   });
   if(skipped)warn.push(`${skipped} item${skipped>1?'s':''} had no usable shape and ${skipped>1?'were':'was'} skipped.`);
   return{regions:out,warnings:warn,mode,meta};
@@ -1453,7 +1486,8 @@ async function annotatedCanvas(maxDim,opt={}){
     else if(s.type==='polygon'){s.pts.forEach((p,i)=>i?g.lineTo(p[0]*W,p[1]*H):g.moveTo(p[0]*W,p[1]*H));g.closePath();}
     else g.arc(s.x*W,s.y*H,7*u+3,0,Math.PI*2);};
   g.lineJoin='round';
-  const order=S.regions.slice().sort((a,b)=>area(b.shape)-area(a.shape));
+  syncClusters();
+  const order=S.regions.filter(r=>!isCluster(r)).sort((a,b)=>area(b.shape)-area(a.shape));
   const outl=!!opt.outlines,nums=opt.numbers!==false;
   for(const r of (outl?order:[])){
     path(r.shape);
@@ -1464,7 +1498,7 @@ async function annotatedCanvas(maxDim,opt={}){
   g.font=font;g.textBaseline='middle';
   const bh=Math.round(fs*1.5);
   const NM=numMap();
-  if(nums&&!outl)S.regions.forEach(r=>{
+  if(nums&&!outl)S.regions.filter(r=>!isCluster(r)).forEach(r=>{
     /* numbers only: a round numbered marker at the middle of the zone */
     const b=bbox(r.shape),t=NM.get(r.id),cx=(b[0]+b[2])/2*W,cy=(b[1]+b[3])/2*H,rad=Math.max(fs*.95,g.measureText(t).width/2+fs*.45);
     g.beginPath();g.arc(cx,cy,rad,0,Math.PI*2);g.fillStyle='rgba(13,15,19,.88)';g.fill();
