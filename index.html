@@ -314,7 +314,8 @@ summary{cursor:pointer;font-weight:500}
               <div class="field" style="flex:1;min-width:130px;margin:0"><label for="fCat">Category</label><input type="text" id="fCat" list="cats" placeholder="person, animal, object..."><datalist id="cats"><option>person</option><option>animal</option><option>object</option><option>text</option><option>area</option><option>other</option></datalist></div>
               <div class="field" style="flex:1.4;min-width:140px;margin:0"><label for="fTags">Tags (comma separated)</label><input type="text" id="fTags" placeholder="front row, family"></div>
             </div>
-            <div class="field"><label for="fParent">Inside zone</label><select id="fParent"></select><p class="warn" id="outWarn" hidden></p></div>
+            <div class="field"><label for="fParent">Inside zone</label><select id="fParent"></select><p class="warn" id="outWarn" hidden></p>
+              <div class="row" style="gap:6px;margin-top:8px;flex-wrap:nowrap"><input type="checkbox" id="fSuper"><span><label for="fSuper">Superzone</label> <span class="muted">(lettered A, B, C when it is not inside another zone)</span></span></div></div>
             <div class="field"><span class="lbl">Colour</span><div class="row" id="swatches" role="group" aria-label="Zone colour"></div></div>
             <div class="field">
               <div class="row" style="justify-content:space-between"><label for="note" class="lbl">Note</label>
@@ -483,7 +484,16 @@ function zoneTree(){
   const kids=new Map(),roots=[];
   for(const r of S.regions){const p=parentOf(r);if(p){if(!kids.has(p.id))kids.set(p.id,[]);kids.get(p.id).push(r);}else roots.push(r);}
   const out=[];const walk=(l,pre,d)=>l.forEach((r,i)=>{const n=pre+(i+1);out.push({r,n,d});walk(kids.get(r.id)||[],n+'.',d+1);});
-  walk(roots,'',0);return out;
+  /* superzones (optional "superzone": true) are lettered A, B ... AA when top level and come first; their zones are A.1, A.1.1 */
+  roots.filter(r=>r.superzone===true).forEach((r,i)=>{const n=letters(i);out.push({r,n,d:0});walk(kids.get(r.id)||[],n+'.',1);});
+  walk(roots.filter(r=>r.superzone!==true),'',0);return out;
+}
+function letters(i){let t='';i++;while(i>0){const m=(i-1)%26;t=String.fromCharCode(65+m)+t;i=Math.floor((i-1)/26);}return t;}
+const LINK=/\[\[([A-Z]+(?:\.\d+)*|\d+(?:\.\d+)*)\]\]/g;
+/* after zones are renumbered (nesting, superzones, deletes), keep [[n]] links in notes pointing at the same zones */
+function relink(before){
+  const after=numMap(),map=new Map();for(const [id,n] of before){const m=after.get(id);if(m&&m!==n)map.set(n,m);}
+  if(!map.size)return;for(const r of S.regions)if(r.note)r.note=r.note.replace(LINK,(m,n)=>map.has(n)?`[[${map.get(n)}]]`:m);
 }
 function numMap(){const m=new Map();for(const t of zoneTree())m.set(t.r.id,t.n);return m;}
 const numOf=r=>numMap().get(r.id)||'';
@@ -559,7 +569,7 @@ function mdInline(t){
   t=t.replace(/(^|[\s(])\*([^*\s][^*]*)\*/g,'$1<em>$2</em>');
   t=t.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
   const byNum=new Map(zoneTree().map(z=>[z.n,z.r]));
-  t=t.replace(/\[\[(\d+(?:\.\d+)*)\]\]/g,(m,n)=>{const r=byNum.get(n);return r?`<a href="#" class="xref" data-goto="${esc(r.id)}">${n}${r.label?' '+esc(r.label):''}</a>`:m;});
+  t=t.replace(LINK,(m,n)=>{const r=byNum.get(n);return r?`<a href="#" class="xref" data-goto="${esc(r.id)}">${n}${r.label?' '+esc(r.label):''}</a>`:m;});
   return t;
 }
 function md(src){
@@ -965,9 +975,17 @@ function addRegion(shape,extra={}){
   const forced=S.sub&&byId(S.sub);S.sub=null;
   const par=forced||containerFor(shape);
   if(par)r.parent=par.id;
-  mutate(()=>{if(par){const at=Math.max(...[par,...descendants(par)].map(z=>S.regions.indexOf(z)));S.regions.splice(at+1,0,r);}else S.regions.push(r);});
+  /* zones at the same level that the new zone wholly surrounds become its subzones; a new top-level zone that takes any is a lettered superzone */
+  const a=area(shape),kids=shape.type==='point'?[]:S.regions.filter(z=>parentOf(z)===par&&area(z.shape)<a&&samplePts(z.shape).every(q=>inShape(q,shape)));
+  if(kids.length&&!par)r.superzone=true;
+  const was=numMap();
+  mutate(()=>{if(par){const at=Math.max(...[par,...descendants(par)].map(z=>S.regions.indexOf(z)));S.regions.splice(at+1,0,r);}else S.regions.push(r);
+    for(const z of kids)z.parent=r.id;relink(was);});
   S.tool='select';S.sel=r.id;updateTools();renderAll();setTab('notes');
-  if(par&&!forced)$('#hint').textContent=`Drawn inside ${numOf(par)} ${par.label||'Untitled'}, so this is subzone ${numOf(r)}. To change that, use Inside zone in the notes panel.`;
+  const msg=[];
+  if(par&&!forced)msg.push(`Drawn inside ${numOf(par)} ${par.label||'Untitled'}, so this is subzone ${numOf(r)}.`);
+  if(kids.length)msg.push(`It surrounds ${kids.length===1?'1 zone':kids.length+' zones'}, so ${r.superzone?'it is superzone '+numOf(r)+' and ':''}${kids.length===1?'that zone is':'they are'} now ${kids.map(numOf).join(', ')}.`);
+  if(msg.length)$('#hint').textContent=msg.join(' ')+' To change that, use Inside zone in the notes panel.';
   setTimeout(()=>{const f=$('#fLabel');if(f){f.focus();}},30);
 }
 function select(id,o={}){S.sel=id;if(S.tab!=='notes'&&S.tab!=='read')setTab('notes');renderAll();if(!o.noReveal)reveal(id);}
@@ -1051,6 +1069,7 @@ function renderEditor(){
     updateSwatches();updateWC();geoText(r);
     const no=new Set([r,...descendants(r)]),par=parentOf(r);
     $('#fParent').innerHTML='<option value="">None (a top-level zone)</option>'+tr.filter(t=>!no.has(t.r)).map(t=>`<option value="${esc(t.r.id)}"${par===t.r?' selected':''}>${'\u2003'.repeat(t.d)}${esc(t.n+' '+(t.r.label||'Untitled'))}</option>`).join('');
+    $('#fSuper').checked=r.superzone===true;
     const out=par&&!inside(r.shape,par.shape);$('#outWarn').hidden=!out;if(out)$('#outWarn').textContent=`This subzone reaches outside zone ${numOf(par)}. That is allowed; move or resize it if it should sit inside.`;
     if(!$('#pv').hidden)$('#pv').innerHTML=md(r.note);
   }
@@ -1068,10 +1087,11 @@ bindField('#note',(r,v)=>{r.note=v;updateWC();},'n');
 $('#wrBtn').onclick=()=>{$('#note').hidden=false;$('#pv').hidden=true;$('#wrBtn').setAttribute('aria-pressed','true');$('#pvBtn').setAttribute('aria-pressed','false');};
 $('#pvBtn').onclick=()=>{const r=byId(S.sel);$('#pv').innerHTML=md(r?r.note:'');$('#note').hidden=true;$('#pv').hidden=false;$('#pvBtn').setAttribute('aria-pressed','true');$('#wrBtn').setAttribute('aria-pressed','false');};
 function dupSel(){const r=byId(S.sel);if(!r)return;const c=JSON.parse(JSON.stringify(r));c.id=newId();c.label=r.label?r.label+' copy':'';c.shape=translate(c.shape,0.015,0.015);const b=bbox(c.shape);if(b[2]>1||b[3]>1)c.shape=translate(r.shape,-0.015,-0.015);mutate(()=>{S.regions.push(c);});select(c.id);}
-function delSel(){const r=byId(S.sel);if(!r)return;const up=parentOf(r);mutate(()=>{for(const c of S.regions)if(c.parent===r.id){if(up)c.parent=up.id;else delete c.parent;}S.regions=S.regions.filter(x=>x.id!==r.id);});S.sel=null;renderAll();}
+function delSel(){const r=byId(S.sel);if(!r)return;const up=parentOf(r),was=numMap();mutate(()=>{for(const c of S.regions)if(c.parent===r.id){if(up)c.parent=up.id;else delete c.parent;}S.regions=S.regions.filter(x=>x.id!==r.id);relink(was);});S.sel=null;renderAll();}
 function addSub(){const r=byId(S.sel);if(!r||S.mode!=='edit')return;S.sub=r.id;if(S.tool==='select')S.tool='box';drag=null;updateTools();}
 $('#dupBtn').onclick=dupSel;$('#delBtn').onclick=delSel;$('#subBtn').onclick=addSub;
-$('#fParent').onchange=e=>{const r=byId(S.sel);if(!r)return;const v=e.target.value;mutate(()=>{if(v)r.parent=v;else delete r.parent;});};
+$('#fParent').onchange=e=>{const r=byId(S.sel);if(!r)return;const v=e.target.value,was=numMap();mutate(()=>{if(v)r.parent=v;else delete r.parent;relink(was);});};
+$('#fSuper').onchange=e=>{const r=byId(S.sel);if(!r)return;const v=e.target.checked,was=numMap();mutate(()=>{if(v)r.superzone=true;else delete r.superzone;relink(was);});};
 const step=d=>{const t=zoneTree(),n=t.length;if(!n)return;const i=t.findIndex(x=>x.r.id===S.sel);const j=i<0?(d>0?0:n-1):(i+d+n)%n;select(t[j].r.id);};
 $('#prevBtn').onclick=()=>step(-1);$('#nextBtn').onclick=()=>step(1);
 
@@ -1145,6 +1165,7 @@ function ser(r,mode,forPrompt){
   const s=r.shape,W=S.img?S.img.w:1,H=S.img?S.img.h:1;
   const o={id:r.id,label:r.label,category:r.category};
   if(parentOf(r))o.parent=r.parent;
+  if(r.superzone===true)o.superzone=true;
   if(r.tags.length)o.tags=r.tags;
   if(!forPrompt&&r.color)o.color=r.color;
   const sc=mode==='permille'?(v,a)=>Math.round(v*1000):mode==='pixels'?(v,a)=>Math.round(v*a):(v)=>rd(v,4);
@@ -1274,7 +1295,7 @@ function parseAnnotations(text,dims){
     let id=typeof o.id==='string'||isNum(o.id)?String(o.id):'';if(id&&seen.has(id))id='';if(id)seen.add(id);
     out.push({id,label:label.trim(),category:(cat||'area').slice(0,24),tags:tags.map(t=>t.trim()).filter(Boolean),
       color:/^#[0-9a-f]{6}$/i.test(o.color||'')?o.color:'',note:str('note','notes','description','essay','text','comment','body'),
-      confidence:isNum(o.confidence)?o.confidence:undefined,source:'import',shape,key:key.get(o),pkey:pkey.get(o)});
+      confidence:isNum(o.confidence)?o.confidence:undefined,source:'import',shape,key:key.get(o),pkey:pkey.get(o),...(o.superzone===true||o.superzone==='true'||o.group===true?{superzone:true}:{})});
   });
   if(skipped)warn.push(`${skipped} item${skipped>1?'s':''} had no usable shape and ${skipped>1?'were':'was'} skipped.`);
   return{regions:out,warnings:warn,mode,meta};
@@ -1819,7 +1840,7 @@ function updatePromptUI(){
   $('#pFocusLbl').textContent=lbl;
   $('#pOut').value=buildPrompt(o);
   $('#pHow').innerHTML=`<strong>Using ${esc(T.name)}</strong><ol>${T.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><ul>${T.tips.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`;
-  $('#pRef').innerHTML=md(`**Top level:** \`schema\` ("${SCHEMA}"), \`coords\` (normalized, permille or pixels), optional \`image\` {width, height}, \`regions\` (list), optional \`comments\`.\n\n**Region:** \`id\`, \`label\`, \`category\`, \`tags\` (list), \`color\` (#rrggbb), \`note\` (Markdown), optional \`parent\` (the id of the zone it sits inside, for subzones numbered 3.1, 3.2), plus one geometry. Nested \`children\` lists are read as subzones too.\n\n**Geometry keys the importer understands**\n- \`box\` [x, y, w, h] (also \`bbox\`, as COCO uses)\n- \`box_xyxy\` [x1, y1, x2, y2]\n- \`box_2d\` [ymin, xmin, ymax, xmax] in 0 to 1000 (Gemini style)\n- \`polygon\` [[x, y], ...] (also \`points\`, or COCO \`segmentation\`)\n- \`ellipse\` [cx, cy, rx, ry]\n- \`point\` [x, y]\n\nBoxes given as objects ({x, y, width, height}) also work. The importer guesses the coordinate system when \`coords\` is missing.`);
+  $('#pRef').innerHTML=md(`**Top level:** \`schema\` ("${SCHEMA}"), \`coords\` (normalized, permille or pixels), optional \`image\` {width, height}, \`regions\` (list), optional \`comments\`.\n\n**Region:** \`id\`, \`label\`, \`category\`, \`tags\` (list), \`color\` (#rrggbb), \`note\` (Markdown), optional \`parent\` (the id of the zone it sits inside, for subzones numbered 3.1, 3.2), optional \`superzone\` (true for a grouping zone lettered A, B), plus one geometry. Nested \`children\` lists are read as subzones too.\n\n**Geometry keys the importer understands**\n- \`box\` [x, y, w, h] (also \`bbox\`, as COCO uses)\n- \`box_xyxy\` [x1, y1, x2, y2]\n- \`box_2d\` [ymin, xmin, ymax, xmax] in 0 to 1000 (Gemini style)\n- \`polygon\` [[x, y], ...] (also \`points\`, or COCO \`segmentation\`)\n- \`ellipse\` [cx, cy, rx, ry]\n- \`point\` [x, y]\n\nBoxes given as objects ({x, y, width, height}) also work. The importer guesses the coordinate system when \`coords\` is missing.`);
 }
 ['#pTarget','#pTask','#pShape','#pNote','#pFocus','#pCtx','#pVerify','#pGrid'].forEach(s=>$(s).addEventListener('input',updatePromptUI));
 $('#pToImport').onclick=()=>{setTab('data');$('#impText').focus();};
@@ -1962,7 +1983,7 @@ function scheduleSave(){clearTimeout(saveT);saveT=setTimeout(async()=>{if(!S.img
 
 /* ---------- help ---------- */
 const showHelp=()=>modal({title:'How it works',html:`
-<p style="margin:0 0 8px"><strong>Annotate by hand.</strong> Open a photo, pick Box, Ellipse, Outline, Lasso or Point, draw on it, then write in the Notes tab. Notes take Markdown, so a zone can hold a sentence or a full essay. Use [[3]] in a note to link to zone 3. A zone you draw inside another one becomes its subzone, numbered under it as 3.1, 3.2 (inside several, it goes under the smallest). Change that with Inside zone, or use Add subzone to put a zone under one it does not fit inside.</p>
+<p style="margin:0 0 8px"><strong>Annotate by hand.</strong> Open a photo, pick Box, Ellipse, Outline, Lasso or Point, draw on it, then write in the Notes tab. Notes take Markdown, so a zone can hold a sentence or a full essay. Use [[3]] in a note to link to zone 3. A zone you draw inside another one becomes its subzone, numbered under it as 3.1, 3.2 (inside several, it goes under the smallest). Draw a zone around others and it becomes a superzone, lettered A, B, with those zones as A.1, A.2. Change any of this with Inside zone and the Superzone tick box, or use Add subzone to put a zone under one it does not fit inside.</p>
 <p style="margin:0 0 8px"><strong>Annotate with an AI.</strong> In the Prompts tab choose a tool and what to find, copy the prompt into that tool with your photo, then paste the reply into Data &rarr; Import. Fix any rough outlines by dragging. To get notes written for zones you drew yourself, choose "Write notes for the zones I already drew" and import with "Update existing zones by id".</p>
 <p style="margin:0 0 8px"><strong>Read and share.</strong> View mode turns zones into clickable hotspots, and the Read all tab shows every note in marker order. File &rarr; Export saves the photo, zones and notes as a shareable page, a PDF, a Word document, Markdown or an annotated picture. Save project (Ctrl+S) keeps a file you can open again later.</p>
 <p style="margin:0 0 8px"><strong>Make room.</strong> Hide the notes panel with the tab on its edge or <kbd>\\</kbd>, and put the photo or the notes full screen from their Full screen buttons.</p>
