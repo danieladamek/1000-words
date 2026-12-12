@@ -489,6 +489,26 @@ function numMap(){const m=new Map();for(const t of zoneTree())m.set(t.r.id,t.n);
 const numOf=r=>numMap().get(r.id)||'';
 function descendants(r){const out=[];const walk=id=>{for(const c of S.regions)if(c.parent===id&&!out.includes(c)&&c!==r&&parentOf(c)){out.push(c);walk(c.id);}};walk(r.id);return out;}
 function cleanParents(){for(const r of S.regions){if(r.parent!=null)r.parent=String(r.parent);if(r.parent!=null&&!parentOf(r))delete r.parent;}}
+/* Automatic nesting: a new zone that lies wholly inside other zones becomes a subzone of the smallest of them. */
+function inShape(q,s,t=0.003){
+  const [x,y]=q;
+  if(s.type==='box')return x>=s.x-t&&x<=s.x+s.w+t&&y>=s.y-t&&y<=s.y+s.h+t;
+  if(s.type==='ellipse')return ((x-s.cx)/(s.rx+t))**2+((y-s.cy)/(s.ry+t))**2<=1;
+  if(s.type==='polygon'){let c=false;const P=s.pts;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}
+    if(c)return true;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],dx=b[0]-a[0],dy=b[1]-a[1],u=clamp(((x-a[0])*dx+(y-a[1])*dy)/((dx*dx+dy*dy)||1e-9));if(Math.hypot(x-a[0]-u*dx,y-a[1]-u*dy)<=t)return true;}return false;}
+  return false;
+}
+function samplePts(s){
+  if(s.type==='point')return[[s.x,s.y]];
+  if(s.type==='polygon')return s.pts;
+  if(s.type==='box')return[[s.x,s.y],[s.x+s.w,s.y],[s.x+s.w,s.y+s.h],[s.x,s.y+s.h],[s.x+s.w/2,s.y],[s.x+s.w,s.y+s.h/2],[s.x+s.w/2,s.y+s.h],[s.x,s.y+s.h/2]];
+  const o=[];for(let i=0;i<16;i++){const a=i/16*Math.PI*2;o.push([s.cx+s.rx*Math.cos(a),s.cy+s.ry*Math.sin(a)]);}return o;
+}
+function containerFor(shape,skip){
+  const pts=samplePts(shape),a=area(shape);let best=null,ba=Infinity;
+  for(const z of S.regions){if(z===skip||z.shape.type==='point')continue;const za=area(z.shape);if(za<=a||za>=ba)continue;if(pts.every(q=>inShape(q,z.shape))){best=z;ba=za;}}
+  return best;
+}
 const inside=(a,b)=>{const x=bbox(a),y=bbox(b),t=0.002;return x[0]>=y[0]-t&&x[1]>=y[1]-t&&x[2]<=y[2]+t&&x[3]<=y[3]+t;};
 const ov=$('#ov'),canvas=$('#canvas'),photo=$('#photo'),vp=$('#viewport');
 
@@ -942,10 +962,12 @@ function resizeTo(d,p){
 function addRegion(shape,extra={}){
   const r={id:newId(),label:'',category:extra.category||'area',tags:[],color:'',note:'',source:'manual',shape};
   r.color=colorFor('',S.regions.length);
-  const par=S.sub&&byId(S.sub);S.sub=null;
+  const forced=S.sub&&byId(S.sub);S.sub=null;
+  const par=forced||containerFor(shape);
   if(par)r.parent=par.id;
   mutate(()=>{if(par){const at=Math.max(...[par,...descendants(par)].map(z=>S.regions.indexOf(z)));S.regions.splice(at+1,0,r);}else S.regions.push(r);});
   S.tool='select';S.sel=r.id;updateTools();renderAll();setTab('notes');
+  if(par&&!forced)$('#hint').textContent=`Drawn inside ${numOf(par)} ${par.label||'Untitled'}, so this is subzone ${numOf(r)}. To change that, use Inside zone in the notes panel.`;
   setTimeout(()=>{const f=$('#fLabel');if(f){f.focus();}},30);
 }
 function select(id,o={}){S.sel=id;if(S.tab!=='notes'&&S.tab!=='read')setTab('notes');renderAll();if(!o.noReveal)reveal(id);}
@@ -1937,7 +1959,7 @@ function scheduleSave(){clearTimeout(saveT);saveT=setTimeout(async()=>{if(!S.img
 
 /* ---------- help ---------- */
 const showHelp=()=>modal({title:'How it works',html:`
-<p style="margin:0 0 8px"><strong>Annotate by hand.</strong> Open a photo, pick Box, Ellipse, Outline, Lasso or Point, draw on it, then write in the Notes tab. Notes take Markdown, so a zone can hold a sentence or a full essay. Use [[3]] in a note to link to zone 3. To mark a part of a zone (a door in a barn), select the zone and click Add subzone: it is numbered under it as 3.1, 3.2.</p>
+<p style="margin:0 0 8px"><strong>Annotate by hand.</strong> Open a photo, pick Box, Ellipse, Outline, Lasso or Point, draw on it, then write in the Notes tab. Notes take Markdown, so a zone can hold a sentence or a full essay. Use [[3]] in a note to link to zone 3. A zone you draw inside another one becomes its subzone, numbered under it as 3.1, 3.2 (inside several, it goes under the smallest). Change that with Inside zone, or use Add subzone to put a zone under one it does not fit inside.</p>
 <p style="margin:0 0 8px"><strong>Annotate with an AI.</strong> In the Prompts tab choose a tool and what to find, copy the prompt into that tool with your photo, then paste the reply into Data &rarr; Import. Fix any rough outlines by dragging. To get notes written for zones you drew yourself, choose "Write notes for the zones I already drew" and import with "Update existing zones by id".</p>
 <p style="margin:0 0 8px"><strong>Read and share.</strong> View mode turns zones into clickable hotspots, and the Read all tab shows every note in marker order. File &rarr; Export saves the photo, zones and notes as a shareable page, a PDF, a Word document, Markdown or an annotated picture. Save project (Ctrl+S) keeps a file you can open again later.</p>
 <p style="margin:0 0 8px"><strong>Make room.</strong> Hide the notes panel with the tab on its edge or <kbd>\\</kbd>, and put the photo or the notes full screen from their Full screen buttons.</p>
