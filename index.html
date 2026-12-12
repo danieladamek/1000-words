@@ -171,7 +171,13 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .z{fill:var(--c);fill-opacity:.10;stroke:var(--c);stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer}
 .z:hover{fill-opacity:.28}
 .z.sel{fill-opacity:.24;stroke-width:3.5}
-.z.msel{fill-opacity:.24;stroke-width:3.5;stroke-dasharray:7 4}
+.z.msel{fill-opacity:.3;stroke-width:3}
+/* zones in a multi-selection: marching ants, a dark line under a moving white dash, readable on any photo */
+.ants0{fill:none;stroke:#0d0f13;stroke-opacity:.9;stroke-width:5;vector-effect:non-scaling-stroke;pointer-events:none}
+.ants{fill:none;stroke:#fff;stroke-width:2.5;stroke-dasharray:8 6;vector-effect:non-scaling-stroke;pointer-events:none;animation:ants .7s linear infinite}
+@keyframes ants{to{stroke-dashoffset:-14}}
+@media (prefers-reduced-motion:reduce){.ants{animation:none}}
+.bdg.on .badge{fill:var(--accent);fill-opacity:1}
 .item.msel{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
 .canvas.nooutline .z{fill-opacity:.001;stroke-opacity:0}
 .canvas.nooutline .z:hover,.canvas.nooutline .z.sel{fill-opacity:.24;stroke-opacity:1}
@@ -686,13 +692,14 @@ function render(){
   if(S.spot&&sel)out+=`<defs><mask id="spot"><rect width="${W}" height="${H}" fill="#fff"/>${(S.multi.length?S.multi.map(byId).filter(Boolean):[sel]).flatMap(z=>[z,...descendants(z)]).map(z=>shapeSVG(z.shape,'fill="#000"',k)).join('')}</mask></defs><rect width="${W}" height="${H}" fill="rgba(0,0,0,${view?.58:.4})" mask="url(#spot)" pointer-events="none"/>`;
   const order=S.regions.map((r,i)=>({r,i})).sort((a,b)=>area(b.r.shape)-area(a.r.shape));
   for(const {r} of order)out+=shapeSVG(r.shape,`class="z${r.id===S.sel?' sel':''}${S.multi.includes(r.id)?' msel':''}" data-id="${esc(r.id)}" style="--c:${esc(r.color)}"`,k);
+  for(const z of S.multi.map(byId).filter(Boolean))out+=shapeSVG(z.shape,'class="ants0"',k)+shapeSVG(z.shape,'class="ants"',k);
   if(S.labels){
     const fs=12/k,bh=19/k,nums=numMap();const pick=view||S.tool==='select';
     S.regions.forEach(r=>{
       const b=bbox(r.shape),n=nums.get(r.id);const txt=S.labels===2&&r.label?`${n} ${r.label}`:n;
       const t=txt.length>34?txt.slice(0,33)+'…':txt;const bw=(t.length*7.2+10)/k;
       let x=b[0]*W,y=b[1]*H-bh;if(y<0)y=b[1]*H;if(x+bw>W)x=W-bw;
-      out+=`<g class="bdg"${pick?` data-id="${esc(r.id)}"`:' pointer-events="none"'}><rect class="badge" x="${x}" y="${y}" width="${bw}" height="${bh}" rx="${3/k}"/><text class="badget" x="${x+5/k}" y="${y+bh*0.72}" font-size="${fs}">${esc(t)}</text></g>`;
+      out+=`<g class="bdg${S.multi.includes(r.id)?' on':''}"${pick?` data-id="${esc(r.id)}"`:' pointer-events="none"'}><rect class="badge" x="${x}" y="${y}" width="${bw}" height="${bh}" rx="${3/k}"/><text class="badget" x="${x+5/k}" y="${y+bh*0.72}" font-size="${fs}">${esc(t)}</text></g>`;
     });
   }
   if(!view&&sel&&S.tool==='select'&&!S.multi.length){
@@ -1121,7 +1128,7 @@ function groupSel(){
   const was=numMap();
   mutate(()=>{if(par){const at=Math.max(...[par,...descendants(par)].map(z=>S.regions.indexOf(z)));S.regions.splice(at+1,0,r);}else S.regions.push(r);for(const z of zs)z.parent=r.id;relink(was);});
   S.multi=[];S.sel=r.id;S.tool='select';updateTools();renderAll();setTab('notes');
-  $('#hint').textContent=`Grouped ${zs.length} zones as ${numOf(r)}: they are now ${zs.map(numOf).join(', ')}. Give the group a label in the notes panel.`;
+  $('#hint').textContent=`Grouped ${zs.length} zones as ${numOf(r)}: they are now ${zs.map(numOf).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).join(', ')}. Give the group a label in the notes panel.`;
   setTimeout(()=>{const f=$('#fLabel');if(f)f.focus();},30);
 }
 $('#groupBtn').onclick=groupSel;$('#multiClear').onclick=()=>{S.multi=[];renderAll();};
