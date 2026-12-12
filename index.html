@@ -181,6 +181,8 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .wire0,.wire{fill:none;vector-effect:non-scaling-stroke;pointer-events:none;stroke-linejoin:round;stroke-linecap:round}
 .wire0{stroke:#0d0f13;stroke-width:4}.wire{stroke:#fff;stroke-width:2}
 .badge{fill:#0d0f13;fill-opacity:.82;pointer-events:none}
+.bdg[data-id] .badge{pointer-events:all;cursor:pointer}
+.bdg[data-id]:hover .badge{fill-opacity:1}
 .badget{fill:#fff;font-family:var(--font);font-weight:600;pointer-events:none}
 .z{touch-action:none}
 </style>
@@ -683,12 +685,12 @@ function render(){
   const order=S.regions.map((r,i)=>({r,i})).sort((a,b)=>area(b.r.shape)-area(a.r.shape));
   for(const {r} of order)out+=shapeSVG(r.shape,`class="z${r.id===S.sel?' sel':''}${S.multi.includes(r.id)?' msel':''}" data-id="${esc(r.id)}" style="--c:${esc(r.color)}"`,k);
   if(S.labels){
-    const fs=12/k,bh=19/k,nums=numMap();
+    const fs=12/k,bh=19/k,nums=numMap();const pick=view||S.tool==='select';
     S.regions.forEach(r=>{
       const b=bbox(r.shape),n=nums.get(r.id);const txt=S.labels===2&&r.label?`${n} ${r.label}`:n;
       const t=txt.length>34?txt.slice(0,33)+'…':txt;const bw=(t.length*7.2+10)/k;
       let x=b[0]*W,y=b[1]*H-bh;if(y<0)y=b[1]*H;if(x+bw>W)x=W-bw;
-      out+=`<g pointer-events="none"><rect class="badge" x="${x}" y="${y}" width="${bw}" height="${bh}" rx="${3/k}"/><text class="badget" x="${x+5/k}" y="${y+bh*0.72}" font-size="${fs}">${esc(t)}</text></g>`;
+      out+=`<g class="bdg"${pick?` data-id="${esc(r.id)}"`:' pointer-events="none"'}><rect class="badge" x="${x}" y="${y}" width="${bw}" height="${bh}" rx="${3/k}"/><text class="badget" x="${x+5/k}" y="${y+bh*0.72}" font-size="${fs}">${esc(t)}</text></g>`;
     });
   }
   if(!view&&sel&&S.tool==='select'&&!S.multi.length){
