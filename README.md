@@ -12,10 +12,10 @@ Everything runs in your browser. Photos and notes are never uploaded anywhere; t
 
 ## What it does
 
+- **Write** (the button at the top right, `W`, or `Enter` on a selected zone): the writing pad gives a zone's note a full, quiet window, formatted as you write. The Notes panel has the same editor in a smaller box. The text stays plain Markdown; its symbols show only on the word or line at the cursor. A formatting bar (hideable, `Ctrl+Shift+F`), sections, zone details, appearance, and pictures you can show or pin from the menu: this zone, the whole photo (click anyone on it to go to their section), or the whole photo in its own window.
 - Draw boxes, ellipses, traced outlines and points; edit, move, resize and undo.
 - **Magnetic lasso** (`L`): click on an edge and trace around a subject; the line snaps to edges in the photo, computed in your browser. The result is an ordinary outline you can edit.
 - Write notes in Markdown. `[[3]]` links to zone 3.
-- **Writing pad** (`W`): the selected zone's note in a full, quiet window, formatted as you write. The text stays plain Markdown; its symbols show only on the word or line at the cursor. A formatting bar (hideable, `Ctrl+Shift+F`), sections, zone details, appearance, and pictures you can show or pin from the menu: this zone, the whole photo (click anyone on it to go to their section), or the whole photo in its own window.
 - **Line-drawing map** (`M`): the zones as numbered silhouettes, like the key beside a group portrait, over the photo or on its own, and still clickable. A prompt asks an AI model to trace people and pets (other objects optional), including zones you already have; the app draws the map and can snap outlines to edges in the photo.
 - **View mode** turns zones into clickable hotspots with a spotlight on the selected zone.
 - **Read all** shows every note as its own numbered section, in marker order; click a section to highlight its zone.
@@ -43,6 +43,7 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 ## Versions
 
+- **v0.9** (2026-12-13): writing is the main action. Write is the header's main button and works from Edit, View and Read all; the Notes panel uses the same formatted editor as the writing pad, with the note above the details. The panel's Write/Preview switch is gone.
 - **v0.8** (2026-12-13): the writing pad formats text as you write, with a hideable formatting bar, its own undo, links by name, the whole photo as a picture or in its own window, and Pin in the Photo menu; pictures no longer cover the text. Shared pages are now a slim viewer and editor that saves into itself, warns about and recovers unsaved changes, and opens in the full app with one click. Files gain an optional `viewer` key (`editable`, `id`, `saved`). Pages exported by earlier versions keep working as they were; open one in the app and export it again to get the new page.
 - **v0.7** (2026-12-13): Writing pad; line-drawing map with a silhouettes prompt, Snap outlines to edges, and SVG/PNG export; documents whose numbers link to their sections (new clickable `.html` document, PDF, Word). Data is now the last tab, after Prompts. Replies that were cut off import the regions that are complete. The file format is unchanged.
 - **v0.6.3** (2026-12-12): zones in a multi-selection get a moving dashed outline (still for people who turn off motion) and orange number markers.
