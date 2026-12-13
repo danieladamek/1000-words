@@ -13,7 +13,7 @@ Everything runs in your browser. Photos and notes are never uploaded anywhere; t
 ## What it does
 
 - **Write** (the button at the top right, `W`, or `Enter` on a selected zone): the writing pad gives a zone's note a full, quiet window, formatted as you write. The Notes panel has the same editor in a smaller box. The text stays plain Markdown; its symbols show only on the word or line at the cursor. A formatting bar (hideable, `Ctrl+Shift+F`), sections, zone details, appearance, and pictures you can show or pin from the menu: this zone, or The Big Picture (click anyone on it to go to their section), which also opens large over the page or in a tab of its own, with zoom and navigation you can turn off.
-- **The Big Picture** is the photo's own section, with a title and a story. It shows whenever no zone is selected, and comes first in Read all, shared pages and every document.
+- **The Big Picture** is the photo's own section: the photo across the top of the page, then its name and its story. Both names, "The Big Picture" and the photo's, can be changed on the page; downloads take the photo's name. It shows whenever no zone is selected, and comes first in Read all, shared pages and every document.
 - Draw boxes, ellipses, traced outlines and points; edit, move, resize and undo.
 - **Magnetic lasso** (`L`): click on an edge and trace around a subject; the line snaps to edges in the photo, computed in your browser. The result is an ordinary outline you can edit.
 - Write notes in Markdown. `[[3]]` links to zone 3.
@@ -44,6 +44,7 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 ## Versions
 
+- **v0.12** (2026-12-13): in the writing pad The Big Picture opens with the photo at the top, full width and uncropped. Its section name and the photo's name are edited in place; the new name is used in the header, exported documents and download names (the original photo file is not renamed). Documents start with the picture. The `photo` key may also hold `section`.
 - **v0.11** (2026-12-13): the photo's own section is called The Big Picture. It opens large, over three quarters of the page, or in a new tab (instead of a pop-up window): zoom, drag to move, and Navigation, which shows or hides the numbers, the clickable zones and the list of sections.
 - **v0.10** (2026-12-13): a section for the whole photo (title and note), first in the notes list, the writing pad, Read all, shared pages, PDF, Word, Markdown and the clickable document. Write works before any zone is drawn. Files gain an optional `photo` key (`title`, `note`); older files open as before. A photo the browser cannot read no longer replaces your work.
 - **v0.9** (2026-12-13): writing is the main action. Write is the header's main button and works from Edit, View and Read all; the Notes panel uses the same formatted editor as the writing pad, with the note above the details. The panel's Write/Preview switch is gone.

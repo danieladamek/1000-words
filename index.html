@@ -269,7 +269,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .rsec{padding:12px 12px 14px;margin:0 -12px;border-radius:8px;border-bottom:1px solid var(--line);cursor:pointer;scroll-margin-top:8px}
 .rsec:hover{background:var(--soft)}
 .rsec.on{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
-.rphoto h3{font-size:20px}
+.rphoto h3{font-size:20px}.rphoto .rsub{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:.03em;margin-bottom:2px}.rhero{display:none;width:calc(100% + 24px);margin:-12px -12px 14px;border-radius:8px 8px 0 0}.side:fullscreen .rhero,.side.pseudo-fs .rhero{display:block}
 .rsec h3{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:16px}
 .rnum{flex:none;min-width:24px;height:24px;padding:0 6px;border-radius:12px;color:#fff;font-size:12.5px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;text-shadow:0 1px 1px rgba(0,0,0,.35)}
 .rsec .redit{margin-left:auto;font-weight:400}
@@ -348,7 +348,7 @@ summary{cursor:pointer;font-weight:500}
       <div class="pane on" id="tab-notes" role="tabpanel" aria-labelledby="tb-notes">
         <div class="listbox">
           <div class="listhead"><input id="q" type="search" placeholder="Filter zones" aria-label="Filter zones"><span id="count" class="muted"></span></div>
-          <div class="photorow"><button type="button" class="item" id="photoRow" title="The Big Picture: read or write about the photo as a whole"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="1" width="14" height="12" rx="1.6"/><path d="M1.5 11l4-4.5 3 3 2-2 4 4"/><circle cx="11" cy="4.3" r="1.1"/></svg><span class="itx" id="photoName"></span><span class="chip" id="photoHas" title="Has a note">note</span><span class="chip">big picture</span></button></div>
+          <div class="photorow"><button type="button" class="item" id="photoRow" title="The Big Picture: read or write about the photo as a whole"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="1" width="14" height="12" rx="1.6"/><path d="M1.5 11l4-4.5 3 3 2-2 4 4"/><circle cx="11" cy="4.3" r="1.1"/></svg><span class="itx" id="photoName"></span><span class="chip" id="photoHas" title="Has a note">note</span><span class="chip bigname" id="photoChip"></span></button></div>
           <ul class="list" id="list"></ul>
         </div>
         <div class="editor" id="editor">
@@ -522,7 +522,13 @@ summary{cursor:pointer;font-weight:500}
 .padpic figcaption .itx{margin-right:auto}
 .padpic .pbtn{padding:3px 8px;font-size:12.5px}
 @media (max-width:900px){.padpic{position:relative;inset:auto!important;width:auto!important;max-width:none;margin:0 14px 6px;resize:none;flex:none}.padpic img,.padpic canvas{max-height:24vh}.padpic figcaption{cursor:default}}
-.pad.onphoto .zonly,.pad.onphoto #padPic,.pad.onphoto #padDot{display:none}
+.padhero{position:relative;margin:0 -24px}.pad:not(.onphoto) .padhero,.pad:not(.onphoto) .padname{display:none}.padhero canvas{display:block;width:100%;height:auto;cursor:pointer;background:var(--soft)}
+.padhero .pbtn{position:absolute;top:12px;right:14px;background:rgba(20,21,24,.72);color:#fff;opacity:0;transition:opacity .2s}.padhero:hover .pbtn,.padhero .pbtn:focus-visible{opacity:1}@media (hover:none){.padhero .pbtn{opacity:1}}
+#padDown{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);z-index:2;border:0;border-radius:20px;padding:9px 18px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.pad.onphoto .padcol{padding-top:30px}.pad.onphoto .padnum{display:none}
+.padname,.pad.onphoto .padtitle{border-radius:5px}.padname:hover,.pad.onphoto .padtitle:hover{box-shadow:0 0 0 5px var(--soft);background:var(--soft)!important}
+.padname{display:block;width:100%;border:0!important;outline:0!important;background:none!important;padding:0!important;margin:0 0 8px;font:600 13px var(--font);letter-spacing:.04em;color:var(--muted)}.padname:focus{color:var(--ink);box-shadow:0 2px 0 -1px var(--accent)}
+.pad.onphoto .zonly,.pad.onphoto .padpic{display:none!important}
 @media (max-width:640px){.padbar{flex-wrap:wrap}.padcol{padding-top:3vh}.padfoot .pbtn{max-width:30vw}.ppop{position:fixed;left:14px;top:96px}}
 </style>
 <div class="pad" id="pad" role="dialog" aria-modal="true" aria-label="Writing pad" hidden>
@@ -534,9 +540,9 @@ summary{cursor:pointer;font-weight:500}
     <div class="pwrap" id="phWrap"><button type="button" class="pbtn" id="padPhoto" aria-expanded="false" aria-controls="popPhoto">Photo</button>
       <div class="ppop" id="popPhoto" hidden>
         <div class="phrow zonly"><span>This zone</span><button type="button" class="btn sm" data-ph="show" data-pic="zone" title="Show this zone’s part of the photo (Ctrl+/)">Show</button><button type="button" class="btn sm" data-ph="pin" data-pic="zone" title="Show it and keep it open while you write and move between sections">Pin</button></div>
-        <div class="phrow"><span>The Big Picture</span><button type="button" class="btn sm" data-ph="show" data-pic="all" title="Show the whole photo with this zone lit (Ctrl+Shift+/)">Show</button><button type="button" class="btn sm" data-ph="pin" data-pic="all" title="Show it and keep it open while you write and move between sections">Pin</button></div>
+        <div class="phrow zonly"><span class="bigname"></span><button type="button" class="btn sm" data-ph="show" data-pic="all" title="Show the whole photo with this zone lit (Ctrl+Shift+/)">Show</button><button type="button" class="btn sm" data-ph="pin" data-pic="all" title="Show it and keep it open while you write and move between sections">Pin</button></div>
         <div class="row" style="gap:6px"><button type="button" class="btn sm" id="vwBig" title="A large view over the page, with zoom and navigation">Open large</button><button type="button" class="btn sm" id="phWin" title="The same view in a browser tab of its own, for a second screen. It follows the section you are writing">Open in a new tab</button></div>
-        <p class="muted" style="margin:10px 0 0;font-size:12.5px">Pinned pictures stay open while you write. On The Big Picture, click anyone to go to their section.</p>
+        <p class="muted zonly" style="margin:10px 0 0;font-size:12.5px">Pinned pictures stay open while you write. On the whole picture, click anyone to go to their section.</p>
       </div></div>
     <div class="pwrap"><button type="button" class="pbtn" id="ppLook" aria-expanded="false" aria-controls="popLook">Appearance</button>
       <div class="ppop" id="popLook" hidden>
@@ -567,12 +573,13 @@ summary{cursor:pointer;font-weight:500}
     <button type="button" class="pbtn" data-fm="hr" title="Dividing line">Divider</button><i class="bar"></i>
     <button type="button" class="pbtn" id="fmUndo" title="Undo (Ctrl+Z)">Undo</button><button type="button" class="pbtn" id="fmRedo" title="Redo (Ctrl+Shift+Z)">Redo</button>
   </div>
-  <figure class="padpic" id="padAll" data-pic="all" hidden><canvas id="padAllCv" role="img" aria-label="The Big Picture: the photo with this section’s zone lit. Click a zone to go to its section."></canvas><figcaption><span class="itx">The Big Picture</span><button type="button" class="pbtn" data-ph="big" data-pic="all" title="A large view with zoom and navigation">Large</button><button type="button" class="pbtn" data-ph="pin" data-pic="all">Pin</button><button type="button" class="pbtn" data-ph="x" data-pic="all" aria-label="Close The Big Picture">×</button></figcaption></figure>
+  <figure class="padpic" id="padAll" data-pic="all" hidden><canvas id="padAllCv" role="img" aria-label="The Big Picture: the photo with this section’s zone lit. Click a zone to go to its section."></canvas><figcaption><span class="itx bigname"></span><button type="button" class="pbtn" data-ph="big" data-pic="all" title="A large view with zoom and navigation">Large</button><button type="button" class="pbtn" data-ph="pin" data-pic="all">Pin</button><button type="button" class="pbtn" data-ph="x" data-pic="all" aria-label="Close The Big Picture">×</button></figcaption></figure>
   <figure class="padpic" id="padPic" data-pic="zone" hidden><img id="padImg" alt=""><figcaption><span class="itx" id="padCap"></span><button type="button" class="pbtn" data-ph="pin" data-pic="zone" title="Keep the picture open while you write and move between sections">Pin</button><button type="button" class="pbtn" data-ph="x" data-pic="zone" aria-label="Close the picture">×</button></figcaption></figure>
-  <div class="padscroll" id="padScroll"><div class="padcol">
-    <p class="padnum"><span class="dot" id="padDot"></span><span id="padNum"></span></p>
+  <div class="padscroll" id="padScroll"><figure class="padhero" id="padHero"><canvas id="padHeroCv" role="img" aria-label="The photo. Click a zone to go to its section."></canvas><button type="button" class="pbtn" data-ph="big" data-pic="all" title="A large view with zoom and navigation">Large</button></figure><div class="padcol">
+    <p class="padnum"><span class="dot" id="padDot"></span><span id="padNum"></span></p><input class="padname" id="padName" type="text" maxlength="80" autocomplete="off" aria-label="Name of this section" title="Click to rename this section">
     <textarea class="padtitle" id="padTitle" rows="1" placeholder="Untitled" aria-label="Section title"></textarea>
   </div></div>
+  <button type="button" id="padDown" title="The name and the story are under the photo" hidden>Write ↓</button>
   <div class="padfoot" id="padFoot"><button type="button" class="pbtn" id="padPrev" title="Previous section (Ctrl+Shift+Enter)"></button><span id="padWC" role="status"></span><button type="button" class="pbtn" id="padNext" title="Next section (Ctrl+Enter)"></button></div>
 </div>
 
@@ -634,14 +641,15 @@ const FENCE='```';
 const SCHEMA='photo-annotations/1';
 
 /* ---------- state ---------- */
-const S={img:null,regions:[],sel:null,mode:'edit',tool:'select',zoom:1,fit:true,outlines:true,labels:1,spot:true,map:0,hist:[],fut:[],filter:'',sample:false,out:null,tab:'notes',multi:[],photo:{id:'@photo',label:'',note:''}};
+const S={img:null,regions:[],sel:null,mode:'edit',tool:'select',zoom:1,fit:true,outlines:true,labels:1,spot:true,map:0,hist:[],fut:[],filter:'',sample:false,out:null,tab:'notes',multi:[],photo:{id:'@photo',label:'',note:'',sec:''}};
 let uid=1;
 const newId=()=>{let id;do{id='r'+(uid++)}while(S.regions.some(r=>r.id===id));return id;};
 const byId=id=>S.regions.find(r=>r.id===id);
 /* The photo has a section of its own: a title and a note about the whole picture. It is what the panel and the writing pad show
    when no zone is selected, so S.sel===null means the photo. PHOTO is its id where the interface needs one. */
-const PHOTO='@photo',cur=()=>byId(S.sel)||S.photo,isPhoto=r=>r===S.photo,photoSaid=()=>!!(S.photo.label.trim()||S.photo.note.trim());
-function setPhoto(p){const t=v=>typeof v==='string'?v:'';p=p&&typeof p==='object'?p:{};S.photo.label=t(p.label)||t(p.title);S.photo.note=t(p.note);ED.id=null;}
+const PHOTO='@photo',cur=()=>byId(S.sel)||S.photo,isPhoto=r=>r===S.photo,photoSaid=()=>!!(S.photo.label.trim()||S.photo.note.trim()||S.photo.sec.trim());
+const secDefault='The Big Picture',bigName=()=>S.photo.sec.trim()||secDefault;
+function setPhoto(p){const t=v=>typeof v==='string'?v:'';p=p&&typeof p==='object'?p:{};S.photo.label=t(p.label)||t(p.title);S.photo.note=t(p.note);S.photo.sec=t(p.sec)||t(p.section);ED.id=null;}
 const sections=()=>[{r:S.photo,n:'',d:0},...zoneTree()];
 const hasWork=()=>!S.sample&&(S.regions.length>0||photoSaid());
 const zoneCount=()=>S.regions.length+(S.regions.length===1?' zone':' zones');
@@ -759,8 +767,8 @@ function toBox(s){const b=bbox(s);return{type:'box',x:b[0],y:b[1],w:b[2]-b[0],h:
 /* ---------- history ---------- */
 let lastKey='',lastT=0;
 function pushHist(before){S.hist.push(before);if(S.hist.length>80)S.hist.shift();S.fut=[];}
-const snap=(z=S.regions,p=S.photo)=>JSON.stringify([z,p.label,p.note]);
-function unsnap(t){const [z,l,n]=JSON.parse(t);S.regions=z;S.photo.label=l;S.photo.note=n;}
+const snap=(z=S.regions,p=S.photo)=>JSON.stringify([z,p.label,p.note,p.sec||'']);
+function unsnap(t){const [z,l,n,c]=JSON.parse(t);S.regions=z;S.photo.label=l;S.photo.note=n;S.photo.sec=c;}
 function mutate(fn,key,opts){
   const before=snap();fn();
   if(before===snap())return;
@@ -824,7 +832,6 @@ async function setImage(url,name,blob,sample){
   if(S.img&&S.img.blobUrl)URL.revokeObjectURL(S.img.blobUrl);
   S.img={url,name:name||'image',w:im.naturalWidth,h:im.naturalHeight,blob:blob||null,blobUrl:blob?url:null};
   S.sample=!!sample;photo.src=url;ED.id=null;
-  $('#imgName').textContent=(sample?'Sample drawing':S.img.name)+` (${S.img.w}×${S.img.h})`;
   canvas.hidden=false;fitView();renderAll();updatePromptUI();
 }
 async function openFile(file){
@@ -1360,10 +1367,12 @@ $('#wideBtn').onclick=()=>{const w=$('#main').classList.toggle('wide');$('#wideB
 /* ---------- list + editor ---------- */
 let listSel=null;
 function renderList(){
+  if(S.img){const n=$('#imgName'),t=S.photo.label.trim();n.textContent=(t||(S.sample?'Sample drawing':S.img.name))+` (${S.img.w}×${S.img.h})`;n.title=t?'File: '+S.img.name:'';if(LITE)document.title=docTitle()+' · A Thousand Words Worth';}
+  $$('.bigname').forEach(n=>n.textContent=bigName());vwDlg.setAttribute('aria-label',bigName());
   const q=S.filter.trim().toLowerCase();
   const items=zoneTree().filter(({r})=>!q||(r.label+' '+r.category+' '+r.tags.join(' ')+' '+r.note).toLowerCase().includes(q));
   $('#count').textContent=zoneCount();
-  $('.photorow').hidden=!S.img||(isRO()&&!photoSaid());$('#photoName').textContent=S.photo.label.trim()||'The Big Picture';$('#photoHas').hidden=!S.photo.note.trim();
+  $('.photorow').hidden=!S.img||(isRO()&&!photoSaid());$('#photoName').textContent=S.photo.label.trim()||bigName();$('#photoChip').hidden=!S.photo.label.trim();$('#photoHas').hidden=!S.photo.note.trim();
   if(byId(S.sel)||S.multi.length)$('#photoRow').removeAttribute('aria-current');else $('#photoRow').setAttribute('aria-current','true');
   $('#list').innerHTML=items.map(({r,n,d})=>`<li><button type="button" class="item${S.multi.includes(r.id)?' msel':''}" data-id="${esc(r.id)}" ${r.id===S.sel?'aria-current="true"':''}${d?` style="padding-left:${8+d*18}px"`:''}><span class="dot" style="background:${esc(r.color)}"></span><span class="num">${n}</span><span class="itx">${esc(r.label||'Untitled')}</span>${r.note.trim()?'<span class="chip" title="Has a note">note</span>':''}<span class="chip">${esc(r.category)}</span></button></li>`).join('')||'<li class="muted" style="padding:6px 10px">No zones yet.</li>';
   /* keep the list in step with the photo: when the selection changes, bring its row into view */
@@ -1385,12 +1394,12 @@ function renderEditor(){
     const cl=S.multi.map(byId).filter(isCluster);$('#groupBtn').firstChild.textContent=cl.length===1?`Add to group ${numOf(cl[0])} `:'Group them ';return;}
   const r=byId(S.sel),view=S.mode==='view',ph=!r&&!!S.img,none=isRO()&&!photoSaid();
   $('#edForm').hidden=view||!(r||ph);$('#vwForm').hidden=!view||!(r||(ph&&!none));$('#edEmpty').hidden=!!r;
-  $('#attrs').hidden=$('#zoneBtns').hidden=!r;$('#labelLbl').textContent=r?'Label':'Title of the photo';$('#fLabel').placeholder=r?'Short name for this zone':plainTitle();
-  $('#noteLbl').textContent=r?'Note':'About the big picture';padNote.dataset.empty=r?'Start writing…':'The story of the big picture: the day, the place, the occasion…';
+  $('#attrs').hidden=$('#zoneBtns').hidden=!r;$('#labelLbl').textContent=r?'Label':'Name of the photo';$('#fLabel').placeholder=r?'Short name for this zone':plainTitle();
+  $('#noteLbl').textContent=r?'Note':bigName();padNote.dataset.empty=r?'Start writing…':'The story of the photo: the day, the place, the occasion…';
   $('#edEmpty').textContent=!S.regions.length&&LITE&&!isRO()?(view?'There are no zones yet. To write about someone or something in the photo, choose Edit at the top and draw a zone on it.':'To write about someone or something in the photo, draw a zone on it with Box, Outline or Point.'):view?(S.regions.length?'Click a zone on the photo, or pick one from the list, to read its note.':''):LITE?'Select a zone to edit it, or draw a new one with Box, Outline or Point.':'Select a zone to edit it, or draw a new one with the Box, Ellipse, Outline, Lasso or Point tool. You can also import zones from an AI model in the Data tab.';
   if(!r){if(!ph)return;
-    if(view){$('#vLabel').textContent=docTitle();$('#vChips').innerHTML='';$('#vNote').innerHTML=S.photo.note.trim()?md(S.photo.note):'<p class="muted">Nothing written about the big picture yet.</p>';$('#vPos').textContent='The Big Picture';}
-    else{if($('#fLabel')!==document.activeElement)$('#fLabel').value=S.photo.label;edLoad(S.photo);updateWC();}
+    if(view){$('#vLabel').textContent=docTitle();$('#vChips').innerHTML=`<span class="chip">${esc(bigName())}</span>`;$('#vNote').innerHTML=S.photo.note.trim()?md(S.photo.note):'<p class="muted">Nothing written about the photo yet.</p>';$('#vPos').textContent=bigName();}
+    else{if($('#fLabel')!==document.activeElement)$('#fLabel').value=S.photo.label||plainTitle();edLoad(S.photo);updateWC();}
     return;}
   const tr=zoneTree(),i=tr.findIndex(t=>t.r===r),n=tr[i].n;
   if(view){
@@ -1420,6 +1429,7 @@ function geoText(r){
 function updateWC(){const t=ED.t.trim();$('#wc').textContent=t?t.split(/\s+/).length+' words':'';}
 function bindField(id,fn,key){$(id).addEventListener('input',e=>{const r=cur();mutate(()=>fn(r,e.target.value),key+r.id,{editor:false});});}
 bindField('#fLabel',(r,v)=>{r.label=v;},'l');
+$('#fLabel').addEventListener('blur',()=>{if(!byId(S.sel))$('#fLabel').value=S.photo.label||plainTitle();});
 bindField('#fCat',(r,v)=>{r.category=v.trim().toLowerCase();},'c');
 bindField('#fTags',(r,v)=>{r.tags=v.split(',').map(t=>t.trim()).filter(Boolean);},'t');
 function dupSel(){const r=byId(S.sel);if(!r)return;const c=JSON.parse(JSON.stringify(r));c.id=newId();c.label=r.label?r.label+' copy':'';c.shape=translate(c.shape,0.015,0.015);const b=bbox(c.shape);if(b[2]>1||b[3]>1)c.shape=translate(r.shape,-0.015,-0.015);mutate(()=>{S.regions.push(c);});select(c.id);}
@@ -1558,7 +1568,7 @@ function docFor(mode,forPrompt){
   syncClusters();
   const d={schema:SCHEMA,coords:mode};
   if(S.img)d.image={name:S.img.name,width:S.img.w,height:S.img.h};
-  if(!forPrompt&&photoSaid())d.photo={title:S.photo.label,note:S.photo.note};
+  if(!forPrompt&&photoSaid())d.photo={title:S.photo.label,note:S.photo.note,...(S.photo.sec.trim()?{section:S.photo.sec.trim()}:{})};
   d.regions=S.regions.map(r=>ser(r,mode,forPrompt));return d;
 }
 
@@ -1684,7 +1694,7 @@ function applyImport(parsed,how,geom){
   let added=0,updated=0;const ids=new Map(),links=[],mems=[];
   mutate(()=>{
     if(how==='replace')S.regions=[];
-    const ph=parsed.meta&&parsed.meta.photo;if(ph&&typeof ph==='object'){const f=(k,v)=>{if(typeof v==='string'&&v.trim()&&(how!=='add'||!S.photo[k].trim()))S.photo[k]=v;};f('label',ph.title);f('note',ph.note);}
+    const ph=parsed.meta&&parsed.meta.photo;if(ph&&typeof ph==='object'){const f=(k,v)=>{if(typeof v==='string'&&v.trim()&&(how!=='add'||!S.photo[k].trim()))S.photo[k]=v;};f('label',ph.title);f('note',ph.note);f('sec',ph.section);}
     for(const r of parsed.regions){
       const t=how==='update'&&r.id?byId(r.id):null;
       if(t){ids.set(r.key,t.id);if(r.pkey!=null)links.push([t,r.pkey]);
@@ -1744,7 +1754,9 @@ function download(name,mime,data){
 }
 $('#outCopy').onclick=async()=>{$('#outInfo').textContent=(await copyText(S.out.text))?'Copied.':'Copy was blocked. Select the text and copy it by hand.';};
 $('#outDl').onclick=()=>{download(S.out.name,S.out.mime,S.out.text);$('#outInfo').textContent='If nothing downloaded, this preview blocks downloads: use Copy, or open the saved .html file locally.';};
-const baseName=()=>(S.img?S.img.name:'photo').replace(/\.[^.]+$/,'').replace(/[^\w\- ]+/g,'');
+const fileName=()=>(S.img?S.img.name:'photo').replace(/\.[^.]+$/,'');
+/* what downloads are called: the photo's name as the writer has it, without characters that file systems refuse */
+const baseName=()=>(S.photo.label.trim()||fileName()).replace(/[^\p{L}\p{N}\p{M}_\- ]+/gu,'').replace(/\s+/g,' ').trim().slice(0,80)||'photo';
 $('#exJson').onclick=()=>showOut(baseName()+'-zones.json','application/json',JSON.stringify(docFor('normalized'),null,2),S.regions.length+' zones');
 async function imageDataUrl(maxDim){
   if(!S.img.blob)return S.img.url;
@@ -1841,10 +1853,10 @@ function cropCanvas(src,r,size){
 }
 
 /* ---------- document (print / PDF) ---------- */
-const plainTitle=()=>S.sample?'Sample drawing':baseName()||'Photo',docTitle=()=>S.photo.label.trim()||plainTitle();
+const plainTitle=()=>S.sample?'Sample drawing':fileName()||'Photo',docTitle=()=>S.photo.label.trim()||plainTitle();
 /* Links inside exported documents: each section has an anchor named after its number (zone_3, zone_A, zone_3_1) and the picture is "map". */
 const zAnchor=n=>'zone_'+String(n).replace(/\./g,'_');
-const docMeta=()=>[S.regions.length?zoneCount():'',S.img?S.img.name:''].filter(Boolean).join(' · ');
+const docMeta=()=>[S.regions.length?zoneCount():'',S.img&&!S.photo.label.trim()?S.img.name:''].filter(Boolean).join(' · ');
 const coversOf=o=>o.cover==='both'?['photo','map']:[o.cover==='map'?'map':'photo'];
 async function docHTML(o){
   const links=o.links!==false,NM=numMap(),covers=[],at=id=>'#'+zAnchor(NM.get(id)||'');
@@ -1862,7 +1874,7 @@ async function docHTML(o){
     const chips=chipsOf(r).map(esc).join(' · ');
     return `<section id="${zAnchor(n)}"${d?` class="sub" style="margin-left:${Math.min(d,3)*28}px"`:''}><h2><span class="n" style="background:${esc(r.color)}">${n}</span>${esc(r.label||'Untitled')}${links?`<a class="up" href="#map">↑ ${up}</a>`:''}</h2>${chips?`<div class="chips">${chips}</div>`:''}${crop}${r.note.trim()?note(r):'<p class="none">No note.</p>'}</section>`;
   }).join('');
-  const about=S.photo.note.trim()?`<div class="about">${note(S.photo)}</div>`:'';
+  const about=S.photo.note.trim()?`<div class="about"><h2>${esc(bigName())}</h2>${note(S.photo)}</div>`:'';
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">${o.file?'<meta name="viewport" content="width=device-width, initial-scale=1">':''}<title>${esc(docTitle())}</title><style>
 body{font:15px/1.6 Georgia,'Times New Roman',serif;color:#14181f;max-width:820px;margin:0 auto;padding:32px}
 h1{font-size:26px;margin:0 0 2px;line-height:1.2}.meta,.chips{font:12.5px system-ui,sans-serif;color:#586272}.meta{margin-bottom:16px}
@@ -1872,7 +1884,7 @@ img.photo{width:100%;height:auto;display:block}
 .shapes{position:absolute;inset:0;width:100%;height:100%}.shapes path{fill:#c2410c;fill-opacity:0;stroke:#c2410c;stroke-opacity:0;stroke-width:3}.shapes a:hover path{fill-opacity:.16;stroke-opacity:.9}
 .hot:hover,.hot:focus-visible{outline:3px solid #c2410c;outline-offset:1px}
 .toc{font:12.5px/1.45 system-ui,sans-serif;margin:0 0 24px}.toc ul{list-style:none;margin:0;padding:0;columns:3 170px;column-gap:20px}.toc li{break-inside:avoid;margin:0 0 3px}.toc b{display:inline-block;min-width:1.9em}
-.about{margin:0 0 24px}.about>:first-child{margin-top:0}
+.about{margin:0 0 24px}.about>h2{margin:0 0 6px}
 section{border-top:1px solid #d9dee6;padding-top:10px;margin-bottom:18px;overflow:hidden}
 h2{font-size:18px;margin:0 0 2px;display:flex;align-items:center;gap:9px;break-after:avoid}
 h3,h4,h5{break-after:avoid;margin:.9em 0 .3em}
@@ -1888,8 +1900,7 @@ footer{font:11px system-ui,sans-serif;color:#8a93a0;margin-top:24px}
 @media screen{.toc a:hover,.up:hover,.xref:hover{color:#c2410c!important}section{scroll-margin-top:12px}section:target{background:#fdf3ea;box-shadow:0 0 0 10px #fdf3ea;border-color:transparent}}
 @media screen and (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 @media screen and (min-width:1180px){body{max-width:1500px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:44px;align-items:start}.front{position:sticky;top:24px;max-height:calc(100vh - 48px);overflow:auto;padding:4px}.map{width:100%!important}section{padding-right:10px}.up{display:none}}`:''}
-</style></head><body><div class="front"><h1>${esc(docTitle())}</h1><div class="meta">${esc(docMeta())}${links&&o.file&&TR.length?' · click a number to go to its section':''}</div>
-${front}${o.file?'':about}${toc}</div><main>${o.file?about:''}${secs}<footer>Made with A Thousand Words Worth</footer></main></body></html>`;
+</style></head><body><div class="front">${front}<h1>${esc(docTitle())}</h1><div class="meta">${esc(docMeta())}${links&&o.file&&TR.length?' · click a number to go to its section':''}</div>${o.file?'':about}${toc}</div><main>${o.file?about:''}${secs}<footer>Made with A Thousand Words Worth</footer></main></body></html>`;
 }
 async function printDoc(o={}){
   if(!S.img)return;
@@ -1979,13 +1990,14 @@ async function docxBlob(o){
   const cropAt=new Map();if(o.crops)for(const {r} of TR){const cc=cropCanvas(clean,r,600);cropAt.set(r.id,[await add(cc),cc]);}
   const clear=wLinks?new Uint8Array(await (await canvasBlob(Object.assign(el('canvas'),{width:8,height:8}),'image/png')).arrayBuffer()):null;
   /* no waiting from here on: wLinks is shared with the text helpers */
-  let body=wP(wRuns(docTitle()),'Title')+wP(wRuns(docMeta()),'Subtitle');
+  let body='';
   pics.forEach(({c,n},i)=>{
     const emu=914400,q=Math.min(1,6.5*emu/(c.width*9525),7.2*emu/(c.height*9525)),cx=c.width*9525*q,cy=c.height*9525*q,left=(7*emu-cx)/2;let hot='';
     if(wLinks)for(const m of c.marks){const nm=NM.get(m.r.id),a=zAnchor(nm);if(!links.includes(a))links.push(a);hot+=wHot(++hid,'rIdLk'+(links.indexOf(a)+1),nm+' '+(m.r.label||'Untitled'),left+(m.x-m.w/2)*cx,(m.y-m.h/2)*cy,m.w*cx,m.h*cy);}
     body+=wP((i===pics.length-1?wBook('photo_map'):'')+hot+wImg('rIdImg'+n,n,c.width,c.height,[6.5,7.2]),'','<w:spacing w:before="0" w:after="160" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/>');
   });
-  if(S.photo.note.trim())body+=wNote(S.photo.note);
+  body+=wP(wRuns(docTitle()),'Title')+wP(wRuns(docMeta()),'Subtitle');
+  if(S.photo.note.trim())body+=wP(wRuns(bigName()),'Heading1')+wNote(S.photo.note);
   if(wLinks&&TR.length>1){
     const row=({r,n,d})=>wP(wLink(zAnchor(n),`<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${n}  </w:t></w:r><w:r><w:t xml:space="preserve">${xe(r.label||'Untitled')}</w:t></w:r>`),'MapContents',d?`<w:ind w:left="${Math.min(d,3)*200}"/>`:'');
     const nc=TR.length>30?3:TR.length>7?2:1,per=Math.ceil(TR.length/nc),w=Math.floor(10080/nc);
@@ -2026,9 +2038,9 @@ async function docxBlob(o){
 const SIZES={original:Infinity,large:2400,small:1200};
 function projectDoc(dataUrl,extra){const d=docFor('normalized');d.image.dataUrl=dataUrl;return Object.assign(d,extra||{});}
 async function notesMarkdown(o){
-  let t=`# ${docTitle()}\n\n`;
+  let t='';
   if(o&&o.embed)for(const base of coversOf(o)){const c=await annotatedCanvas(o.maxDim===Infinity?1600:Math.min(o.maxDim,1600),{...o,base,key:false});t+=`![${base==='map'?'Line drawing of the numbered zones':'The photo with numbered zones'}](${c.toDataURL('image/jpeg',.85)})\n\n`;}
-  if(S.photo.note.trim())t+=S.photo.note.trim()+'\n\n';
+  t+=`# ${docTitle()}\n\n`;if(S.photo.note.trim())t+=`## ${bigName()}\n\n${S.photo.note.trim()}\n\n`;
   if(S.regions.length)t+=`${S.regions.length} annotated ${S.regions.length===1?'zone':'zones'}.\n\n`;
   zoneTree().forEach(({r,n,d})=>{t+=`${'#'.repeat(2+Math.min(d,3))} ${n}. ${r.label||'Untitled'}\n\n*${chipsOf(r).join(' · ')}*\n\n${r.note.trim()||'(no note)'}\n\n`;});
   return t;
@@ -2233,7 +2245,7 @@ function renderRead(){
   const box=$('#readAll'),n=S.regions.length,edit=!document.body.classList.contains('ro');
   $('#readCount').textContent=n?`${zoneCount()}, in marker order`:'';
   $('#readPrint').disabled=!S.img;
-  const ph=S.img&&(edit||photoSaid())?`<section class="rsec rphoto" data-rid="${PHOTO}"><h3><span>${esc(docTitle())}</span>${edit?`<button type="button" class="btn sm redit" data-redit="${PHOTO}">Write</button>`:''}</h3><div class="body">${S.photo.note.trim()?md(S.photo.note):edit?'<p class="muted">Nothing written about the big picture yet.</p>':''}</div></section>`:'';
+  const ph=S.img&&(edit||photoSaid())?`<section class="rsec rphoto" data-rid="${PHOTO}"><img class="rhero" alt="The photo" src="${esc(S.img.url)}"><div class="rsub">${esc(bigName())}</div><h3><span>${esc(docTitle())}</span>${edit?`<button type="button" class="btn sm redit" data-redit="${PHOTO}">Write</button>`:''}</h3><div class="body">${S.photo.note.trim()?md(S.photo.note):edit?'<p class="muted">Nothing written about the photo yet.</p>':''}</div></section>`:'';
   if(!n){box.innerHTML=ph+'<p class="empty">No zones yet.'+(LITE?'':' Draw one on the photo, or import zones from an AI model.')+'</p>';return;}
   box.innerHTML=ph+zoneTree().map(({r,n:zn,d})=>{const chips=chipsOf(r).map(t=>`<span class="chip">${esc(t)}</span>`).join('');
     return `<section class="rsec${r.id===S.sel?' on':''}" data-rid="${esc(r.id)}"${d?` style="padding-left:${12+Math.min(d,3)*22}px"`:''}><h3><span class="rnum" style="background:${esc(r.color)}">${zn}</span><span>${esc(r.label||'Untitled')}</span>${edit?`<button type="button" class="btn sm redit" data-redit="${esc(r.id)}">Write</button>`:''}</h3>${chips?`<div class="row" style="gap:4px;margin-bottom:4px">${chips}</div>`:''}<div class="body">${r.note.trim()?md(r.note):'<p class="muted">No note yet.</p>'}</div></section>`;}).join('');
@@ -2290,15 +2302,16 @@ function closePad(){
 /* called after every change; only rewrites the text when the zone changed or the text changed elsewhere */
 function renderPad(){
   const r=cur(),ph=isPhoto(r),tr=sections(),i=tr.findIndex(t=>t.r===r),fresh=padSel!==r.id;padSel=r.id;
-  pad.classList.toggle('onphoto',ph);padTitle.placeholder=ph?plainTitle():'Untitled';padTitle.setAttribute('aria-label',ph?'Title of the photo':'Section title');
-  if(padTitle.value!==r.label)padTitle.value=r.label;
+  pad.classList.toggle('onphoto',ph);padTitle.placeholder=ph?plainTitle():'Untitled';padTitle.setAttribute('aria-label',ph?'Name of the photo':'Section title');
+  {const here=document.activeElement===padTitle,t=ph&&!r.label&&!(here&&!padTitle.value)?plainTitle():r.label;if(padTitle.value!==t)padTitle.value=t;}
+  if(ph&&document.activeElement!==padName&&padName.value!==bigName())padName.value=bigName();
   edLoad(r);
-  $('#padDot').style.background=r.color||'';$('#padNum').textContent=ph?'The Big Picture':tr[i].n===String(i)?`${i} of ${tr.length-1}`:`Zone ${tr[i].n} · ${i} of ${tr.length-1}`;
+  $('#padDot').style.background=r.color||'';$('#padNum').textContent=ph?bigName():tr[i].n===String(i)?`${i} of ${tr.length-1}`:`Zone ${tr[i].n} · ${i} of ${tr.length-1}`;
   const w=r.note.trim()?r.note.trim().split(/\s+/).length:0;$('#padWC').textContent=w===1?'1 word':w+' words';
-  const nm=(b,t,l,rt)=>{b.disabled=!t;b.style.visibility=t?'':'hidden';if(t)b.textContent=l+(isPhoto(t.r)?'The Big Picture':t.n+' '+(t.r.label||'Untitled'))+rt;};
+  const nm=(b,t,l,rt)=>{b.disabled=!t;b.style.visibility=t?'':'hidden';if(t)b.textContent=l+(isPhoto(t.r)?bigName():t.n+' '+(t.r.label||'Untitled'))+rt;};
   nm($('#padPrev'),tr[i-1],'← ','');nm($('#padNext'),tr[i+1],'',' →');
-  padFit();if(fresh)layPics();drawPics();
-  if(fresh){if(!$('#popSec').hidden)padSections();$('#padScroll').scrollTop=0;padCaret(true);}
+  padFit();if(fresh)layPics();drawPics();downCue();
+  if(fresh){if(!$('#popSec').hidden)padSections();$('#padScroll').scrollTop=0;if(!ph)padCaret(true);}
 }
 function padFit(){padTitle.style.height='0';padTitle.style.height=padTitle.scrollHeight+'px';}
 function padCaret(jump){
@@ -2307,6 +2320,11 @@ function padCaret(jump){
   if(m.bottom>s.top+s.height*.8)sc.scrollTop+=m.bottom-(s.top+s.height*(jump?.5:.75));
   else if(m.top<s.top+12)sc.scrollTop-=s.top+s.height*.25-m.top;
 }
+const padName=$('#padName');
+padName.addEventListener('input',()=>{mutate(()=>{const v=padName.value.trim();S.photo.sec=v===secDefault?'':v;},'s',{editor:false});});
+padName.addEventListener('blur',()=>{padName.value=bigName();});
+padName.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey&&!e.isComposing){e.preventDefault();padTitle.focus();padTitle.select();}});
+padTitle.addEventListener('blur',()=>{if(padOpen()&&isPhoto(cur())&&!padTitle.value){padTitle.value=S.photo.label||plainTitle();padFit();}});
 const padEdit=(key,fn)=>{const r=cur();mutate(()=>fn(r),key+r.id,{editor:false});};
 padTitle.addEventListener('input',()=>{if(/\n/.test(padTitle.value))padTitle.value=padTitle.value.replace(/\s*\n\s*/g,' ');padEdit('l',r=>{r.label=padTitle.value;});pad.classList.add('quiet');});
 padTitle.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey&&!e.isComposing){e.preventDefault();edFocus();}});
@@ -2586,8 +2604,8 @@ POPS.forEach(([b,p])=>$(b).onclick=()=>{const open=$(p).hidden;padPops(open?p:nu
 pad.addEventListener('pointerdown',e=>{if(!e.target.closest('.pwrap'))padPops();if(!e.target.closest('.padpic,#phWrap'))dropPics();});
 function padSections(){
   const q=$('#padQ').value.trim().toLowerCase();
-  const words=r=>r.note.trim()?r.note.trim().split(/\s+/).length:'empty',pl=S.photo.label.trim()||'The Big Picture';
-  $('#padList').innerHTML=(!q||('the big picture '+pl+' '+S.photo.note).toLowerCase().includes(q)?`<li><button type="button" class="item" data-pz="${PHOTO}"${isPhoto(cur())?' aria-current="true"':''}><span class="itx"><b>${esc(pl)}</b></span><span class="chip">big picture</span><span class="muted" style="font-size:12px">${words(S.photo)}</span></button></li>`:'')+zoneTree().filter(({r,n})=>!q||(n+' '+r.label+' '+r.category+' '+r.tags.join(' ')+' '+r.note).toLowerCase().includes(q)).map(({r,n,d})=>{
+  const words=r=>r.note.trim()?r.note.trim().split(/\s+/).length:'empty',pl=S.photo.label.trim()||bigName();
+  $('#padList').innerHTML=(!q||(bigName()+' '+pl+' '+S.photo.note).toLowerCase().includes(q)?`<li><button type="button" class="item" data-pz="${PHOTO}"${isPhoto(cur())?' aria-current="true"':''}><span class="itx"><b>${esc(pl)}</b></span>${pl===bigName()?'':`<span class="chip">${esc(bigName())}</span>`}<span class="muted" style="font-size:12px">${words(S.photo)}</span></button></li>`:'')+zoneTree().filter(({r,n})=>!q||(n+' '+r.label+' '+r.category+' '+r.tags.join(' ')+' '+r.note).toLowerCase().includes(q)).map(({r,n,d})=>{
     return `<li><button type="button" class="item" data-pz="${esc(r.id)}"${r.id===S.sel?' aria-current="true"':''}${d?` style="padding-left:${8+d*18}px"`:''}><span class="dot" style="background:${esc(r.color)}"></span><span class="num">${n}</span><span class="itx">${esc(r.label||'Untitled')}</span><span class="muted" style="font-size:12px">${words(r)}</span></button></li>`;}).join('');
   if(!$('#padList').children.length)$('#padList').innerHTML='<li class="muted" style="padding:6px 10px">No section matches.</li>';
   const c=$('#padList [aria-current="true"]');if(c)c.scrollIntoView({block:'nearest'});
@@ -2603,7 +2621,8 @@ $('#popSec').onkeydown=e=>{
 
 /* Pictures beside the text: the zone's part of the photo, and the whole photo with the zone lit. Each is a popup that closes when
    writing goes on, or is pinned and stays. They sit in the right margin, and the text makes room, until they are dragged. */
-const picOn=p=>!p.f.hidden&&!(p.f===padPic&&isPhoto(cur()));
+/* The Big Picture has the photo itself at the top of its page, so the pictures beside the text stay away there */
+const picOn=p=>!p.f.hidden&&!isPhoto(cur());
 const PIC={zone:{f:padPic,pos:'pos'},all:{f:$('#padAll'),pos:'posAll'}};
 function setPic(k,on,keep){
   PIC[k].f.hidden=!on;if(!on&&!keep&&PAD.pins[k]){PAD.pins[k]=false;padPrefs(true);}
@@ -2627,12 +2646,14 @@ if(window.ResizeObserver){const ro=new ResizeObserver(()=>layPics());for(const k
 /* the photo as an image element, loaded once; null when another photo was opened meanwhile */
 async function padPhotoIm(){if(padSrc.img!==S.img){const img=S.img,im=await loadHTMLImage(img.url);if(img!==S.img)return null;padSrc={img,im};}return padSrc.im;}
 async function drawPics(){
-  const r=cur(),ph=isPhoto(r),zp=picOn(PIC.zone),all=!$('#padAll').hidden;if(!S.img||(!zp&&!all))return;
+  const r=cur(),ph=isPhoto(r),zp=picOn(PIC.zone),all=picOn(PIC.all);if(!S.img||(!zp&&!all&&!ph))return;
+  if(ph){const c=$('#padHeroCv'),k=Math.min(1,3000/Math.max(S.img.w,S.img.h)),w=Math.round(S.img.w*k),h=Math.round(S.img.h*k);if(c.width!==w||c.height!==h){c.width=w;c.height=h;}}
   if(!ph)$('#padCap').textContent=`${numOf(r)} ${r.label||'Untitled'}`;if(!ph)$('#padImg').alt=`Zone ${numOf(r)}, ${r.label||'Untitled'}, cut from the photo`;
   const key=[r.id,zp,all,r.color,JSON.stringify(isCluster(r)?members(r).map(z=>z.shape):r.shape)].join();
   if(padShot===key&&padSrc.img===S.img)return;padShot=key;
   try{if(!await padPhotoIm()||padShot!==key)return;
     if(zp)$('#padImg').src=zoneCrop(padSrc.im,r,900).toDataURL('image/jpeg',.9);
+    if(ph)photoLit($('#padHeroCv'),r,3000);
     if(all)photoLit($('#padAllCv'),r,1400);
   }catch(e){padShot='';}
 }
@@ -2652,7 +2673,11 @@ function photoPick(c,e){
   const hit=S.regions.filter(r=>!isCluster(r)&&(r.shape.type==='point'?Math.hypot((r.shape.x-x)*c.width,(r.shape.y-y)*c.height)*k<14:inShape([x,y],r.shape))).sort((p,q)=>area(p.shape)-area(q.shape))[0];
   if(hit)padGo(hit.id);
 }
-$('#padAllCv').onclick=e=>photoPick($('#padAllCv'),e);
+/* the photo can fill the window: show the way down to the text while the names are out of sight */
+function downCue(){const s=$('#padScroll').getBoundingClientRect();$('#padDown').hidden=!padOpen()||!isPhoto(cur())||padTitle.getBoundingClientRect().bottom<s.bottom;}
+$('#padScroll').addEventListener('scroll',downCue,{passive:true});if(window.ResizeObserver)new ResizeObserver(downCue).observe($('#padHero'));
+$('#padDown').onclick=()=>{const s=$('#padScroll');s.scrollTop+=padName.getBoundingClientRect().top-s.getBoundingClientRect().top-Math.round(s.clientHeight*.22);edFocus();downCue();};
+for(const c of ['#padAllCv','#padHeroCv'])$(c).onclick=e=>photoPick($(c),e);
 /* The Big Picture, large: the same viewer in a dialog over three quarters of the page and in a browser tab of its own. It has zoom
    and drag to move. Navigation, which can be turned off, adds the numbers, the zones to click and the list of sections.
    The tab is drawn from here, so nothing is loaded or sent. */
@@ -2667,7 +2692,7 @@ const VWCSS=`.vw{display:flex;flex-direction:column;height:100%;background:#1718
 .vwlist{flex:none;width:236px;margin:0;padding:4px 8px 10px;list-style:none;overflow:auto;border-left:1px solid #2d3036;scrollbar-color:#555 transparent}.vwlist button{display:flex;gap:8px;width:100%;text-align:left;border:0;background:none;padding:6px 8px;border-radius:6px}.vwlist button:hover{background:#26282d}.vwlist [aria-current]{background:#32353b;box-shadow:inset 3px 0 0 #e8703a}.vwlist b{min-width:2.2ch;text-align:right;color:#a9adb5;font-weight:500}
 @media (max-width:700px){.vwmain{flex-direction:column}.vwlist{width:auto;max-height:34%;border-left:0;border-top:1px solid #2d3036}}`;
 let vwTab=null,vwBox=null;const vwDlg=$('#vwDlg');
-const secName=r=>isPhoto(r)?S.photo.label.trim()||'The Big Picture':`${numOf(r)} ${r.label||'Untitled'}`;
+const secName=r=>isPhoto(r)?S.photo.label.trim()||bigName():`${numOf(r)} ${r.label||'Untitled'}`;
 const secGo=id=>{if(padOpen())padGo(id);else select(id);};
 function mkView(host,tab){
   host.innerHTML=`<style>${VWCSS}</style><div class="vw"><div class="vwbar"><span class="vwt" role="status"></span><button type="button" data-v="out" aria-label="Zoom out" title="Zoom out (-)">−</button><button type="button" data-v="fit" title="Show all of it (0)">Fit</button><button type="button" data-v="in" aria-label="Zoom in" title="Zoom in (+)">+</button><button type="button" data-v="nav" title="Show or hide the numbers and the list of sections (N)">Navigation</button>${tab?'':'<button type="button" data-v="tab" title="Open this view in a browser tab of its own">New tab</button><button type="button" class="go" data-v="write" title="Close this and write in the section named here">Write</button><button type="button" data-v="x" aria-label="Close" title="Close (Esc)">×</button>'}</div><div class="vwmain"><div class="vwstage" tabindex="0" role="group" aria-label="The photo"><div class="vwpic"><canvas></canvas><svg aria-hidden="true"></svg><div class="vwn"></div></div></div><ul class="vwlist" aria-label="Sections"></ul></div></div>`;
@@ -2753,7 +2778,7 @@ function padKeys(e){
   if(!padOpen()||dlg.open)return false;const mod=e.ctrlKey||e.metaKey;
   if(e.key==='Escape'&&!e.isComposing){e.preventDefault();if(padPops()||dropPics()){edFocus();return true;}if(pseudoFS){exitFS();return true;}closePad();return true;}
   if(mod&&e.key==='Enter'){e.preventDefault();padStep(e.shiftKey?-1:1);return true;}
-  if(mod&&(e.code==='Slash'||e.key==='/'||e.key==='?')){e.preventDefault();const k=e.shiftKey||isPhoto(cur())?'all':'zone';setPic(k,PIC[k].f.hidden);return true;}
+  if(mod&&(e.code==='Slash'||e.key==='/'||e.key==='?')){e.preventDefault();if(isPhoto(cur())){openView();return true;}const k=e.shiftKey?'all':'zone';setPic(k,PIC[k].f.hidden);return true;}
   if(mod&&e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='f'){e.preventDefault();$('#padFmtBtn').click();return true;}
   return !(mod&&!e.altKey&&!e.shiftKey&&/^[sep]$/i.test(e.key)); /* save, export and print still work */
 }
@@ -2904,7 +2929,7 @@ function updatePromptUI(){
   $('#pFocusLbl').textContent=lbl;$('#pFocus').placeholder=sil?'e.g. chairs, guitar, car':'e.g. back row only, or chairs and windows';
   $('#pOut').value=buildPrompt(o);
   $('#pHow').innerHTML=`<strong>Using ${esc(T.name)}</strong><ol>${T.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><ul>${(sil?SILTIPS:[]).concat(T.tips).map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`;
-  $('#pRef').innerHTML=md(`**Top level:** \`schema\` ("${SCHEMA}"), \`coords\` (normalized, permille or pixels), optional \`image\` {width, height}, optional \`photo\` {title, note} about the whole picture, \`regions\` (list), optional \`comments\`.\n\n**Region:** \`id\`, \`label\`, \`category\`, \`tags\` (list), \`color\` (#rrggbb), \`note\` (Markdown), optional \`parent\` (the id of the zone it sits inside, for subzones numbered 3.1, 3.2), optional \`group\` (true for a grouping zone lettered A, B), plus one geometry. Nested \`children\` lists are read as subzones too.\n\n**Geometry keys the importer understands**\n- \`box\` [x, y, w, h] (also \`bbox\`, as COCO uses)\n- \`box_xyxy\` [x1, y1, x2, y2]\n- \`box_2d\` [ymin, xmin, ymax, xmax] in 0 to 1000 (Gemini style)\n- \`polygon\` [[x, y], ...] (also \`points\`, or COCO \`segmentation\`)\n- \`ellipse\` [cx, cy, rx, ry]\n- \`point\` [x, y]\n\nBoxes given as objects ({x, y, width, height}) also work. The importer guesses the coordinate system when \`coords\` is missing.`);
+  $('#pRef').innerHTML=md(`**Top level:** \`schema\` ("${SCHEMA}"), \`coords\` (normalized, permille or pixels), optional \`image\` {width, height}, optional \`photo\` {title, note, section} about the whole picture, \`regions\` (list), optional \`comments\`.\n\n**Region:** \`id\`, \`label\`, \`category\`, \`tags\` (list), \`color\` (#rrggbb), \`note\` (Markdown), optional \`parent\` (the id of the zone it sits inside, for subzones numbered 3.1, 3.2), optional \`group\` (true for a grouping zone lettered A, B), plus one geometry. Nested \`children\` lists are read as subzones too.\n\n**Geometry keys the importer understands**\n- \`box\` [x, y, w, h] (also \`bbox\`, as COCO uses)\n- \`box_xyxy\` [x1, y1, x2, y2]\n- \`box_2d\` [ymin, xmin, ymax, xmax] in 0 to 1000 (Gemini style)\n- \`polygon\` [[x, y], ...] (also \`points\`, or COCO \`segmentation\`)\n- \`ellipse\` [cx, cy, rx, ry]\n- \`point\` [x, y]\n\nBoxes given as objects ({x, y, width, height}) also work. The importer guesses the coordinate system when \`coords\` is missing.`);
 }
 ['#pTarget','#pTask','#pShape','#pNote','#pFocus','#pCtx','#pVerify','#pGrid','#pKeep'].forEach(s=>$(s).addEventListener('input',updatePromptUI));
 $('#pToImport').onclick=()=>{setTab('data');const o=promptOpts();if(o.task==='silhouettes'||o.task==='update'){const up=o.task==='update'||o.keep;$('#impMode').value=up?'update':'add';$('#impGeo').checked=o.task==='silhouettes'&&up;}$('#impText').focus();};
