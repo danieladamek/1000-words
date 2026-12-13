@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23c2410c%27/%3E%3Crect x=%277%27 y=%277%27 width=%2718%27 height=%2718%27 rx=%272%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%272.5%27 stroke-dasharray=%274 3%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%273%27 fill=%27%23fff%27/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-/* Layout: header on top; neutral dark stage for the photo beside a tabbed side panel (Notes / Data / Prompts). */
+/* Layout: header on top; neutral dark stage for the photo beside a tabbed side panel (Notes / Read all / Prompts / Data). */
 :root{
   --bg:#f2f4f7;--panel:#ffffff;--ink:#14181f;--muted:#586272;--line:#d9dee6;--soft:#eceff4;
   --accent:#c2410c;--accent-ink:#ffffff;--focus:#2563eb;--danger:#b42318;--stage:#1b1e24;
@@ -100,6 +100,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <hr>
           <button type="button" role="menuitem" data-cmd="dup" data-needsel>Duplicate zone<kbd>Ctrl+D</kbd></button>
           <button type="button" role="menuitem" data-cmd="del" data-needsel>Delete zone<kbd>Del</kbd></button>
+          <button type="button" role="menuitem" data-cmd="snap" data-needimg>Snap outlines to edges in the photo</button>
           <button type="button" role="menuitem" data-cmd="group" data-needmulti>Group selected zones<kbd>Ctrl+G</kbd></button>
         </div></div>
       <div class="menu"><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">View</button>
@@ -107,6 +108,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <button type="button" role="menuitemradio" data-cmd="modeEdit" data-edit>Edit mode</button>
           <button type="button" role="menuitemradio" data-cmd="modeView" data-edit>View mode</button>
           <button type="button" role="menuitem" data-cmd="read">Read all notes</button>
+          <button type="button" role="menuitem" data-cmd="pad" data-edit data-needimg>Writing pad<kbd>W</kbd></button>
           <hr>
           <button type="button" role="menuitem" data-cmd="fsPhoto">Photo full screen<kbd>F</kbd></button>
           <button type="button" role="menuitem" data-cmd="fsSide">Notes full screen</button>
@@ -115,6 +117,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <hr>
           <button type="button" role="menuitemcheckbox" data-cmd="outlines">Zone outlines</button>
           <button type="button" role="menuitem" data-cmd="labels">Cycle zone labels</button>
+          <button type="button" role="menuitem" data-cmd="map" data-needimg>Line-drawing map: off, on, only<kbd>M</kbd></button>
           <button type="button" role="menuitemcheckbox" data-cmd="spot">Spotlight the selected zone</button>
           <button type="button" role="menuitem" data-cmd="fit">Fit photo to window</button>
           <button type="button" role="menuitem" data-cmd="fitZone" data-needzone>Fit selected zone to window<kbd>Z</kbd></button>
@@ -122,6 +125,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
       <div class="menu" data-edit><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">AI</button>
         <div class="mlist" role="menu" hidden>
           <button type="button" role="menuitem" data-cmd="prompts">Write a prompt for an AI model…</button>
+          <button type="button" role="menuitem" data-cmd="silhouettes">Silhouettes of people and pets…</button>
           <button type="button" role="menuitem" data-cmd="copyPacket" data-needimg>Copy prompt, then photo</button>
           <button type="button" role="menuitem" data-cmd="pdfPacket" data-needimg>AI packet as one PDF…</button>
           <button type="button" role="menuitem" data-cmd="apiPacket" data-needimg>API request file…</button>
@@ -188,6 +192,16 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .canvas.nooutline .z{fill-opacity:.001;stroke-opacity:0}
 .canvas.nooutline .z:hover,.canvas.nooutline .z.sel{fill-opacity:.24;stroke-opacity:1}
 .canvas.tool-draw .z{cursor:crosshair}
+#mapcv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* map view: the drawing itself is on the canvas; zones are invisible until hovered or selected, but stay clickable */
+.canvas.map .z,.canvas.map.nooutline .z{fill-opacity:.001;stroke-opacity:0}
+.canvas.map .z:hover,.canvas.map.nooutline .z:hover{fill-opacity:.18;stroke-opacity:.7}
+.canvas.map .z.sel,.canvas.map.nooutline .z.sel,.canvas.map .z.msel{fill-opacity:.32;stroke-opacity:1}
+.canvas.map .mk{fill:#fff;stroke:var(--c);vector-effect:non-scaling-stroke}
+.canvas.map .mkt{fill:#14181f;font-family:var(--font);font-weight:650;text-anchor:middle;pointer-events:none}
+.canvas.map .bdg[data-id]{cursor:pointer}
+.canvas.map .bdg.on .mk,.canvas.map .bdg.cur .mk{fill:var(--c)}
+.canvas.map .bdg.on .mkt,.canvas.map .bdg.cur .mkt{fill:#fff}
 .h{fill:#fff;stroke:#0d0f13;stroke-width:1.5;vector-effect:non-scaling-stroke;touch-action:none}
 .draft{fill:rgba(255,255,255,.12);stroke:#fff;stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;pointer-events:none}
 .wire0,.wire{fill:none;vector-effect:non-scaling-stroke;pointer-events:none;stroke-linejoin:round;stroke-linecap:round}
@@ -215,6 +229,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
         <button class="btn" type="button" id="zIn" aria-label="Zoom in">+</button>
         <button class="btn" type="button" id="tOutline" aria-pressed="true" title="Show zone outlines">Outlines</button>
         <button class="btn" type="button" id="tLabels" title="Cycle zone labels">Labels: numbers</button>
+        <button class="btn" type="button" id="tMap" title="Numbered line drawing of the zones: over the photo, then only the drawing (M)">Map: off</button>
         <button class="btn" type="button" id="tSpot" aria-pressed="true" title="Dim everything except the selected zone">Spotlight</button>
         <button class="btn fsb" type="button" id="fsPhoto" title="Show the photo full screen (F)"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg><span>Full screen</span></button>
       </div>
@@ -223,6 +238,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
       <div class="viewport" id="viewport">
         <div class="canvas" id="canvas">
           <img id="photo" alt="The photo being annotated" draggable="false">
+          <canvas id="mapcv" hidden aria-hidden="true"></canvas>
           <svg id="ov" aria-label="Annotation layer"></svg>
         </div>
       </div>
@@ -309,8 +325,8 @@ summary{cursor:pointer;font-weight:500}
       <div class="tabs" role="tablist" aria-label="Side panel">
         <button class="tab" role="tab" id="tb-notes" aria-selected="true" aria-controls="tab-notes" type="button">Notes</button>
         <button class="tab" role="tab" id="tb-read" aria-selected="false" aria-controls="tab-read" type="button">Read all</button>
-        <button class="tab" role="tab" id="tb-data" aria-selected="false" aria-controls="tab-data" type="button" data-edit>Data</button>
         <button class="tab" role="tab" id="tb-prompts" aria-selected="false" aria-controls="tab-prompts" type="button" data-edit>Prompts</button>
+        <button class="tab" role="tab" id="tb-data" aria-selected="false" aria-controls="tab-data" type="button" data-edit>Data</button>
         <span class="tabtools">
           <button class="btn sm" id="wideBtn" type="button" aria-pressed="false" aria-label="Wider panel" title="Make the notes panel wider for long notes"><svg width="14" height="12" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 7h16M5 3 1 7l4 4M13 3l4 4-4 4"/></svg></button>
           <button class="btn sm fsb" id="fsSide" type="button" title="Show the notes panel full screen"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg><span class="vh-only">Full screen</span></button>
@@ -330,6 +346,7 @@ summary{cursor:pointer;font-weight:500}
             <p class="muted" style="margin:10px 0 0">Shift-click or Cmd/Ctrl-click zones on the photo or in the list to add or remove them.</p></div>
           <div id="edForm" hidden>
             <div class="field"><label for="fLabel">Label</label><input type="text" id="fLabel" placeholder="Short name for this zone"></div>
+            <div id="attrs">
             <div class="row" style="margin-bottom:12px">
               <div class="field" style="flex:1;min-width:130px;margin:0"><label for="fCat">Category</label><input type="text" id="fCat" list="cats" placeholder="person, animal, object..."><datalist id="cats"><option>person</option><option>animal</option><option>object</option><option>text</option><option>area</option><option>other</option></datalist></div>
               <div class="field" style="flex:1.4;min-width:140px;margin:0"><label for="fTags">Tags (comma separated)</label><input type="text" id="fTags" placeholder="front row, family"></div>
@@ -339,8 +356,10 @@ summary{cursor:pointer;font-weight:500}
               <div class="row" id="clusterRow" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><input type="checkbox" id="fCluster"><span><label for="fCluster">Show as a cluster</label> <span class="muted">(no box of its own: its zones keep their numbers, show in the group's colour and can be in other groups too)</span></span></div>
               <p class="muted" id="grpInfo" style="margin:8px 0 0" hidden></p></div>
             <div class="field"><span class="lbl">Colour</span><div class="row" id="swatches" role="group" aria-label="Zone colour"></div></div>
+            </div>
             <div class="field">
-              <div class="row" style="justify-content:space-between"><label for="note" class="lbl">Note</label>
+              <div class="row" style="justify-content:space-between"><label for="note" class="lbl">Note</label><span class="spacer"></span>
+                <button type="button" class="btn sm" id="padBtn" title="Write this note in the full-window writing pad (W)">Writing pad</button>
                 <span class="seg"><button type="button" id="wrBtn" aria-pressed="true">Write</button><button type="button" id="pvBtn" aria-pressed="false">Preview</button></span></div>
               <textarea id="note" placeholder="Write a note, a thought, a paragraph or an essay. Markdown works: # headings, **bold**, *italic*, - lists, [[3]] links to zone 3."></textarea>
               <div class="pv md" id="pv" hidden></div>
@@ -381,7 +400,7 @@ summary{cursor:pointer;font-weight:500}
           </section>
           <section class="sec">
             <h3>Export</h3>
-            <p style="margin:0 0 8px"><button class="btn primary" id="exDlgBtn" type="button">Export… shareable page, PDF, Word, picture, Markdown</button></p>
+            <p style="margin:0 0 8px"><button class="btn primary" id="exDlgBtn" type="button" style="white-space:normal;text-align:left">Export… shareable page, PDF, Word, map, picture, Markdown</button></p>
             <p class="muted" style="margin:0 0 8px">Or produce a file here to copy or download:</p>
             <div class="grid2">
               <button class="btn" id="exJson" type="button">Zones as JSON</button>
@@ -411,19 +430,20 @@ summary{cursor:pointer;font-weight:500}
             </select></div>
           <div class="field"><label for="pTask">What to find</label>
             <select id="pTask">
-              <option value="people">Every person</option><option value="animals">Every animal</option><option value="objects">Objects</option>
+              <option value="people">Every person</option><option value="silhouettes">Silhouettes of people and pets (line-drawing map)</option><option value="animals">Every animal</option><option value="objects">Objects</option>
               <option value="text">Text, signs and labels</option><option value="scene">Areas of interest in the scene</option>
               <option value="custom">Something else (describe below)</option><option value="update">Write notes for the zones I already drew</option>
               <option value="spec">Format spec only, for custom instructions</option>
             </select></div>
           <div class="field"><label for="pFocus" id="pFocusLbl">Narrow it down (optional)</label><input type="text" id="pFocus" placeholder="e.g. back row only, or chairs and windows"></div>
-          <div class="row">
+          <label class="row" id="pKeepRow" style="gap:6px;margin-bottom:12px;flex-wrap:nowrap" hidden><input type="checkbox" id="pKeep" checked><span>Trace the zones I already have <span class="muted">(keeps their numbers, labels and notes)</span></span></label>
+          <div class="row" id="pShapeRow">
             <div class="field" style="flex:1;min-width:120px"><label for="pShape">Outlines</label><select id="pShape"><option value="box">Boxes</option><option value="both">Boxes and polygons</option></select></div>
             <div class="field" style="flex:1;min-width:120px"><label for="pNote">Notes</label><select id="pNote"><option value="none">No notes</option><option value="line" selected>One line</option><option value="para">A paragraph</option><option value="essay">An essay</option></select></div>
           </div>
           <div class="field"><label for="pCtx">Context for the model (optional)</label><textarea id="pCtx" rows="3" placeholder="Occasion, place, date, names you know. Example: Family reunion, Florida, November 2010. Front row left to right: ..."></textarea></div>
-          <label class="row" style="gap:6px;margin-bottom:6px"><input type="checkbox" id="pVerify" checked> Ask it to draw and check its own boxes if it can run code</label>
-          <label class="row" style="gap:6px;margin-bottom:12px"><input type="checkbox" id="pGrid"> I will also attach the grid copy of the photo (more precise)</label>
+          <label class="row" style="gap:6px;margin-bottom:6px;flex-wrap:nowrap"><input type="checkbox" id="pVerify" checked><span>Ask it to draw and check its own zones if it can run code</span></label>
+          <label class="row" style="gap:6px;margin-bottom:12px;flex-wrap:nowrap"><input type="checkbox" id="pGrid"><span>I will also attach the grid copy of the photo (more precise)</span></label>
           <textarea id="pOut" class="out" rows="12" readonly aria-label="Generated prompt"></textarea>
           <div class="row" style="margin-top:8px"><button class="btn primary" id="pCopy" type="button">Copy prompt, then photo</button><button class="btn" id="pGridBtn" type="button">Make grid copy of photo</button><button class="btn" id="pToImport" type="button">Go to Import</button></div>
           <div class="row" style="margin-top:6px"><span class="muted">Or take it as one file:</span><button class="btn sm" id="pPdf" type="button">AI packet (PDF)</button><button class="btn sm" id="pApi" type="button">API request (.json)</button></div>
@@ -434,6 +454,78 @@ summary{cursor:pointer;font-weight:500}
       </div>
     </aside>
   </main>
+</div>
+
+<style>
+/* Writing pad: one zone's note in a full window. A narrow measure, generous line height and quiet controls that fade while typing. */
+.pad{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:var(--panel);color:var(--ink)}
+.pad,.pad[data-paper="light"]{--panel:#fbfaf7;--bg:#f5f2ec;--ink:#24211c;--muted:#6b655b;--line:#e4ded2;--soft:#f1ede4;color-scheme:light}
+.pad[data-paper="sepia"]{--panel:#f5ecd9;--bg:#efe4cd;--ink:#3b2f20;--muted:#6f5d44;--line:#ddceb1;--soft:#ebdfc6}
+.pad[data-paper="dark"]{--panel:#17181b;--bg:#1d1f23;--ink:#dad7d0;--muted:#98938a;--line:#2f3136;--soft:#24262b;--accent:#fb923c;--accent-ink:#1a0e05;--focus:#7aa2ff;color-scheme:dark}
+.padbar,.padfoot{flex:none;display:flex;align-items:center;gap:4px;padding:8px 14px;transition:opacity .35s;position:relative;z-index:3}
+.padfoot{justify-content:space-between;gap:12px;color:var(--muted);font-size:13px}
+.padfoot .pbtn{max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+.pad.quiet .padbar:not(:hover):not(:focus-within),.pad.quiet .padfoot:not(:hover):not(:focus-within){opacity:.12}
+.pbtn{border:0;background:none;padding:6px 11px;border-radius:6px;cursor:pointer;color:var(--muted);white-space:nowrap}
+.pbtn:hover,.pbtn[aria-expanded="true"],.pbtn[aria-pressed="true"]{background:var(--soft);color:var(--ink)}
+.pwrap{position:relative}
+.ppop{position:absolute;left:0;top:calc(100% + 6px);width:340px;max-width:calc(100vw - 28px);max-height:min(72vh,620px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.22);padding:12px;z-index:5}
+.ppop .list{padding:6px 0 0;max-height:min(56vh,480px)}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.prow:last-child{margin-bottom:0}
+.prow .seg button{padding:5px 10px;font-size:13px}
+.padscroll{flex:1;min-height:0;overflow:auto;padding:0 24px}
+.padcol{max-width:calc(var(--pw,66)*.86ch);margin:0 auto;padding:9vh 0 48vh;font-family:var(--pf);font-size:calc(var(--ps,19)*1px);line-height:1.65}
+.padtitle{display:block;width:100%;border:0!important;outline:0!important;background:none!important;padding:0!important;margin:0 0 .7em;resize:none;overflow:hidden;font-family:inherit;font-size:1.55em;font-weight:650;line-height:1.25;color:var(--ink)}
+.padnum{font:600 13px var(--font);letter-spacing:.04em;color:var(--muted);margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.padtext{display:grid}
+.padtext>*{grid-area:1/1;margin:0;padding:0!important;border:0!important;font:inherit;line-height:inherit;letter-spacing:inherit;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;tab-size:4;min-height:40vh;width:100%}
+.padtext textarea{background:none;resize:none;overflow:hidden;outline:0!important;height:100%;color:var(--ink);caret-color:var(--accent);display:block}
+.padmirror{visibility:hidden;pointer-events:none;color:var(--ink)}
+.pad.dim .padmirror{visibility:visible}
+.pad.dim .padtext textarea{color:transparent}
+.pad.dim .padmirror .far{opacity:.36}
+.padtext textarea::placeholder{color:var(--muted);opacity:.8}
+.pad.reading .padtext{display:none}
+.padpic{position:fixed;z-index:2;width:320px;min-width:180px;max-width:70vw;resize:horizontal;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 32px rgba(0,0,0,.2);margin:0}
+.padpic img{display:block;width:100%;max-height:62vh;object-fit:contain;background:var(--soft)}
+.padpic figcaption{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 10px;font-size:12.5px;color:var(--muted);cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+.padpic figcaption .itx{margin-right:auto}
+.padpic .pbtn{padding:3px 8px;font-size:12.5px}
+@media (min-width:1001px){.pad.beside .padscroll{padding-right:372px}}
+@media (min-width:1500px){.pad.beside .padscroll{padding-right:24px}}
+@media (max-width:1000px){.padpic{position:relative;inset:auto!important;width:auto!important;max-width:none;margin:0 14px;resize:none;flex:none}.padpic img{max-height:26vh}.padpic figcaption{cursor:default}}
+@media (max-width:640px){.padbar{flex-wrap:wrap}.padcol{padding-top:3vh}.padfoot .pbtn{max-width:30vw}.ppop{position:fixed;left:14px;top:96px}}
+</style>
+<div class="pad" id="pad" role="dialog" aria-modal="true" aria-label="Writing pad" hidden>
+  <div class="padbar" id="padBar">
+    <div class="pwrap"><button type="button" class="pbtn" id="ppSec" aria-expanded="false" aria-controls="popSec">Sections</button>
+      <div class="ppop" id="popSec" hidden><input type="search" id="padQ" placeholder="Find a section" aria-label="Find a section"><ul class="list" id="padList"></ul></div></div>
+    <div class="pwrap"><button type="button" class="pbtn" id="ppAtt" aria-expanded="false" aria-controls="popAtt">Details</button>
+      <div class="ppop" id="popAtt" hidden><div id="padAttrs"></div></div></div>
+    <button type="button" class="pbtn" id="padPhoto" aria-pressed="false" title="Show this zone’s part of the photo (Ctrl+/)">Photo</button>
+    <div class="pwrap"><button type="button" class="pbtn" id="ppLook" aria-expanded="false" aria-controls="popLook">Appearance</button>
+      <div class="ppop" id="popLook" hidden>
+        <div class="prow"><span>Paper</span><span class="seg" role="group" aria-label="Paper" data-pref="paper"><button type="button" data-v="auto">Auto</button><button type="button" data-v="light">Light</button><button type="button" data-v="sepia">Sepia</button><button type="button" data-v="dark">Dark</button></span></div>
+        <div class="prow"><span>Typeface</span><span class="seg" role="group" aria-label="Typeface" data-pref="font"><button type="button" data-v="serif">Serif</button><button type="button" data-v="sans">Sans</button><button type="button" data-v="mono">Mono</button></span></div>
+        <div class="prow"><span>Text size</span><span class="seg" role="group" aria-label="Text size"><button type="button" id="padSm" aria-label="Smaller text">A−</button><button type="button" id="padLg" aria-label="Larger text">A+</button></span></div>
+        <div class="prow"><span>Line length</span><span class="seg" role="group" aria-label="Line length" data-pref="width"><button type="button" data-v="54">Short</button><button type="button" data-v="66">Medium</button><button type="button" data-v="78">Long</button></span></div>
+        <label class="prow" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="padType"> Keep the line I am writing in the middle</label>
+        <label class="prow" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="padDim"> Dim the other paragraphs</label>
+      </div></div>
+    <span class="spacer"></span>
+    <button type="button" class="pbtn" id="padRead" aria-pressed="false" title="See the note with its formatting">Preview</button>
+    <button type="button" class="pbtn" id="padFS" title="Use the whole screen"><span>Full screen</span></button>
+    <button type="button" class="btn sm" id="padDone" title="Back to the photo (Esc)">Done</button>
+  </div>
+  <figure class="padpic" id="padPic" hidden><img id="padImg" alt=""><figcaption id="padGrip"><span class="itx" id="padCap"></span><button type="button" class="pbtn" id="padPin" aria-pressed="false" title="Keep the picture open while you write and move between sections">Pin</button><button type="button" class="pbtn" id="padPicX" aria-label="Close the picture">×</button></figcaption></figure>
+  <div class="padscroll" id="padScroll"><div class="padcol">
+    <p class="padnum"><span class="dot" id="padDot"></span><span id="padNum"></span></p>
+    <textarea class="padtitle" id="padTitle" rows="1" placeholder="Untitled" aria-label="Section title"></textarea>
+    <div class="padtext"><div class="padmirror" id="padMirror" aria-hidden="true"></div><textarea id="padNote" spellcheck="true" aria-label="Note" placeholder="Start writing…"></textarea></div>
+    <div class="md" id="padMd" hidden></div>
+  </div></div>
+  <div class="padfoot" id="padFoot"><button type="button" class="pbtn" id="padPrev" title="Previous section (Ctrl+Shift+Enter)"></button><span id="padWC" role="status"></span><button type="button" class="pbtn" id="padNext" title="Next section (Ctrl+Enter)"></button></div>
 </div>
 
 <style>
@@ -451,7 +543,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .exopt.on{border-color:var(--accent);background:var(--soft)}
 .exopt input{margin-top:4px}
 .exopt .muted{font-size:12.5px;line-height:1.35}
-.exrow{gap:8px 16px;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)}
+.exrow{position:sticky;bottom:-10px;background:var(--panel);padding-bottom:8px;gap:8px 16px;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)}
 @media (max-width:900px){
   body{overflow:auto}
   .app{height:auto;min-height:100%;display:block}
@@ -489,7 +581,7 @@ const FENCE='```';
 const SCHEMA='photo-annotations/1';
 
 /* ---------- state ---------- */
-const S={img:null,regions:[],sel:null,mode:'edit',tool:'select',zoom:1,fit:true,outlines:true,labels:1,spot:true,hist:[],fut:[],filter:'',sample:false,out:null,tab:'notes',multi:[]};
+const S={img:null,regions:[],sel:null,mode:'edit',tool:'select',zoom:1,fit:true,outlines:true,labels:1,spot:true,map:0,hist:[],fut:[],filter:'',sample:false,out:null,tab:'notes',multi:[]};
 let uid=1;
 const newId=()=>{let id;do{id='r'+(uid++)}while(S.regions.some(r=>r.id===id));return id;};
 const byId=id=>S.regions.find(r=>r.id===id);
@@ -726,21 +818,35 @@ function shapeSVG(s,attr,k){
     default:return`<circle ${attr} cx="${s.x*W}" cy="${s.y*H}" r="${8/k}"/>`;
   }
 }
+/* an SVG path for a zone, usable in SVG and (as a Path2D) on a canvas. Traced outlines are drawn as smooth curves that keep sharp corners. */
+function shapeD(s,W,H){
+  const f=v=>Math.round(v*10)/10;
+  if(s.type==='box'){const x=s.x*W,y=s.y*H,w=s.w*W,h=s.h*H,q=Math.min(w,h)*.06;return`M${f(x+q)} ${f(y)}H${f(x+w-q)}Q${f(x+w)} ${f(y)} ${f(x+w)} ${f(y+q)}V${f(y+h-q)}Q${f(x+w)} ${f(y+h)} ${f(x+w-q)} ${f(y+h)}H${f(x+q)}Q${f(x)} ${f(y+h)} ${f(x)} ${f(y+h-q)}V${f(y+q)}Q${f(x)} ${f(y)} ${f(x+q)} ${f(y)}Z`;}
+  if(s.type!=='polygon'){const p=s.type==='point',cx=(p?s.x:s.cx)*W,cy=(p?s.y:s.cy)*H,rx=p?Math.max(W,H)*.008:s.rx*W,ry=p?rx:s.ry*H;return`M${f(cx-rx)} ${f(cy)}A${f(rx)} ${f(ry)} 0 1 0 ${f(cx+rx)} ${f(cy)}A${f(rx)} ${f(ry)} 0 1 0 ${f(cx-rx)} ${f(cy)}Z`;}
+  const P=s.pts.map(p=>[p[0]*W,p[1]*H]).filter((p,i,a)=>{const q=a[(i+1)%a.length];return Math.hypot(p[0]-q[0],p[1]-q[1])>.05;}),n=P.length;
+  if(n<3)return'';
+  const T=P.map((p,i)=>{const a=P[(i-1+n)%n],b=P[(i+1)%n],ux=p[0]-a[0],uy=p[1]-a[1],vx=b[0]-p[0],vy=b[1]-p[1],lu=Math.hypot(ux,uy),lv=Math.hypot(vx,vy);
+    if((ux*vx+uy*vy)/(lu*lv)<.45)return[0,0];const tx=ux/lu+vx/lv,ty=uy/lu+vy/lv,l=Math.hypot(tx,ty)||1;return[tx/l,ty/l];});
+  let d=`M${f(P[0][0])} ${f(P[0][1])}`;
+  for(let i=0;i<n;i++){const j=(i+1)%n,a=P[i],b=P[j],l=Math.hypot(b[0]-a[0],b[1]-a[1])*.33;d+=`C${f(a[0]+T[i][0]*l)} ${f(a[1]+T[i][1]*l)} ${f(b[0]-T[j][0]*l)} ${f(b[1]-T[j][1]*l)} ${f(b[0])} ${f(b[1])}`;}
+  return d+'Z';
+}
 const CUR={nw:'nwse-resize',se:'nwse-resize',ne:'nesw-resize',sw:'nesw-resize',n:'ns-resize',s:'ns-resize',e:'ew-resize',w:'ew-resize'};
 function render(){
   if(!S.img)return;
   syncClusters();
   const W=S.img.w,H=S.img.h,k=S.zoom;ov.setAttribute('viewBox',`0 0 ${W} ${H}`);$('#zZone').setAttribute('aria-pressed',String(!!S.zf&&!S.fit));
   const sel=byId(S.sel),view=S.mode==='view';let out='';
-  if(S.spot&&sel)out+=`<defs><mask id="spot"><rect width="${W}" height="${H}" fill="#fff"/>${(S.multi.length?S.multi.map(byId).filter(Boolean):[sel]).flatMap(z=>isCluster(z)?members(z):[z,...descendants(z)]).filter(z=>!isCluster(z)).map(z=>shapeSVG(z.shape,'fill="#000"',k)).join('')}</mask></defs><rect width="${W}" height="${H}" fill="rgba(0,0,0,${view?.58:.4})" mask="url(#spot)" pointer-events="none"/>`;
-  const order=S.regions.filter(r=>!isCluster(r)).map((r,i)=>({r,i})).sort((a,b)=>area(b.r.shape)-area(a.r.shape));
+  if(S.spot&&sel&&!S.map)out+=`<defs><mask id="spot"><rect width="${W}" height="${H}" fill="#fff"/>${(S.multi.length?S.multi.map(byId).filter(Boolean):[sel]).flatMap(z=>isCluster(z)?members(z):[z,...descendants(z)]).filter(z=>!isCluster(z)).map(z=>shapeSVG(z.shape,'fill="#000"',k)).join('')}</mask></defs><rect width="${W}" height="${H}" fill="rgba(0,0,0,${view?.58:.4})" mask="url(#spot)" pointer-events="none"/>`;
+  const order=S.map?mapOrder().map(r=>({r})):S.regions.filter(r=>!isCluster(r)).map((r,i)=>({r,i})).sort((a,b)=>area(b.r.shape)-area(a.r.shape));
   const hl=isCluster(sel)?new Set(members(sel).map(z=>z.id)):null;
   /* a zone in a further group gets a ring in that group's colour */
   const rings=new Map();for(const g of S.regions)if(isCluster(g))for(const z of members(g))if(g.color!==z.color){if(!rings.has(z.id))rings.set(z.id,[]);if(!rings.get(z.id).includes(g.color))rings.get(z.id).push(g.color);}
-  for(const {r} of order){const cs=rings.get(r.id);if(cs)cs.map((c,j)=>[c,9+6*j]).reverse().forEach(([c,w])=>{out+=shapeSVG(r.shape,`class="ring" stroke-width="${w}" style="--c:${esc(c)}"`,k);});}
-  for(const {r} of order)out+=shapeSVG(r.shape,`class="z${r.id===S.sel||(hl&&hl.has(r.id))?' sel':''}${S.multi.includes(r.id)?' msel':''}" data-id="${esc(r.id)}" style="--c:${esc(r.color)}"`,k);
+  if(!S.map)for(const {r} of order){const cs=rings.get(r.id);if(cs)cs.map((c,j)=>[c,9+6*j]).reverse().forEach(([c,w])=>{out+=shapeSVG(r.shape,`class="ring" stroke-width="${w}" style="--c:${esc(c)}"`,k);});}
+  for(const {r} of order)out+=(S.map?(q,a)=>`<path ${a} d="${shapeD(q,W,H)}"/>`:shapeSVG)(r.shape,`class="z${r.id===S.sel||(hl&&hl.has(r.id))?' sel':''}${S.multi.includes(r.id)?' msel':''}" data-id="${esc(r.id)}" style="--c:${esc(r.color)}"`,k);
   for(const z of S.multi.map(byId).filter(Boolean).flatMap(z=>isCluster(z)?members(z):[z]))out+=shapeSVG(z.shape,'class="ants0"',k)+shapeSVG(z.shape,'class="ants"',k);
-  if(S.labels){
+  if(S.labels&&S.map)out+=mapBadges(W,H,k,view||S.tool==='select');
+  else if(S.labels){
     const fs=12/k,bh=19/k,nums=numMap();const pick=view||S.tool==='select';
     const pos=new Map(),lab=r=>{const n=nums.get(r.id),txt=S.labels===2&&r.label?`${n} ${r.label}`:n;const t=txt.length>34?txt.slice(0,33)+'…':txt;return {t,bw:(t.length*7.2+10)/k};};
     const draw=(r,x,y,t,bw,cl)=>{out+=`<g class="bdg${cl?' grp':''}${S.multi.includes(r.id)?' on':''}"${pick?` data-id="${esc(r.id)}"`:' pointer-events="none"'}${cl?` style="--c:${esc(r.color)}"`:''}><rect class="badge" x="${x}" y="${y}" width="${bw}" height="${bh}" rx="${3/k}"/><text class="badget" x="${x+5/k}" y="${y+bh*0.72}" font-size="${fs}">${esc(t)}</text></g>`;};
@@ -782,8 +888,87 @@ function render(){
   }
   ov.innerHTML=out;
   ov.classList.toggle('draw',!view&&S.tool!=='select');
-  canvas.classList.toggle('nooutline',!S.outlines);
+  canvas.classList.toggle('nooutline',!S.outlines);canvas.classList.toggle('map',!!S.map);mapView();
   canvas.classList.toggle('tool-draw',!view&&S.tool!=='select');
+}
+
+/* ---------- line-drawing map ----------
+   Zones drawn as numbered silhouettes, like the key printed beside a group portrait. The same drawing is used on the photo stage,
+   as a picture, as an SVG and at the front of exported documents. Outlines and numbers only, nothing inside them. */
+const INK='#1d2127';
+/* the point deepest inside a zone, as fractions of the photo: where its number goes */
+function labelPoint(s){
+  const b=bbox(s);if(s.type!=='polygon')return[(b[0]+b[2])/2,(b[1]+b[3])/2];
+  const W=S.img.w,H=S.img.h,P=s.pts.map(p=>[p[0]*W,p[1]*H]);let best=null,bd=-Infinity,X0=b[0]*W,Y0=b[1]*H,w=(b[2]-b[0])*W,h=(b[3]-b[1])*H;
+  const dist=(x,y)=>{let c=false,m=Infinity;for(let i=0,j=P.length-1;i<P.length;j=i++){const p=P[i],q=P[j];if((p[1]>y)!==(q[1]>y)&&x<(q[0]-p[0])*(y-p[1])/(q[1]-p[1])+p[0])c=!c;
+    const dx=q[0]-p[0],dy=q[1]-p[1],t=clamp(((x-p[0])*dx+(y-p[1])*dy)/((dx*dx+dy*dy)||1e-9)),e=(x-p[0]-t*dx)**2+(y-p[1]-t*dy)**2;if(e<m)m=e;}return c?Math.sqrt(m):-Math.sqrt(m);};
+  for(let pass=0;pass<3;pass++){const N=pass?6:12;for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const x=X0+w*i/N,y=Y0+h*j/N,d=dist(x,y);if(d>bd+1e-6){bd=d;best=[x,y];}}w/=5;h/=5;X0=best[0]-w/2;Y0=best[1]-h/2;}
+  return[clamp(best[0]/W),clamp(best[1]/H)];
+}
+/* Back to front, by how low in the photo a zone reaches (lower is usually nearer the camera). A zone that lies inside another,
+   or a much smaller one that overlaps it (a pet or a child in front of someone), goes on top of it. */
+function mapOrder(){
+  const zs=S.regions.filter(r=>!isCluster(r)),A=new Map(zs.map(z=>[z,area(z.shape)])),B=new Map(zs.map(z=>[z,bbox(z.shape)])),key=new Map(),done=[];
+  for(const z of [...zs].sort((x,y)=>A.get(y)-A.get(x))){
+    const b=B.get(z),pts=samplePts(z.shape);let k=b[3];
+    for(const o of done){const c=B.get(o);if(key.get(o)<k||c[0]>b[2]||c[2]<b[0]||c[1]>b[3]||c[3]<b[1])continue;
+      const f=pts.filter(q=>inShape(q,o.shape)).length/pts.length;if(f===1||(f>.15&&A.get(z)<A.get(o)*.45))k=key.get(o)+1e-6;}
+    key.set(z,k);done.push(z);
+  }
+  return zs.sort((x,y)=>key.get(x)-key.get(y));
+}
+const zPath=(s,W,H)=>new Path2D(shapeD(s,W,H));
+function drawMap(g,W,H,o={}){
+  const u=Math.max(W,H)/1000,lw=Math.max(1.2,2*u);
+  g.save();g.lineJoin=g.lineCap='round';g.fillStyle='#ffffff';g.fillRect(0,0,W,H);
+  if(o.photo){g.globalAlpha=.42;g.drawImage(o.photo,0,0,W,H);g.globalAlpha=1;}
+  for(const r of mapOrder()){
+    const p=zPath(r.shape,W,H),box=r.shape.type==='box';
+    if(!o.photo){g.fillStyle='#ffffff';g.fill(p);}
+    else{g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=lw*2.4;g.stroke(p);}
+    /* a box is only a frame around something, so it is dashed; a traced outline is solid */
+    g.strokeStyle=box?'#7b8490':INK;g.lineWidth=box?lw*.7:lw;g.setLineDash(box?[6*u,5*u]:[]);g.stroke(p);g.setLineDash([]);
+  }
+  g.restore();
+}
+let mapKey='',mapRAF=0;
+function mapView(){
+  const c=$('#mapcv');if(!S.map||!S.img){c.hidden=true;mapKey='';return;}
+  const m=Math.max(S.img.w,S.img.h),px=Math.min(2400,m*Math.max(S.zoom*(devicePixelRatio||1),.2)),size=Math.max(600,Math.ceil(px/400)*400);
+  const key=[S.map,size,S.img.url.slice(0,80),JSON.stringify(S.regions.map(r=>[r.shape,isCluster(r)]))].join('|');
+  c.hidden=false;if(key===mapKey)return;mapKey=key;cancelAnimationFrame(mapRAF);
+  mapRAF=requestAnimationFrame(()=>{if(!S.map||!S.img)return;const k=size/m;c.width=Math.round(S.img.w*k);c.height=Math.round(S.img.h*k);drawMap(c.getContext('2d'),c.width,c.height,{photo:S.map===1?photo:null});});
+}
+function mapBadges(W,H,k,pick){
+  const nums=numMap(),pos=new Map();let out='';
+  const mk=(r,x,y,t)=>{const rad=Math.max(10,t.length*3.7+4)/k;out+=`<g class="bdg${S.multi.includes(r.id)?' on':''}${r.id===S.sel?' cur':''}"${pick?` data-id="${esc(r.id)}"`:' pointer-events="none"'} style="--c:${esc(r.color)}"><circle class="mk" cx="${x}" cy="${y}" r="${rad}" stroke-width="2"/><text class="mkt" x="${x}" y="${y+4.1/k}" font-size="${11.5/k}">${esc(t)}</text></g>`;
+    if(S.labels===2&&r.label){const l=r.label.length>28?r.label.slice(0,27)+'…':r.label;out+=`<text class="mkt" x="${x}" y="${y+rad+12/k}" font-size="${11/k}" stroke="#fff" stroke-width="${3/k}" paint-order="stroke" pointer-events="none">${esc(l)}</text>`;}return rad;};
+  for(const r of S.regions)if(!isCluster(r)){const p=labelPoint(r.shape),x=p[0]*W,y=p[1]*H;pos.set(r.id,[x,y,mk(r,x,y,nums.get(r.id))]);}
+  for(const r of S.regions)if(isCluster(r)){const f=members(r).sort((a,b)=>nums.get(a.id).localeCompare(nums.get(b.id),undefined,{numeric:true}))[0],q=f&&pos.get(f.id);if(!q)continue;const rad=mk(r,q[0]-q[2]-12/k,q[1],nums.get(r.id));q[0]-=rad*2+3/k;}
+  return out;
+}
+function setMap(v){S.map=v;const n=['off','on','only'][v];$('#tMap').textContent='Map: '+n;$('#tMap').setAttribute('aria-pressed',String(!!v));render();
+  if(v&&S.regions.length){const bx=S.regions.filter(r=>!isCluster(r)&&r.shape.type==='box').length;if(bx&&S.mode==='edit')$('#hint').textContent=`${bx===1?'1 zone is':bx+' zones are'} still a plain box (dashed). For real silhouettes, trace with Outline or Lasso, or use the Silhouettes prompt in the Prompts tab.`;}else if(!v)updateTools();}
+$('#tMap').onclick=()=>setMap((S.map+1)%3);
+
+/* Snap outlines to the photo: pull each point of a traced outline to the strongest edge close by, then follow the edges between them.
+   Uses the lasso's edge map. An outline that would change size a lot is left alone, since that means it caught the wrong edge. */
+function snapShape(s){
+  const E=edgeMap();if(!E.cost||s.type!=='polygon')return null;
+  const b=bbox(s),R=Math.round(clamp(Math.min((b[2]-b[0])*E.w,(b[3]-b[1])*E.h)*.07,2,14)),G=s.pts.map(toG),D=[];
+  G.forEach((p,i)=>{const q=G[(i+1)%G.length],n=Math.max(1,Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/22));for(let j=0;j<n;j++)D.push([Math.round(p[0]+(q[0]-p[0])*j/n),Math.round(p[1]+(q[1]-p[1])*j/n)]);});
+  const A=D.map(p=>snapG(p,R)).filter((p,i,a)=>{const q=a[(i+1)%a.length];return p[0]!==q[0]||p[1]!==q[1];});if(A.length<3)return null;
+  const out=[];A.forEach((p,i)=>{const w=wirePath(p,A[(i+1)%A.length]);for(let j=0;j<w.length-1;j++)out.push(w[j]);});
+  let tol=1.1,pts=simplifyPts([...out,out[0]],tol);while(pts.length>141&&tol<40){tol*=1.35;pts=simplifyPts([...out,out[0]],tol);}pts.pop();if(pts.length<3)return null;
+  const r={type:'polygon',pts:pts.map(q=>{const f=fromG(q);return[rd(f[0]),rd(f[1])];})},k=area(r)/(area(s)||1e-9);return k>.75&&k<1.33?r:null;
+}
+function snapOutlines(){
+  if(!S.img||S.mode!=='edit')return;
+  const pick=(S.multi.length?S.multi:[S.sel]).map(byId).filter(Boolean).flatMap(z=>isCluster(z)?members(z):[z]),zs=(pick.length?pick:S.regions).filter(z=>z.shape.type==='polygon');
+  if(!zs.length){$('#hint').textContent=pick.length?'Only traced outlines can be snapped. Select an outline, or nothing to snap them all.':'There are no traced outlines to snap yet.';return;}
+  if(!edgeMap().cost){$('#hint').textContent='This photo’s pixels cannot be read here, so outlines cannot be snapped.';return;}
+  let n=0;mutate(()=>{for(const z of zs){const q=snapShape(z.shape);if(q){z.shape=q;n++;}}});
+  $('#hint').textContent=`Snapped ${n} of ${zs.length} outline${zs.length===1?'':'s'} to edges in the photo.${n<zs.length?' The others had no clear edge close enough and were left alone.':''} Ctrl+Z undoes it.`;
 }
 
 /* ---------- interaction ---------- */
@@ -939,9 +1124,9 @@ function edgeMap(){
 const toG=p=>[clamp(Math.round(p[0]*EM.w-.5),0,EM.w-1),clamp(Math.round(p[1]*EM.h-.5),0,EM.h-1)];
 const fromG=q=>[clamp((q[0]+.5)/EM.w),clamp((q[1]+.5)/EM.h)];
 const gridPx=()=>S.zoom*S.img.w/EM.w;
-function snapG(q){
+function snapG(q,rr){
   if(!EM.gn)return q;
-  const r=clamp(Math.round(7/gridPx()),1,12),w=EM.w,h=EM.h;let best=q,bv=0.18;
+  const r=rr||clamp(Math.round(7/gridPx()),1,12),w=EM.w,h=EM.h;let best=q,bv=0.18;
   for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
     const x=q[0]+dx,y=q[1]+dy,dd=dx*dx+dy*dy;if(x<0||y<0||x>=w||y>=h||dd>r*r)continue;
     const v=EM.gn[y*w+x]-0.25*Math.sqrt(dd)/r;if(v>bv){bv=v;best=[x,y];}
@@ -1099,10 +1284,10 @@ $('#fileIn').onchange=e=>{openFile(e.target.files[0]);e.target.value='';};
 /* ---------- side panel: tabs ---------- */
 function setTab(t){
   S.tab=t;
-  for(const n of ['notes','read','data','prompts']){$('#tb-'+n).setAttribute('aria-selected',String(n===t));$('#tab-'+n).classList.toggle('on',n===t);}
+  for(const n of ['notes','read','prompts','data']){$('#tb-'+n).setAttribute('aria-selected',String(n===t));$('#tab-'+n).classList.toggle('on',n===t);}
   if(t==='read')renderRead();
 }
-['notes','read','data','prompts'].forEach(n=>$('#tb-'+n).onclick=()=>setTab(n));
+['notes','read','prompts','data'].forEach(n=>$('#tb-'+n).onclick=()=>setTab(n));
 $('#wideBtn').onclick=()=>{const w=$('#main').classList.toggle('wide');$('#wideBtn').setAttribute('aria-pressed',String(w));};
 
 /* ---------- list + editor ---------- */
@@ -1205,11 +1390,13 @@ function renderAll(opts={}){
   render();renderList();if(opts.editor!==false)renderEditor();if(S.tab==='read'&&opts.editor!==false)renderRead();
   $('#undoBtn').disabled=!S.hist.length;$('#redoBtn').disabled=!S.fut.length;$('#zZone').disabled=!byId(S.sel);
   if(opts.editor===false){const r=byId(S.sel);if(r)geoText(r);}
+  if(padOpen())renderPad();
 }
 function changed(opts){renderAll(opts);scheduleSave();updatePromptUI();}
 
 /* ---------- keyboard ---------- */
 document.addEventListener('keydown',e=>{
+  if(padKeys(e))return;
   const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&!dlg.open){
     const k=e.key.toLowerCase(),ro=document.body.classList.contains('ro');
@@ -1243,6 +1430,8 @@ document.addEventListener('keydown',e=>{
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey){
     if(k==='f'||k==='F'){e.preventDefault();toggleFS($('#stage'));return;}
     if(k==='\\'){e.preventDefault();showSide(!sideOpen());return;}
+    if((k==='m'||k==='M')&&S.img){e.preventDefault();$('#tMap').click();return;}
+    if((k==='w'||k==='W')&&S.img&&!document.body.classList.contains('ro')){e.preventDefault();openPad();return;}
     if((k==='z'||k==='Z')&&S.img&&byId(S.sel)){e.preventDefault();fitZone();return;}
   }
   if(S.mode==='view'||!S.sel){
@@ -1266,7 +1455,7 @@ stage.addEventListener('dragenter',e=>{if([...(e.dataTransfer?.types||[])].inclu
 stage.addEventListener('dragleave',()=>{dc=Math.max(0,dc-1);if(!dc)$('#dropmask').hidden=true;});
 stage.addEventListener('dragover',e=>e.preventDefault());
 stage.addEventListener('drop',e=>{e.preventDefault();dc=0;$('#dropmask').hidden=true;const f=e.dataTransfer.files[0];if(f)openFile(f);});
-document.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(x=>/^image\//.test(x.type));if(f){e.preventDefault();openFile(f);}});
+document.addEventListener('paste',e=>{if(padOpen())return;const f=[...(e.clipboardData?.files||[])].find(x=>/^image\//.test(x.type));if(f){e.preventDefault();openFile(f);}});
 
 /* ---------- serialization ---------- */
 function ser(r,mode,forPrompt){
@@ -1306,6 +1495,10 @@ function extractJSON(text){
   for(const f of fences){v=tryParse(f);if(v!==undefined)return v;}
   const a=t.search(/[\[{]/);
   if(a>=0){const close=t[a]==='{'?'}':']',b=t.lastIndexOf(close);if(b>a){v=tryParse(t.slice(a,b+1));if(v!==undefined)return v;}}
+  /* a long reply can stop in the middle: keep the regions that are complete */
+  if(a>=0){const st=[];let q=false,es=false,end=-1,tail='';for(let i=a;i<t.length;i++){const c=t[i];if(q){if(es)es=false;else if(c==='\\')es=true;else if(c==='"')q=false;continue;}
+      if(c==='"')q=true;else if(c==='{'||c==='[')st.push(c==='{'?'}':']');else if(c==='}'||c===']'){if(st.pop()!==c)break;if(c==='}'&&st.length&&st.length<=2&&st[st.length-1]===']'){end=i+1;tail=[...st].reverse().join('');}}}
+    if(end>0){v=tryParse(t.slice(a,end)+tail);const l=Array.isArray(v)?v:v&&Object.values(v).find(Array.isArray);if(l&&l.length){Object.defineProperty(v,'cutOff',{value:l.length});return v;}}}
   throw new Error('Could not find valid JSON in that text. Ask the model to reply with a single JSON code block.');
 }
 const modeName=s=>{if(typeof s!=='string')return null;s=s.toLowerCase();if(/norm|fraction|0-1|relative|unit/.test(s))return'normalized';if(/percent|%/.test(s))return'percent';if(/permille|1000/.test(s))return'permille';if(/pixel|px|absolute/.test(s))return'pixels';return null;};
@@ -1354,8 +1547,9 @@ function apiReply(r){
 }
 function parseAnnotations(text,dims){
   const warn=[];let root=extractJSON(text),list=null,meta={};
+  const cut=()=>{if(root&&root.cutOff)warn.push(`The reply was cut off: the ${root.cutOff===1?'1 complete region was':root.cutOff+' complete regions were'} read. Ask the model for the rest and import that too.`);};cut();
   const inner=apiReply(root);
-  if(inner!==null){if(!inner.trim())throw new Error('The AI response has no text in it. It may have been cut off or refused; check the file.');root=extractJSON(inner);warn.push('Read the model’s reply out of the API response.');}
+  if(inner!==null){if(!inner.trim())throw new Error('The AI response has no text in it. It may have been cut off or refused; check the file.');root=extractJSON(inner);warn.push('Read the model’s reply out of the API response.');cut();}
   if(Array.isArray(root))list=root;
   else if(root&&typeof root==='object'){
     meta=root;
@@ -1442,7 +1636,7 @@ async function doImport(text){
     const how=$('#impMode').value;
     if(how==='replace'&&S.regions.length&&!(await confirmBox('Replace all zones?',`This removes your ${S.regions.length} existing zone${S.regions.length>1?'s':''} (you can undo).`,'Replace')))return;
     const res=applyImport(parsed,how,$('#impGeo').checked);
-    setStatus('#impStatus',`Imported: ${res.added} added, ${res.updated} updated. Coordinates read as ${parsed.mode}.`+(parsed.warnings.length?' '+parsed.warnings.join(' '):''),'ok');
+    setStatus('#impStatus',`Imported: ${res.added} added, ${res.updated} updated. Coordinates read as ${parsed.mode}.`+(parsed.warnings.length?' '+parsed.warnings.join(' '):'')+(parsed.regions.some(r=>r.shape.type==='polygon')&&!S.map?' Use the Map button over the photo (M) to see the outlines as a line drawing.':''),'ok');
     $('#impText').value='';
     if(parsed.meta.comments&&typeof parsed.meta.comments==='string')setStatus('#impStatus',$('#impStatus').textContent+' Model comment: '+parsed.meta.comments,'ok');
     if(!S.sel&&S.regions.length)S.sel=null;renderAll();
@@ -1512,7 +1706,7 @@ async function annotatedCanvas(maxDim,opt={}){
   const lineH=Math.round(fs*1.7),pad=Math.round(fs*1.1);
   const keyH=opt.key&&S.regions.length?pad*2+S.regions.length*lineH:0;
   const c=el('canvas');c.width=W;c.height=H+keyH;const g=c.getContext('2d');
-  g.fillStyle='#ffffff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,W,H);
+  g.fillStyle='#ffffff';g.fillRect(0,0,c.width,c.height);const map=opt.base==='map',marks=c.marks=[];if(map)drawMap(g,W,H);else g.drawImage(im,0,0,W,H);
   const path=s=>{g.beginPath();
     if(s.type==='box')g.rect(s.x*W,s.y*H,s.w*W,s.h*H);
     else if(s.type==='ellipse')g.ellipse(s.cx*W,s.cy*H,Math.max(s.rx*W,.5),Math.max(s.ry*H,.5),0,0,Math.PI*2);
@@ -1521,7 +1715,7 @@ async function annotatedCanvas(maxDim,opt={}){
   g.lineJoin='round';
   syncClusters();
   const order=S.regions.filter(r=>!isCluster(r)).sort((a,b)=>area(b.shape)-area(a.shape));
-  const outl=!!opt.outlines,nums=opt.numbers!==false;
+  const outl=!!opt.outlines&&!map,nums=opt.numbers!==false;
   for(const r of (outl?order:[])){
     path(r.shape);
     if(r.shape.type==='point'){g.fillStyle=r.color;g.fill();g.lineWidth=lw;g.strokeStyle='#ffffff';g.stroke();continue;}
@@ -1532,18 +1726,18 @@ async function annotatedCanvas(maxDim,opt={}){
   const bh=Math.round(fs*1.5);
   const NM=numMap();
   if(nums&&!outl)S.regions.filter(r=>!isCluster(r)).forEach(r=>{
-    /* numbers only: a round numbered marker at the middle of the zone */
-    const b=bbox(r.shape),t=NM.get(r.id),cx=(b[0]+b[2])/2*W,cy=(b[1]+b[3])/2*H,rad=Math.max(fs*.95,g.measureText(t).width/2+fs*.45);
-    g.beginPath();g.arc(cx,cy,rad,0,Math.PI*2);g.fillStyle='rgba(13,15,19,.88)';g.fill();
-    g.lineWidth=Math.max(2,fs*.16);g.strokeStyle=r.color;g.stroke();
-    g.fillStyle='#ffffff';g.textAlign='center';g.fillText(t,cx,cy+1);g.textAlign='start';
+    /* numbers only: a round numbered marker at the middle of the zone; on the map, dark on white */
+    const lp=labelPoint(r.shape),t=NM.get(r.id),cx=lp[0]*W,cy=lp[1]*H,rad=Math.max(fs*.95,g.measureText(t).width/2+fs*.45);
+    g.beginPath();g.arc(cx,cy,rad,0,Math.PI*2);g.fillStyle=map?'#ffffff':'rgba(13,15,19,.88)';g.fill();
+    g.lineWidth=Math.max(2,fs*.16);g.strokeStyle=r.color;g.stroke();marks.push({r,x:cx/W,y:cy/H,w:rad*2/W,h:rad*2/H});
+    g.fillStyle=map?INK:'#ffffff';g.textAlign='center';g.fillText(t,cx,cy+1);g.textAlign='start';
   });
   if(nums&&outl)S.regions.forEach(r=>{
     const b=bbox(r.shape),t=NM.get(r.id),bw=Math.round(g.measureText(t).width+fs*.9);
     let x=b[0]*W,y=b[1]*H-bh;if(r.shape.type==='point'){x=b[0]*W+8*u+3;y=b[1]*H-bh/2;}
     if(y<0)y=b[1]*H;if(x+bw>W)x=W-bw;if(x<0)x=0;
     g.fillStyle='rgba(13,15,19,.85)';g.beginPath();g.roundRect?g.roundRect(x,y,bw,bh,bh*.2):g.rect(x,y,bw,bh);g.fill();
-    g.fillStyle='#ffffff';g.fillText(t,x+fs*.45,y+bh/2+1);
+    g.fillStyle='#ffffff';g.fillText(t,x+fs*.45,y+bh/2+1);marks.push({r,x:(x+bw/2)/W,y:(y+bh/2)/H,w:bw/W,h:bh/H});
   });
   if(keyH){
     g.fillStyle='#ffffff';g.fillRect(0,H,W,keyH);
@@ -1557,6 +1751,17 @@ async function annotatedCanvas(maxDim,opt={}){
   }
   return c;
 }
+/* the map as an SVG: every zone is its own named, scalable shape */
+function mapSVG(opt={}){
+  const k=1600/Math.max(S.img.w,S.img.h),W=Math.round(S.img.w*k),H=Math.round(S.img.h*k),u=1.6,TR=zoneTree(),NM=numMap(),fs=Math.round(16*u),lh=Math.round(fs*1.7);
+  const keyH=opt.key&&TR.length?fs*2.2+TR.length*lh:0,font=`font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"`,zs=mapOrder();
+  const t=r=>esc(NM.get(r.id)+' '+(r.label||'Untitled'));
+  let o=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H+keyH}" viewBox="0 0 ${W} ${H+keyH}"><title>${esc(docTitle())}: map of zones</title><rect width="100%" height="100%" fill="#fff"/>`;
+  zs.forEach(r=>{const d=shapeD(r.shape,W,H),box=r.shape.type==='box';o+=`<g id="${zAnchor(NM.get(r.id))}"><title>${t(r)}</title><path d="${d}" fill="#fff" stroke="${box?'#7b8490':INK}" stroke-width="${box?2.2:3.2}" stroke-linejoin="round"${box?' stroke-dasharray="10 8"':''}/></g>`;});
+  if(opt.numbers!==false)for(const r of zs){const p=labelPoint(r.shape),n=NM.get(r.id),rad=Math.max(fs*.95,n.length*fs*.3+fs*.45);o+=`<g><title>${t(r)}</title><circle cx="${rd(p[0]*W,1)}" cy="${rd(p[1]*H,1)}" r="${rd(rad,1)}" fill="#fff" stroke="${esc(r.color)}" stroke-width="4"/><text x="${rd(p[0]*W,1)}" y="${rd(p[1]*H+fs*.36,1)}" text-anchor="middle" font-size="${fs}" font-weight="600" fill="${INK}" ${font}>${esc(n)}</text></g>`;}
+  if(keyH)TR.forEach(({r,n},i)=>{const y=H+fs*1.1+i*lh+lh/2;o+=`<circle cx="${fs*1.6}" cy="${y}" r="${rd(fs*.45,1)}" fill="${esc(r.color)}"/><text x="${fs*2.5}" y="${rd(y+fs*.36,1)}" font-size="${fs}" fill="${INK}" ${font}><tspan font-weight="600">${esc(n)}.</tspan> ${esc(r.label||'Untitled')}</text>`;});
+  return o+'</svg>';
+}
 function cropCanvas(src,r,size){
   const W=src.width,H=src.height,b=bbox(r.shape);let x0=b[0]*W,y0=b[1]*H,x1=b[2]*W,y1=b[3]*H;
   if(r.shape.type==='point'){const h=Math.max(W,H)*.08;x0-=h;x1+=h;y0-=h;y1+=h;}
@@ -1567,30 +1772,51 @@ function cropCanvas(src,r,size){
 
 /* ---------- document (print / PDF) ---------- */
 const docTitle=()=>S.sample?'Sample drawing':baseName()||'Photo';
+/* Links inside exported documents: each section has an anchor named after its number (zone_3, zone_A, zone_3_1) and the picture is "map". */
+const zAnchor=n=>'zone_'+String(n).replace(/\./g,'_');
+const coversOf=o=>o.cover==='both'?['photo','map']:[o.cover==='map'?'map':'photo'];
 async function docHTML(o){
-  const c=await annotatedCanvas(o.maxDim||2000,o),img=c.toDataURL('image/jpeg',.9),clean=o.crops?await annotatedCanvas(o.maxDim||2000,{numbers:false}):null;
-  const secs=zoneTree().map(({r,n,d})=>{
+  const links=o.links!==false,NM=numMap(),covers=[],at=id=>'#'+zAnchor(NM.get(id)||'');
+  for(const base of coversOf(o))covers.push({base,c:await annotatedCanvas(o.maxDim||2000,{...o,base,key:false})});
+  const clean=o.crops?await annotatedCanvas(o.maxDim||2000,{numbers:false}):null,TR=zoneTree(),up=covers.length===1&&covers[0].base==='photo'?'Photo':'Map';
+  const note=r=>links?md(r.note).replace(/<a href="#" class="xref" data-goto="([^"]*)">/g,(m,id)=>`<a class="xref" href="${at(id)}">`):md(r.note);
+  const pct=v=>rd(v*100,3)+'%';
+  const front=covers.map(({base,c},i)=>{
+    const H=c.height,shapes=links&&o.file?`<svg class="shapes" viewBox="0 0 ${c.width} ${H}" aria-hidden="true">${(base==='map'?mapOrder():S.regions.filter(r=>!isCluster(r)).sort((a,b)=>area(b.shape)-area(a.shape))).map(r=>`<a href="${at(r.id)}" tabindex="-1"><title>${esc(NM.get(r.id)+' '+(r.label||'Untitled'))}</title><path d="${shapeD(r.shape,c.width,H)}"/></a>`).join('')}</svg>`:'';
+    const hot=links?c.marks.map(m=>`<a class="hot" href="${at(m.r.id)}" title="${esc(NM.get(m.r.id)+' '+(m.r.label||'Untitled'))}" aria-label="Go to ${esc(NM.get(m.r.id)+' '+(m.r.label||'Untitled'))}" style="left:${pct(m.x-m.w/2)};top:${pct(m.y-m.h/2)};width:${pct(m.w)};height:${pct(m.h)}"></a>`).join(''):'';
+    return `<div class="map"${i===covers.length-1?' id="map"':''} style="width:min(100%,${rd(225*c.width/c.height,1)}mm)"><img class="photo" alt="${base==='map'?'Line drawing of the numbered zones':'The photo with numbered zones'}" src="${base==='map'?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.9)}">${shapes}${hot}</div>`;}).join('');
+  const toc=links&&TR.length>1?`<nav class="toc" aria-label="Contents"><ul>${TR.map(({r,n,d})=>`<li${d?` style="padding-left:${Math.min(d,3)*12}px"`:''}><a href="#${zAnchor(n)}"><b>${n}</b> ${esc(r.label||'Untitled')}</a></li>`).join('')}</ul></nav>`:'';
+  const secs=TR.map(({r,n,d})=>{
     const crop=o.crops?`<img class="crop" alt="" src="${cropCanvas(clean,r,480).toDataURL('image/jpeg',.88)}">`:'';
     const chips=chipsOf(r).map(esc).join(' · ');
-    return `<section${d?` class="sub" style="margin-left:${Math.min(d,3)*28}px"`:''}><h2><span class="n" style="background:${esc(r.color)}">${n}</span>${esc(r.label||'Untitled')}</h2>${chips?`<div class="chips">${chips}</div>`:''}${crop}${r.note.trim()?md(r.note):'<p class="none">No note.</p>'}</section>`;
+    return `<section id="${zAnchor(n)}"${d?` class="sub" style="margin-left:${Math.min(d,3)*28}px"`:''}><h2><span class="n" style="background:${esc(r.color)}">${n}</span>${esc(r.label||'Untitled')}${links?`<a class="up" href="#map">↑ ${up}</a>`:''}</h2>${chips?`<div class="chips">${chips}</div>`:''}${crop}${r.note.trim()?note(r):'<p class="none">No note.</p>'}</section>`;
   }).join('');
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(docTitle())}</title><style>
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">${o.file?'<meta name="viewport" content="width=device-width, initial-scale=1">':''}<title>${esc(docTitle())}</title><style>
 body{font:15px/1.6 Georgia,'Times New Roman',serif;color:#14181f;max-width:820px;margin:0 auto;padding:32px}
 h1{font-size:26px;margin:0 0 2px;line-height:1.2}.meta,.chips{font:12.5px system-ui,sans-serif;color:#586272}.meta{margin-bottom:16px}
-img.photo{width:100%;height:auto;display:block;margin:0 0 22px}
+.map{position:relative;margin:0 auto 22px;break-inside:avoid}
+img.photo{width:100%;height:auto;display:block}
+.hot{position:absolute;display:block;border-radius:50%}
+.shapes{position:absolute;inset:0;width:100%;height:100%}.shapes path{fill:#c2410c;fill-opacity:0;stroke:#c2410c;stroke-opacity:0;stroke-width:3}.shapes a:hover path{fill-opacity:.16;stroke-opacity:.9}
+.hot:hover,.hot:focus-visible{outline:3px solid #c2410c;outline-offset:1px}
+.toc{font:12.5px/1.45 system-ui,sans-serif;margin:0 0 24px}.toc ul{list-style:none;margin:0;padding:0;columns:3 170px;column-gap:20px}.toc li{break-inside:avoid;margin:0 0 3px}.toc b{display:inline-block;min-width:1.9em}
 section{border-top:1px solid #d9dee6;padding-top:10px;margin-bottom:18px;overflow:hidden}
 h2{font-size:18px;margin:0 0 2px;display:flex;align-items:center;gap:9px;break-after:avoid}
 h3,h4,h5{break-after:avoid;margin:.9em 0 .3em}
 section.sub h2{font-size:16px}
 .n{flex:none;min-width:24px;height:24px;padding:0 6px;border-radius:12px;color:#fff;font:600 12.5px system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.up{margin-left:auto;font:400 12px system-ui,sans-serif;color:#586272!important;white-space:nowrap}
 .crop{float:right;max-width:200px;max-height:200px;margin:4px 0 8px 16px;border:1px solid #d9dee6}
 blockquote{margin:.6em 0;padding:.1em .9em;border-left:3px solid #d9dee6;color:#586272}
 code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
-a{color:inherit;text-decoration:none}.none{color:#586272;font-style:italic}
+a{color:inherit;text-decoration:none}.xref{border-bottom:1px solid #c9ced6}.none{color:#586272;font-style:italic}
 footer{font:11px system-ui,sans-serif;color:#8a93a0;margin-top:24px}
-@page{margin:16mm}@media print{body{padding:0;max-width:none}}
-</style></head><body><h1>${esc(docTitle())}</h1><div class="meta">${S.regions.length} ${S.regions.length===1?'zone':'zones'}${S.img?` · ${esc(S.img.name)}`:''}</div>
-<img class="photo" alt="The photo with numbered zones" src="${img}">${secs}<footer>Made with A Thousand Words Worth</footer></body></html>`;
+@page{margin:16mm}@media print{body{padding:0;max-width:none}}${o.file?`
+@media screen{.toc a:hover,.up:hover,.xref:hover{color:#c2410c!important}section{scroll-margin-top:12px}section:target{background:#fdf3ea;box-shadow:0 0 0 10px #fdf3ea;border-color:transparent}}
+@media screen and (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+@media screen and (min-width:1180px){body{max-width:1500px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:44px;align-items:start}.front{position:sticky;top:24px;max-height:calc(100vh - 48px);overflow:auto;padding:4px}.map{width:100%!important}section{padding-right:10px}.up{display:none}}`:''}
+</style></head><body><div class="front"><h1>${esc(docTitle())}</h1><div class="meta">${S.regions.length} ${S.regions.length===1?'zone':'zones'}${S.img?` · ${esc(S.img.name)}`:''}${links&&o.file&&TR.length?' · click a number to go to its section':''}</div>
+${front}${toc}</div><main>${secs}<footer>Made with A Thousand Words Worth</footer></main></body></html>`;
 }
 async function printDoc(o={}){
   if(!S.img)return;
@@ -1601,7 +1827,9 @@ async function printHTML(html){
   document.body.append(f);
   await new Promise(r=>{f.onload=r;f.srcdoc=html;});
   await Promise.all([...f.contentDocument.images].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;})));
-  f.contentWindow.focus();f.contentWindow.print();
+  /* browsers suggest the page title as the PDF's file name */
+  const was=document.title;document.title=f.contentDocument.title||was;
+  f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>{document.title=was;},1500);
   setTimeout(()=>f.remove(),60000);
 }
 
@@ -1625,7 +1853,7 @@ function zipStore(files){
 }
 const xe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
 function wRuns(text){
-  let out='',last=0,m;const re=/`([^`]+)`|\*\*([^*]+)\*\*|(^|[\s(])\*([^*\s][^*]*)\*|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\[\[(\d+)\]\]/g;
+  let out='',last=0,m;const re=/`([^`]+)`|\*\*([^*]+)\*\*|(^|[\s(])\*([^*\s][^*]*)\*|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\[\[([A-Z]+(?:\.\d+)*|\d+(?:\.\d+)*)\]\]/g;
   const run=(t,p='')=>t?`<w:r>${p?`<w:rPr>${p}</w:rPr>`:''}<w:t xml:space="preserve">${xe(t)}</w:t></w:r>`:'';
   while((m=re.exec(text))){
     let pre=text.slice(last,m.index);if(m[3]!==undefined&&m[4]!==undefined)pre+=m[3];out+=run(pre);
@@ -1633,11 +1861,15 @@ function wRuns(text){
     else if(m[2]!==undefined)out+=run(m[2],'<w:b/>');
     else if(m[4]!==undefined)out+=run(m[4],'<w:i/>');
     else if(m[5]!==undefined)out+=run(m[5],'<w:u w:val="single"/>')+run(` (${m[6]})`);
-    else{const r=S.regions[m[7]-1];out+=run(r?`${m[7]}${r.label?' '+r.label:''}`:m[0],'<w:i/>');}
+    else{const z=zoneTree().find(t=>t.n===m[7]);out+=z?wLink(zAnchor(m[7]),run(m[7]+(z.r.label?' '+z.r.label:''),'<w:i/>')):run(m[0],'<w:i/>');}
     last=re.lastIndex;
   }
   return out+run(text.slice(last));
 }
+/* links inside a Word document: a bookmark on each section heading, and text that jumps to it */
+let wLinks=false,wMark=0;
+const wLink=(to,runs)=>wLinks?`<w:hyperlink w:anchor="${to}" w:history="1">${runs}</w:hyperlink>`:runs;
+const wBook=name=>{if(!wLinks)return'';const i=++wMark;return`<w:bookmarkStart w:id="${i}" w:name="${name}"/><w:bookmarkEnd w:id="${i}"/>`;};
 const wP=(runs,style,extra='')=>`<w:p>${style||extra?`<w:pPr>${style?`<w:pStyle w:val="${style}"/>`:''}${extra}</w:pPr>`:''}${runs}</w:p>`;
 function wNote(src){
   const lines=String(src||'').replace(/\r/g,'').split('\n');let out='',para=[],n=0;
@@ -1658,15 +1890,37 @@ function wImg(rid,id,wpx,hpx,maxIn){
   const emu=914400,mx=maxIn[0]*emu,my=maxIn[1]*emu;let cx=wpx*9525,cy=hpx*9525;const k=Math.min(1,mx/cx,my/cy);cx=Math.round(cx*k);cy=Math.round(cy*k);
   return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Picture ${id}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="image${id}.jpeg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
 }
+/* Word has no image maps, so a clear picture with a link on it is laid over each number. If an app drops or moves those, the numbers
+   still show (they are part of the picture below) and the contents list under it links to the same places. */
+function wHot(id,link,name,x,y,w,h){
+  const hl=`<a:hlinkClick xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" r:id="${link}" tooltip="${xe(name)}"/>`;
+  return `<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${251658240+id}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:posOffset>${Math.round(x)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>${Math.round(y)}</wp:posOffset></wp:positionV><wp:extent cx="${Math.round(w)}" cy="${Math.round(h)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${id}" name="Link ${id}" descr="Go to ${xe(name)}">${hl}</wp:docPr><wp:cNvGraphicFramePr/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="clear.png">${hl}</pic:cNvPr><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdClear"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${Math.round(w)}" cy="${Math.round(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`;
+}
 async function docxBlob(o){
-  const c=await annotatedCanvas(o.maxDim||2000,o),clean=o.crops?await annotatedCanvas(o.maxDim||2000,{numbers:false}):null,imgs=[];
-  const add=async cv=>{const b=await canvasBlob(cv,'image/jpeg',.9);imgs.push({data:new Uint8Array(await b.arrayBuffer()),w:cv.width,h:cv.height});return imgs.length;};
+  const clean=o.crops?await annotatedCanvas(o.maxDim||2000,{numbers:false}):null,imgs=[],TR=zoneTree(),NM=numMap(),covers=coversOf(o),links=[];
+  wLinks=o.links!==false;wMark=0;let hid=10000;
+  const add=async(cv,png)=>{const b=await canvasBlob(cv,png?'image/png':'image/jpeg',.9);imgs.push({data:new Uint8Array(await b.arrayBuffer()),w:cv.width,h:cv.height,ext:png?'png':'jpeg'});return imgs.length;};
+  const pics=[];for(const base of covers)pics.push({base,c:await annotatedCanvas(o.maxDim||2000,{...o,base,key:false})});
+  for(const p of pics)p.n=await add(p.c,p.base==='map');
+  const cropAt=new Map();if(o.crops)for(const {r} of TR){const cc=cropCanvas(clean,r,600);cropAt.set(r.id,[await add(cc),cc]);}
+  const clear=wLinks?new Uint8Array(await (await canvasBlob(Object.assign(el('canvas'),{width:8,height:8}),'image/png')).arrayBuffer()):null;
+  /* no waiting from here on: wLinks is shared with the text helpers */
   let body=wP(wRuns(docTitle()),'Title')+wP(wRuns(`${S.regions.length} ${S.regions.length===1?'zone':'zones'}${S.img?' · '+S.img.name:''}`),'Subtitle');
-  const n0=await add(c);body+=wP(wImg('rIdImg'+n0,n0,c.width,c.height,[6.5,7.5]),'','<w:jc w:val="center"/>');
-  for(const {r,n,d} of zoneTree()){
-    body+=wP(`<w:r><w:rPr><w:color w:val="${(r.color||'#586272').replace('#','').toUpperCase()}"/></w:rPr><w:t xml:space="preserve">${n}. </w:t></w:r>`+wRuns(r.label||'Untitled'),d?'Heading2':'Heading1');
+  pics.forEach(({c,n},i)=>{
+    const emu=914400,q=Math.min(1,6.5*emu/(c.width*9525),7.2*emu/(c.height*9525)),cx=c.width*9525*q,cy=c.height*9525*q,left=(7*emu-cx)/2;let hot='';
+    if(wLinks)for(const m of c.marks){const nm=NM.get(m.r.id),a=zAnchor(nm);if(!links.includes(a))links.push(a);hot+=wHot(++hid,'rIdLk'+(links.indexOf(a)+1),nm+' '+(m.r.label||'Untitled'),left+(m.x-m.w/2)*cx,(m.y-m.h/2)*cy,m.w*cx,m.h*cy);}
+    body+=wP((i===pics.length-1?wBook('photo_map'):'')+hot+wImg('rIdImg'+n,n,c.width,c.height,[6.5,7.2]),'','<w:spacing w:before="0" w:after="160" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/>');
+  });
+  if(wLinks&&TR.length>1){
+    const row=({r,n,d})=>wP(wLink(zAnchor(n),`<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${n}  </w:t></w:r><w:r><w:t xml:space="preserve">${xe(r.label||'Untitled')}</w:t></w:r>`),'MapContents',d?`<w:ind w:left="${Math.min(d,3)*200}"/>`:'');
+    const nc=TR.length>30?3:TR.length>7?2:1,per=Math.ceil(TR.length/nc),w=Math.floor(10080/nc);
+    body+=`<w:tbl><w:tblPr><w:tblW w:w="10080" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${`<w:gridCol w:w="${w}"/>`.repeat(nc)}</w:tblGrid><w:tr>${Array.from({length:nc},(_,i)=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/></w:tcPr>${TR.slice(i*per,(i+1)*per).map(row).join('')||'<w:p/>'}</w:tc>`).join('')}</w:tr></w:tbl><w:p/>`;
+  }
+  const back=wLinks?`<w:r><w:t xml:space="preserve">   </w:t></w:r>`+wLink('photo_map',`<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b w:val="0"/><w:color w:val="8A93A0"/><w:sz w:val="18"/></w:rPr><w:t>↑ ${pics.length===1&&pics[0].base==='photo'?'Photo':'Map'}</w:t></w:r>`):'';
+  for(const {r,n,d} of TR){
+    body+=wP(wBook(zAnchor(n))+`<w:r><w:rPr><w:color w:val="${(r.color||'#586272').replace('#','').toUpperCase()}"/></w:rPr><w:t xml:space="preserve">${n}. </w:t></w:r>`+wRuns(r.label||'Untitled')+back,d?'Heading2':'Heading1');
     const chips=chipsOf(r).join(' · ');if(chips)body+=wP(wRuns(chips),'Caption');
-    if(o.crops){const cc=cropCanvas(clean,r,600),k=await add(cc);body+=wP(wImg('rIdImg'+k,k,cc.width,cc.height,[2.6,2.6]));}
+    if(cropAt.has(r.id)){const [k,cc]=cropAt.get(r.id);body+=wP(wImg('rIdImg'+k,k,cc.width,cc.height,[2.6,2.6]));}
     body+=r.note.trim()?wNote(r.note):wP('<w:r><w:rPr><w:i/></w:rPr><w:t>No note.</w:t></w:r>');
   }
   const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1080" w:right="1080" w:bottom="1080" w:left="1080" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`;
@@ -1674,20 +1928,21 @@ async function docxBlob(o){
   const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Georgia" w:hAnsi="Georgia" w:eastAsia="Georgia" w:cs="Georgia"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-US"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>`
     +st('Title','Title','<w:b/><w:sz w:val="48"/>','<w:spacing w:after="40"/>')
     +st('Subtitle','Subtitle','<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:color w:val="586272"/><w:sz w:val="20"/>','<w:spacing w:after="240"/>')
-    +st('Heading1','heading 1','<w:b/><w:sz w:val="32"/>','<w:keepNext/><w:spacing w:before="360" w:after="60"/><w:pBdr><w:top w:val="single" w:sz="4" w:space="8" w:color="D9DEE6"/></w:pBdr><w:outlineLvl w:val="0"/>')
+    +st('Heading1','heading 1','<w:b/><w:sz w:val="32"/>','<w:keepNext/><w:pBdr><w:top w:val="single" w:sz="4" w:space="8" w:color="D9DEE6"/></w:pBdr><w:spacing w:before="360" w:after="60"/><w:outlineLvl w:val="0"/>')
     +st('Heading2','heading 2','<w:b/><w:sz w:val="28"/>','<w:keepNext/><w:spacing w:before="240" w:after="60"/><w:outlineLvl w:val="1"/>')
     +st('Heading3','heading 3','<w:b/><w:sz w:val="24"/>','<w:keepNext/><w:spacing w:before="200" w:after="40"/><w:outlineLvl w:val="2"/>')
     +st('Heading4','heading 4','<w:b/><w:i/><w:sz w:val="22"/>','<w:keepNext/><w:spacing w:before="160" w:after="40"/><w:outlineLvl w:val="3"/>')
     +st('Caption','caption','<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:color w:val="586272"/><w:sz w:val="18"/>')
+    +st('MapContents','Map Contents','<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="19"/>','<w:spacing w:after="30" w:line="240" w:lineRule="auto"/>')
     +st('Quote','Quote','<w:i/><w:color w:val="586272"/>','<w:ind w:left="567"/>')
-    +st('ListItem','List Item','','<w:ind w:left="567" w:hanging="283"/><w:spacing w:after="60"/>')
+    +st('ListItem','List Item','','<w:spacing w:after="60"/><w:ind w:left="567" w:hanging="283"/>')
     +`</w:styles>`;
-  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${imgs.map((m,i)=>`<Relationship Id="rIdImg${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${i+1}.jpeg"/>`).join('')}</Relationships>`;
+  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${imgs.map((m,i)=>`<Relationship Id="rIdImg${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${i+1}.${m.ext}"/>`).join('')}${clear?'<Relationship Id="rIdClear" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/clear.png"/>':''}${links.map((a,i)=>`<Relationship Id="rIdLk${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="#${a}"/>`).join('')}</Relationships>`;
   const files=[
-    {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`},
+    {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`},
     {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`},
     {name:'word/document.xml',data:doc},{name:'word/styles.xml',data:styles},{name:'word/_rels/document.xml.rels',data:rels},
-    ...imgs.map((m,i)=>({name:`word/media/image${i+1}.jpeg`,data:m.data}))
+    ...imgs.map((m,i)=>({name:`word/media/image${i+1}.${m.ext}`,data:m.data})),...(clear?[{name:'word/media/clear.png',data:clear}]:[])
   ];
   return zipStore(files);
 }
@@ -1697,7 +1952,7 @@ const SIZES={original:Infinity,large:2400,small:1200};
 function projectDoc(dataUrl,extra){const d=docFor('normalized');d.image.dataUrl=dataUrl;return Object.assign(d,extra||{});}
 async function notesMarkdown(o){
   let t=`# ${docTitle()}\n\n${S.regions.length} annotated ${S.regions.length===1?'zone':'zones'}.\n\n`;
-  if(o&&o.embed){const c=await annotatedCanvas(o.maxDim===Infinity?1600:Math.min(o.maxDim,1600),o);t+=`![The photo with numbered zones](${c.toDataURL('image/jpeg',.85)})\n\n`;}
+  if(o&&o.embed)for(const base of coversOf(o)){const c=await annotatedCanvas(o.maxDim===Infinity?1600:Math.min(o.maxDim,1600),{...o,base,key:false});t+=`![${base==='map'?'Line drawing of the numbered zones':'The photo with numbered zones'}](${c.toDataURL('image/jpeg',.85)})\n\n`;}
   zoneTree().forEach(({r,n,d})=>{t+=`${'#'.repeat(2+Math.min(d,3))} ${n}. ${r.label||'Untitled'}\n\n*${chipsOf(r).join(' · ')}*\n\n${r.note.trim()||'(no note)'}\n\n`;});
   return t;
 }
@@ -1712,9 +1967,11 @@ async function saveProject(){
 }
 const FORMATS=[
   {id:'html',name:'Shareable page (.html)',desc:'One file that opens in any browser: the photo, clickable numbered markers and every note. Works offline.',opts:['size','editable'],go:'Download'},
-  {id:'pdf',name:'PDF or print',desc:'The photo with numbered markers, then one section per marker. Choose “Save as PDF” in the print dialog.',opts:['size','numbers','outlines','crops'],go:'Print…'},
-  {id:'docx',name:'Word document (.docx)',desc:'The same document for Word, Pages or Google Docs, with headings you can edit.',opts:['size','numbers','outlines','crops'],go:'Download'},
-  {id:'md',name:'Markdown (.md)',desc:'Every note under its marker’s heading, for notes apps and websites.',opts:['embed','numbers','outlines'],go:'Download'},
+  {id:'doc',name:'Clickable document (.html)',desc:'The photo or the line-drawing map as a table of contents: click a number, or anyone in the picture, to go to that section.',opts:['cover','size','numbers','outlines','crops'],go:'Download'},
+  {id:'pdf',name:'PDF or print',desc:'The picture, then one section per number. Choose “Save as PDF” in the print dialog. Made in Chrome or Edge, the numbers are links to their sections.',opts:['cover','size','numbers','outlines','crops','links'],go:'Print…'},
+  {id:'docx',name:'Word document (.docx)',desc:'The same document for Word, Pages or Google Docs, with headings you can edit. In Word the numbers on the picture are links; a linked contents list works everywhere.',opts:['cover','size','numbers','outlines','crops','links'],go:'Download'},
+  {id:'md',name:'Markdown (.md)',desc:'Every note under its marker’s heading, for notes apps and websites.',opts:['embed','cover','numbers','outlines'],go:'Download'},
+  {id:'map',name:'People and object map (.svg or .png)',desc:'Only the outlines: each zone as a numbered silhouette, like the key beside a group portrait.',opts:['maptype','size','key'],go:'Download'},
   {id:'img',name:'Annotated picture (.png or .jpg)',desc:'The photo with the marker numbers drawn in, and the zone outlines if you want them.',opts:['size','imgtype','numbers','outlines','key'],go:'Download'},
   {id:'project',name:'Project file (.json)',desc:'Photo, zones and notes, to open again later with File › Open a project.',opts:['size'],go:'Download'},
   {id:'zones',name:'Zones only (.json)',desc:'No photo: the zones and notes in the photo-annotations/1 format, for AI tools and scripts.',opts:[],go:'Download'},
@@ -1726,28 +1983,32 @@ function exportForm(){
   const f=el('form',{class:'exf'});f.onsubmit=e=>e.preventDefault();
   f.innerHTML=`<p class="muted" style="margin:0 0 10px">Made in your browser; nothing is uploaded. The photo goes inside every file except “Zones only”.</p><div class="exlist">${FORMATS.map(x=>`<label class="exopt"><input type="radio" name="fmt" value="${x.id}"><span><b>${esc(x.name)}</b><br><span class="muted">${esc(x.desc)}</span></span></label>`).join('')}</div>
 <div class="row exrow">
+<label class="row" data-o="cover" style="gap:6px">Picture at the top <select name="cover" style="width:auto"><option value="photo">Photo</option><option value="map">Line-drawing map</option><option value="both">Photo, then map</option></select></label>
+<label class="row" data-o="maptype" style="gap:6px">Type <select name="maptype" style="width:auto"><option value="svg">SVG (sharp at any size)</option><option value="png">PNG</option></select></label>
 <label class="row" data-o="size" style="gap:6px">Photo size <select name="size" style="width:auto"><option value="original">Original</option><option value="large">Large (2400 px)</option><option value="small">Small (1200 px)</option></select></label>
 <label class="row" data-o="imgtype" style="gap:6px">Type <select name="imgtype" style="width:auto"><option value="png">PNG</option><option value="jpg">JPEG</option></select></label>
 <label class="row" data-o="editable" style="gap:6px"><input type="checkbox" name="editable"> Let readers edit the zones</label>
-<label class="row" data-o="numbers" style="gap:6px"><input type="checkbox" name="numbers"> Marker numbers on the photo</label>
+<label class="row" data-o="numbers" style="gap:6px"><input type="checkbox" name="numbers"> Marker numbers on the picture</label>
 <label class="row" data-o="outlines" style="gap:6px"><input type="checkbox" name="outlines"> Zone outlines on the photo</label>
+<label class="row" data-o="links" style="gap:6px"><input type="checkbox" name="links"> Numbers link to their sections</label>
 <label class="row" data-o="crops" style="gap:6px"><input type="checkbox" name="crops"> Add a close-up of each zone</label>
 <label class="row" data-o="embed" style="gap:6px"><input type="checkbox" name="embed"> Include the annotated picture</label>
 <label class="row" data-o="key" style="gap:6px"><input type="checkbox" name="key"> Add a numbered key below</label>
 </div><div class="status" id="exStatus" role="status" aria-live="polite"></div>`;
   const E=f.elements;E.fmt.value=pref.fmt||'html';E.size.value=pref.size||'large';E.imgtype.value=pref.imgtype||'png';
   E.editable.checked=pref.editable!==false;E.crops.checked=!!pref.crops;E.embed.checked=pref.embed!==false;E.key.checked=!!pref.key;E.numbers.checked=pref.numbers!==false;E.outlines.checked=!!pref.outlines;
+  E.cover.value=pref.cover||'photo';E.maptype.value=pref.maptype||'svg';E.links.checked=pref.links!==false;
   return f;
 }
 async function exportDialog(){
   if(!S.img)return;closeMenus();
   const f=exportForm(),E=f.elements;
-  const sync=()=>{const x=FORMATS.find(q=>q.id===E.fmt.value);$$('[data-o]',f).forEach(n=>n.hidden=!x.opts.includes(n.dataset.o));$$('.exopt',f).forEach(n=>n.classList.toggle('on',n.querySelector('input').checked));const b=$('#dlgF .primary');if(b)b.textContent=x.go;};
+  const sync=()=>{const x=FORMATS.find(q=>q.id===E.fmt.value);const cv=x.opts.includes('cover')&&!(x.opts.includes('embed')&&!E.embed.checked),off={outlines:cv&&E.cover.value==='map',cover:!cv,size:x.id==='map'&&E.maptype.value==='svg'};$$('[data-o]',f).forEach(n=>n.hidden=!x.opts.includes(n.dataset.o)||!!off[n.dataset.o]);$$('.exopt',f).forEach(n=>n.classList.toggle('on',n.querySelector('input').checked));const b=$('#dlgF .primary');if(b)b.textContent=x.go;};
   f.addEventListener('change',sync);
   const p=modal({title:'Export',node:f,buttons:[{label:'Cancel',value:false},{label:'Download',value:true,primary:true}]});
   sync();
   if(!(await p))return;
-  const o={fmt:E.fmt.value,size:E.size.value,imgtype:E.imgtype.value,editable:E.editable.checked,crops:E.crops.checked,embed:E.embed.checked,key:E.key.checked,numbers:E.numbers.checked,outlines:E.outlines.checked};
+  const o={fmt:E.fmt.value,size:E.size.value,imgtype:E.imgtype.value,editable:E.editable.checked,crops:E.crops.checked,embed:E.embed.checked,key:E.key.checked,numbers:E.numbers.checked,outlines:E.outlines.checked,cover:E.cover.value,maptype:E.maptype.value,links:E.links.checked};
   try{localStorage.setItem('tw.export',JSON.stringify(o));}catch(e){}
   try{await runExport(o);}catch(e){await modal({title:'Export failed',html:`<p style="margin:0">${esc(e.message||String(e))}</p>`,buttons:[{label:'OK',value:true,primary:true}]});}
 }
@@ -1755,6 +2016,9 @@ async function runExport(o){
   const mx=SIZES[o.size]||2400,b=baseName();
   switch(o.fmt){
     case 'html':return download(b+'-annotated.html','text/html',await shareablePage(mx,o.editable));
+    case 'doc':return download(b+'-document.html','text/html',await docHTML({...o,links:true,file:true,maxDim:Math.min(mx,2400)}));
+    case 'map':if(o.maptype==='svg')return download(b+'-map.svg','image/svg+xml',mapSVG({key:o.key}));
+      return download(b+'-map.png','',await canvasBlob(await annotatedCanvas(mx,{base:'map',key:o.key}),'image/png'));
     case 'pdf':return printDoc({...o,maxDim:Math.min(mx,2400)});
     case 'docx':return download(b+'.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document',await docxBlob({...o,maxDim:Math.min(mx,2400)}));
     case 'md':return download(b+'-notes.md','text/markdown',await notesMarkdown({...o,maxDim:mx}));
@@ -1804,7 +2068,7 @@ async function toggleFS(node){
 }
 function fsSync(){
   const cur=fsEl(),set=(b,on)=>{b.querySelector('span').textContent=on?'Exit full screen':'Full screen';b.title=on?'Leave full screen (Esc)':b.id==='fsPhoto'?'Show the photo full screen (F)':'Show the notes panel full screen';};
-  set($('#fsPhoto'),cur===$('#stage'));set($('#fsSide'),cur===$('#side'));
+  set($('#fsPhoto'),cur===$('#stage'));set($('#fsSide'),cur===$('#side'));set($('#padFS'),cur===pad);
   if(S.fit&&S.img)requestAnimationFrame(fitView);
 }
 document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);
@@ -1825,6 +2089,170 @@ $('#readAll').addEventListener('click',e=>{
   if(e.target.closest('a'))return;
   const s=e.target.closest('[data-rid]');if(s&&!(getSelection()+''))select(s.dataset.rid);
 });
+
+/* ---------- writing pad ----------
+   The selected zone's note in a full window. The pad edits the same zone data as the notes panel; the Details popover borrows
+   the panel's own attribute fields (#attrs) while the pad is open, so there is one set of controls. */
+const pad=$('#pad'),padNote=$('#padNote'),padTitle=$('#padTitle'),padPic=$('#padPic');
+const PAD={paper:'auto',font:'serif',size:19,width:66,type:false,dim:false,pin:false,pos:null};
+try{Object.assign(PAD,JSON.parse(localStorage.getItem('tw.pad')||'{}'));}catch(e){}
+const PADFONT={serif:"'Iowan Old Style',Charter,'Palatino Linotype',Georgia,serif",sans:'var(--font)',mono:'var(--mono)'};
+const darkMQ=matchMedia('(prefers-color-scheme:dark)'),padOpen=()=>!pad.hidden;
+let padSel=null,padBack=null,padSrc={img:null,im:null},padShot='';
+function padPrefs(save){
+  pad.dataset.paper=PAD.paper==='auto'?(darkMQ.matches?'dark':'light'):PAD.paper;
+  pad.style.setProperty('--pf',PADFONT[PAD.font]||PADFONT.serif);pad.style.setProperty('--ps',PAD.size);pad.style.setProperty('--pw',PAD.width);
+  pad.classList.toggle('dim',!!PAD.dim);$('#padType').checked=!!PAD.type;$('#padDim').checked=!!PAD.dim;
+  $$('[data-pref]',pad).forEach(g=>$$('button',g).forEach(b=>b.setAttribute('aria-pressed',String(String(PAD[g.dataset.pref])===b.dataset.v))));
+  $('#padSm').disabled=PAD.size<=15;$('#padLg').disabled=PAD.size>=28;
+  if(padOpen()){padFit();padMirror();}
+  if(save)try{localStorage.setItem('tw.pad',JSON.stringify(PAD));}catch(e){}
+}
+darkMQ.addEventListener&&darkMQ.addEventListener('change',()=>padPrefs());
+$$('[data-pref]',pad).forEach(g=>g.onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const k=g.dataset.pref;PAD[k]=k==='width'?+b.dataset.v:b.dataset.v;padPrefs(true);});
+$('#padSm').onclick=()=>{PAD.size=Math.max(15,PAD.size-1);padPrefs(true);};$('#padLg').onclick=()=>{PAD.size=Math.min(28,PAD.size+1);padPrefs(true);};
+$('#padType').onchange=e=>{PAD.type=e.target.checked;padPrefs(true);};$('#padDim').onchange=e=>{PAD.dim=e.target.checked;padPrefs(true);};
+
+async function openPad(){
+  if(padOpen()||!S.img||document.body.classList.contains('ro'))return;
+  if(!S.regions.length){$('#hint').textContent='Draw or import a zone first: the writing pad opens on the selected zone.';return;}
+  closeMenus();if(fsEl())await exitFS();
+  if(S.mode!=='edit')setMode('edit');
+  S.multi=[];drag=null;if(!byId(S.sel))S.sel=zoneTree()[0].r.id;
+  padBack=document.activeElement;$('#padAttrs').append($('#attrs'));
+  pad.hidden=false;pad.classList.remove('quiet');$('#app').inert=true;padSel=null;padReading(false);padPrefs();
+  setTab('notes');renderAll();showPic(PAD.pin);padNote.focus();
+}
+function closePad(){
+  if(!padOpen())return;if(fsEl()===pad)exitFS();
+  padPops();pad.hidden=true;$('#app').inert=false;
+  const b=$('#edForm .field');b.after($('#attrs')); /* back to its place under Label */
+  renderAll();if(byId(S.sel))reveal(S.sel);
+  if(padBack&&padBack.isConnected&&padBack!==document.body)padBack.focus();padBack=null;
+}
+/* called after every change; only rewrites the text when the zone changed or the text changed elsewhere */
+function renderPad(){
+  const r=byId(S.sel);if(!r){closePad();return;}
+  const tr=zoneTree(),i=tr.findIndex(t=>t.r===r),fresh=padSel!==r.id;padSel=r.id;
+  if(padTitle.value!==r.label)padTitle.value=r.label;
+  if(padNote.value!==r.note){padNote.value=r.note;if(fresh)padNote.setSelectionRange(r.note.length,r.note.length);}
+  $('#padDot').style.background=r.color;$('#padNum').textContent=tr[i].n===String(i+1)?`${tr[i].n} of ${tr.length}`:`Zone ${tr[i].n} · ${i+1} of ${tr.length}`;
+  const w=r.note.trim()?r.note.trim().split(/\s+/).length:0;$('#padWC').textContent=w===1?'1 word':w+' words';
+  const nm=(b,t,l,rt)=>{b.disabled=!t;b.style.visibility=t?'':'hidden';if(t)b.textContent=l+t.n+' '+(t.r.label||'Untitled')+rt;};
+  nm($('#padPrev'),tr[i-1],'← ','');nm($('#padNext'),tr[i+1],'',' →');
+  if(!$('#padMd').hidden)$('#padMd').innerHTML=r.note.trim()?md(r.note):'<p class="muted">No note yet.</p>';
+  padFit();padMirror();if(!padPic.hidden)drawPic();
+  if(fresh){if(!$('#popSec').hidden)padSections();$('#padScroll').scrollTop=0;padCaret(true);}
+}
+function padFit(){padTitle.style.height='0';padTitle.style.height=padTitle.scrollHeight+'px';}
+/* The mirror holds the same text as the textarea: it sizes the textarea, locates the caret, and shows the dimmed paragraphs. */
+let padMark=null;
+function padMirror(){
+  const t=padNote.value,c=padNote.selectionEnd;
+  let a=t.lastIndexOf('\n',c-1)+1,b=t.indexOf('\n',c);if(b<0)b=t.length;if(c===0)a=0;
+  padMark=el('span');
+  $('#padMirror').replaceChildren(el('span',{class:'far'},t.slice(0,a)),t.slice(a,c),padMark,t.slice(c,b),el('span',{class:'far'},t.slice(b)),'​');
+}
+function padCaret(jump){
+  if(!padMark)return;const sc=$('#padScroll'),s=sc.getBoundingClientRect(),m=padMark.getBoundingClientRect();
+  if(PAD.type&&!jump){sc.scrollTop+=m.top-(s.top+s.height*.45);return;}
+  if(m.bottom>s.top+s.height*.8)sc.scrollTop+=m.bottom-(s.top+s.height*(jump?.5:.75));
+  else if(m.top<s.top+12)sc.scrollTop-=s.top+s.height*.25-m.top;
+}
+const padEdit=(key,fn)=>{const r=byId(S.sel);if(r)mutate(()=>fn(r),key+r.id,{editor:false});};
+padNote.addEventListener('input',()=>{padEdit('n',r=>{r.note=padNote.value;});padMirror();padCaret();pad.classList.add('quiet');padPops();if(!PAD.pin)showPic(false);});
+padTitle.addEventListener('input',()=>{if(/\n/.test(padTitle.value))padTitle.value=padTitle.value.replace(/\s*\n\s*/g,' ');padEdit('l',r=>{r.label=padTitle.value;});pad.classList.add('quiet');});
+padTitle.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey&&!e.isComposing){e.preventDefault();padNote.focus();}});
+const padMove=()=>{if(padOpen())padMirror();};
+['keyup','pointerup','focus'].forEach(n=>padNote.addEventListener(n,padMove));
+let padXY=null;pad.addEventListener('pointermove',e=>{if(padXY&&Math.hypot(e.clientX-padXY[0],e.clientY-padXY[1])>6)pad.classList.remove('quiet');if(!padXY||!pad.classList.contains('quiet')||Math.hypot(e.clientX-padXY[0],e.clientY-padXY[1])>6)padXY=[e.clientX,e.clientY];});
+/* insertText keeps the browser's own undo history for the textarea */
+function padInsert(t){if(!document.execCommand('insertText',false,t)){const a=padNote.selectionStart;padNote.setRangeText(t,a,padNote.selectionEnd,'end');padNote.dispatchEvent(new Event('input'));}}
+function padWrap(m){
+  const a=padNote.selectionStart,b=padNote.selectionEnd,t=padNote.value,n=m.length;
+  if(t.slice(a-n,a)===m&&t.slice(b,b+n)===m&&!(n===1&&t.slice(a-2,a)==='**')){padNote.setSelectionRange(a-n,b+n);padInsert(t.slice(a,b));padNote.setSelectionRange(a-n,b-n);return;}
+  padInsert(m+t.slice(a,b)+m);padNote.setSelectionRange(a+n,b+n);
+}
+padNote.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&/^[bi]$/i.test(e.key)){e.preventDefault();padWrap(e.key.toLowerCase()==='b'?'**':'*');return;}
+  if(e.key==='Enter'&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.isComposing&&padNote.selectionStart===padNote.selectionEnd){
+    /* a new line in a list goes on with the list; Enter on an empty item ends it */
+    const c=padNote.selectionStart,a=padNote.value.lastIndexOf('\n',c-1)+1,m=padNote.value.slice(a,c).match(/^(\s*)([-*]|(\d+)([.)]))\s+(.*)$/);
+    if(!m)return;e.preventDefault();
+    if(!m[5].trim()){padNote.setSelectionRange(a,c);padInsert('\n');}else padInsert('\n'+m[1]+(m[3]?(+m[3]+1)+m[4]:m[2])+' ');
+  }
+});
+const padStep=d=>{const t=zoneTree(),j=t.findIndex(x=>x.r.id===S.sel)+d;if(t[j])padGo(t[j].r.id);};
+function padGo(id){padPops();select(id,{noReveal:true,noFollow:true});pad.classList.remove('quiet');if(!pad.classList.contains('reading'))padNote.focus();}
+$('#padPrev').onclick=()=>padStep(-1);$('#padNext').onclick=()=>padStep(1);$('#padDone').onclick=closePad;$('#padBtn').onclick=openPad;$('#padFS').onclick=()=>toggleFS(pad);
+function padReading(on){pad.classList.toggle('reading',on);$('#padMd').hidden=!on;$('#padRead').setAttribute('aria-pressed',String(on));if(on)renderPad();}
+$('#padRead').onclick=()=>{padReading(!pad.classList.contains('reading'));if(!pad.classList.contains('reading')){padMirror();padNote.focus();}};
+
+/* popovers in the pad's bar */
+const POPS=[['#ppSec','#popSec'],['#ppAtt','#popAtt'],['#ppLook','#popLook']];
+function padPops(open){let was=false;for(const [b,p] of POPS){const on=p===open;if(!on&&!$(p).hidden)was=true;$(p).hidden=!on;$(b).setAttribute('aria-expanded',String(on));}return was;}
+POPS.forEach(([b,p])=>$(b).onclick=()=>{const open=$(p).hidden;padPops(open?p:null);if(!open)return;
+  if(p==='#popSec'){$('#padQ').value='';padSections();$('#padQ').focus();}else{const f=$(p).querySelector('input:not([disabled]),button,select');if(f)f.focus();}});
+pad.addEventListener('pointerdown',e=>{if(!e.target.closest('.pwrap'))padPops();if(!PAD.pin&&!padPic.hidden&&!e.target.closest('#padPic,#padPhoto'))showPic(false);});
+function padSections(){
+  const q=$('#padQ').value.trim().toLowerCase();
+  $('#padList').innerHTML=zoneTree().filter(({r,n})=>!q||(n+' '+r.label+' '+r.category+' '+r.tags.join(' ')+' '+r.note).toLowerCase().includes(q)).map(({r,n,d})=>{const w=r.note.trim()?r.note.trim().split(/\s+/).length:0;
+    return `<li><button type="button" class="item" data-pz="${esc(r.id)}"${r.id===S.sel?' aria-current="true"':''}${d?` style="padding-left:${8+d*18}px"`:''}><span class="dot" style="background:${esc(r.color)}"></span><span class="num">${n}</span><span class="itx">${esc(r.label||'Untitled')}</span><span class="muted" style="font-size:12px">${w||'empty'}</span></button></li>`;}).join('')||'<li class="muted" style="padding:6px 10px">No section matches.</li>';
+  const c=$('#padList [aria-current="true"]');if(c)c.scrollIntoView({block:'nearest'});
+}
+$('#padQ').oninput=padSections;
+$('#padList').onclick=e=>{const b=e.target.closest('[data-pz]');if(b)padGo(b.dataset.pz);};
+$('#popSec').onkeydown=e=>{
+  const it=$$('#padList [data-pz]'),i=it.indexOf(document.activeElement);
+  if(e.key==='ArrowDown'&&it.length){e.preventDefault();it[Math.min(i+1,it.length-1)].focus();}
+  else if(e.key==='ArrowUp'&&i>=0){e.preventDefault();i?it[i-1].focus():$('#padQ').focus();}
+  else if(e.key==='Enter'&&document.activeElement===$('#padQ')&&it.length){e.preventDefault();padGo(it[0].dataset.pz);}
+};
+
+/* the zone's part of the photo: a popup, or pinned beside the text */
+function showPic(on){
+  padPic.hidden=!on;$('#padPhoto').setAttribute('aria-pressed',String(!!on));$('#padPin').setAttribute('aria-pressed',String(!!PAD.pin));$('#padPin').textContent=PAD.pin?'Pinned':'Pin';
+  pad.classList.toggle('beside',!!on&&PAD.pin&&!PAD.pos);if(on){placePic();drawPic();}
+}
+function placePic(){
+  const p=PAD.pos,w=padPic.offsetWidth||320,h=padPic.offsetHeight||240;
+  if(!p){padPic.style.left='auto';padPic.style.right='28px';padPic.style.top='72px';return;}
+  padPic.style.right='auto';padPic.style.left=clamp(p[0],8,Math.max(8,innerWidth-w-8))+'px';padPic.style.top=clamp(p[1],52,Math.max(52,innerHeight-Math.min(h,200)))+'px';
+}
+async function drawPic(){
+  const r=byId(S.sel);if(!r||!S.img)return;const key=r.id+JSON.stringify(isCluster(r)?members(r).map(z=>z.shape):r.shape);
+  $('#padCap').textContent=`${numOf(r)} ${r.label||'Untitled'}`;$('#padImg').alt=`Zone ${numOf(r)}, ${r.label||'Untitled'}, cut from the photo`;
+  if(padShot===key&&padSrc.img===S.img)return;padShot=key;
+  try{if(padSrc.img!==S.img){const img=S.img,im=await loadHTMLImage(img.url);padSrc={img,im};if(padShot!==key)return;}
+    $('#padImg').src=zoneCrop(padSrc.im,r,900).toDataURL('image/jpeg',.9);}catch(e){padShot='';showPic(false);}
+}
+/* a close-up of one zone, with what lies outside its shape toned down */
+function zoneCrop(im,r,size){
+  const W=im.naturalWidth||S.img.w,H=im.naturalHeight||S.img.h,b=bbox(r.shape);let x0=b[0]*W,y0=b[1]*H,x1=b[2]*W,y1=b[3]*H;
+  if(r.shape.type==='point'){const h=Math.max(W,H)*.08;x0-=h;x1+=h;y0-=h;y1+=h;}
+  const p=Math.max(x1-x0,y1-y0)*.12+4;x0=Math.max(0,x0-p);y0=Math.max(0,y0-p);x1=Math.min(W,x1+p);y1=Math.min(H,y1+p);
+  const k=size/Math.max(x1-x0,y1-y0),c=el('canvas');c.width=Math.max(1,Math.round((x1-x0)*k));c.height=Math.max(1,Math.round((y1-y0)*k));
+  const g=c.getContext('2d');g.drawImage(im,x0,y0,x1-x0,y1-y0,0,0,c.width,c.height);
+  if(r.shape.type!=='point'){const q=new Path2D();q.rect(0,0,c.width,c.height);for(const z of isCluster(r)?members(r):[r])q.addPath(new Path2D(shapeD(z.shape,W,H)),new DOMMatrix([k,0,0,k,-x0*k,-y0*k]));g.fillStyle='rgba(20,20,22,.38)';g.fill(q,isCluster(r)?'nonzero':'evenodd');}
+  return c;
+}
+$('#padPhoto').onclick=()=>{if(padPic.hidden)showPic(true);else{if(PAD.pin){PAD.pin=false;padPrefs(true);}showPic(false);}};
+$('#padPin').onclick=()=>{PAD.pin=!PAD.pin;padPrefs(true);showPic(true);};
+$('#padPicX').onclick=()=>{PAD.pin=false;padPrefs(true);showPic(false);padNote.focus();};
+{let g=null;const G=$('#padGrip');
+  G.addEventListener('pointerdown',e=>{if(e.target.closest('button')||innerWidth<=1000)return;const b=padPic.getBoundingClientRect();g=[e.clientX-b.left,e.clientY-b.top];G.setPointerCapture(e.pointerId);});
+  G.addEventListener('pointermove',e=>{if(!g)return;PAD.pos=[Math.round(e.clientX-g[0]),Math.round(e.clientY-g[1])];placePic();pad.classList.remove('beside');});
+  const end=()=>{if(g){g=null;padPrefs(true);}};G.addEventListener('pointerup',end);G.addEventListener('pointercancel',end);
+  G.addEventListener('dblclick',()=>{PAD.pos=null;padPrefs(true);showPic(true);});}
+addEventListener('resize',()=>{if(padOpen()){padFit();if(!padPic.hidden)placePic();}});
+/* keys while the pad is open; returns true when the rest of the app should ignore the key */
+function padKeys(e){
+  if(!padOpen()||dlg.open)return false;const mod=e.ctrlKey||e.metaKey;
+  if(e.key==='Escape'&&!e.isComposing){e.preventDefault();if(padPops()){padNote.focus();return true;}if(!padPic.hidden&&!PAD.pin){showPic(false);padNote.focus();return true;}if(pseudoFS){exitFS();return true;}closePad();return true;}
+  if(mod&&e.key==='Enter'){e.preventDefault();padStep(e.shiftKey?-1:1);return true;}
+  if(mod&&e.key==='/'){e.preventDefault();$('#padPhoto').click();return true;}
+  return !(mod&&!e.altKey&&!e.shiftKey&&/^[sep]$/i.test(e.key)); /* save, export and print still work */
+}
 
 /* ---------- menus ---------- */
 const menus=$$('.menu');
@@ -1858,9 +2286,9 @@ const CMD={
   open:()=>$('#fileIn').click(),openProject:()=>$('#projIn').click(),save:saveProject,export:exportDialog,print:()=>printDoc({}),
   import:()=>{showSide(true);setTab('data');$('#impText').focus();},clear:()=>$('#clearBtn').click(),
   undo:()=>undo(),redo:()=>redo(),dup:()=>dupSel(),del:()=>delSel(),group:()=>groupSel(),
-  modeEdit:()=>setMode('edit'),modeView:()=>setMode('view'),read:()=>{showSide(true);setTab('read');},
+  modeEdit:()=>setMode('edit'),modeView:()=>setMode('view'),read:()=>{showSide(true);setTab('read');},pad:()=>openPad(),
   fsPhoto:()=>toggleFS($('#stage')),fsSide:()=>{showSide(true);toggleFS($('#side'));},panel:()=>showSide(!sideOpen()),wide:()=>{showSide(true);$('#wideBtn').click();},
-  outlines:()=>$('#tOutline').click(),labels:()=>$('#tLabels').click(),spot:()=>$('#tSpot').click(),fit:()=>fitView(),fitZone:()=>fitZone(),
+  outlines:()=>$('#tOutline').click(),map:()=>$('#tMap').click(),snap:()=>snapOutlines(),silhouettes:()=>{showSide(true);setTab('prompts');$('#pTask').value='silhouettes';updatePromptUI();$('#pFocus').focus();},labels:()=>$('#tLabels').click(),spot:()=>$('#tSpot').click(),fit:()=>fitView(),fitZone:()=>fitZone(),
   prompts:()=>{showSide(true);setTab('prompts');},
   copyPacket:()=>{showSide(true);setTab('prompts');setCopyStep(0);copyStepRun();},pdfPacket:()=>aiPacketPDF(),apiPacket:()=>apiDialog(),help:()=>showHelp(),privacy:()=>showPrivacy()
 };
@@ -1877,6 +2305,7 @@ const TARGETS={
 };
 const TASKS={
   people:'Find every person visible in the photo, including partly hidden people and children. Make one region per person.',
+  silhouettes:'Trace the silhouette of every person and every pet or other animal visible in the photo, including partly hidden ones and children. Make one region per person or animal. Use category "person" or "animal".',
   animals:'Find every animal visible in the photo. Make one region per animal.',
   objects:'Find the distinct objects in the photo',
   text:'Find every piece of legible text in the photo (signs, name tags, labels, captions). The label is your exact transcription. Use category "text".',
@@ -1890,6 +2319,12 @@ const NOTES={
   essay:'Give each region a Markdown essay note of about 250 to 450 words, with short headings. Cover what is visibly there, how it relates to the rest of the photo, and what the image suggests about context. Keep what you can see separate from what you infer, and label inferences as such.'
 };
 function geoSpec(mode,shape,W,H){
+  if(shape==='trace'){
+    const ex=[[.431,.221],[.447,.204],[.468,.203],[.482,.219],[.484,.246],[.476,.268],[.498,.284],[.509,.331],[.505,.455],[.421,.457],[.414,.342],[.425,.287],[.443,.268],[.432,.247]];
+    const u=mode==='permille'?p=>p.map(v=>Math.round(v*1000)):mode==='pixels'?p=>[Math.round(p[0]*(+W||1000)),Math.round(p[1]*(+H||1000))]:p=>p.map(v=>v.toFixed(3));
+    const unit={permille:'"coords" is "permille": every coordinate is an integer from 0 to 1000, as a thousandth of the full image width (x) or height (y).',pixels:'"coords" is "pixels": coordinates are absolute pixels in the image as you received it. Put the width and height your coordinates refer to in "image".',normalized:'"coords" is "normalized": every coordinate is a decimal fraction from 0 to 1 of the full image width (x) or height (y). Use 3 decimals.'}[mode];
+    return{ex:`      "polygon": [${ex.map(p=>'['+u(p).join(',')+']').join(',')}],`,rules:[unit+' Origin is the top-left corner.','"polygon" is a list of [x, y] points (x first) going once around the outline in order, without repeating the first point. Use 24 to 60 points: close together around heads, hands, ears and other curves, further apart along straight edges.']};
+  }
   const poly=shape==='both';
   if(mode==='permille'){
     return{ex:`      "box_2d": [215, 412, 455, 495],`+(poly?`\n      "polygon": [[430,220],[492,219],[505,455],[418,457]],`:''),
@@ -1903,13 +2338,14 @@ function geoSpec(mode,shape,W,H){
     rules:['"coords" is "normalized": every coordinate is a decimal fraction from 0 to 1 of the full image width (x) or height (y). Origin is the top-left corner. Use 3 decimals.','"box" is [x, y, width, height], where x and y are the top-left corner.'+(poly?' "polygon" is a list of [x, y] points tracing the outline, 8 to 30 points, in the same 0 to 1 units.':'')]};
 }
 function formatSpec(o){
-  const T=TARGETS[o.target],mode=T.mode,W=o.dims?o.dims.w:S.img?S.img.w:'WIDTH',H=o.dims?o.dims.h:S.img?S.img.h:'HEIGHT',g=geoSpec(mode,o.shape,W,H);
+  const T=TARGETS[o.target],mode=T.mode,W=o.dims?o.dims.w:S.img?S.img.w:'WIDTH',H=o.dims?o.dims.h:S.img?S.img.h:'HEIGHT',sil=o.task==='silhouettes',g=geoSpec(mode,sil?'trace':o.shape,W,H);
   const imgLine=mode==='pixels'?`  "image": {"width": ${W}, "height": ${H}},\n`:'';
   const ex=`{\n  "schema": "${SCHEMA}",\n  "coords": "${mode}",\n${imgLine}  "regions": [\n    {\n      "id": "r1",\n      "label": "Short name, 6 words at most",\n      "category": "person",\n${g.ex}\n      "note": "Markdown text",\n      "confidence": 0.8\n    }\n  ]\n}`;
   const rules=[
     ...g.rules,
     'Every region needs a unique "id" (r1, r2, ...), a "label", a "category" (person, animal, object, text, area or other) and its geometry.',
-    'Keep boxes tight around the visible part of the thing. If something is partly hidden, box only what shows.',
+    ...(sil?['Trace the real edge of the silhouette: hair, hats, ears, shoulders, arms, clothing and anything held. Not a box, an oval or a rough blob.','Trace only what shows. Where someone stands in front, stop at that person’s edge, so neighbouring outlines meet and do not overlap.']
+      :['Keep boxes tight around the visible part of the thing. If something is partly hidden, box only what shows.']),
     'List regions in reading order: top to bottom, then left to right.',
     'Notes are Markdown. A note may point to another region with [[2]], where the number is that region’s position in the list (first region is 1).',
     'If a region is clearly a part of another region you listed (the door of a building, the hands of a person), you may give it "parent": "<that region’s id>". Most regions have no parent.',
@@ -1929,34 +2365,43 @@ function buildPrompt(o){
   if(o.task==='update'){
     const nt=o.note==='none'?'Keep the existing notes as they are.':NOTES[o.note];
     task=`UPDATE MY EXISTING ZONES\nBelow are zones I have already placed on the photo. For each one, keep its "id" and keep its geometry unless it is clearly wrong. Write or improve its "label" and "note". ${nt} You may add new regions, with new ids, for anything important I missed. Return the full set of regions.\n\nCURRENT ZONES\n${FENCE}json\n${JSON.stringify(docFor(mode,true),null,2)}\n${FENCE}`;
+  }else if(o.task==='silhouettes'){
+    const zs=o.keep?S.regions.filter(r=>!isCluster(r)&&r.category!=='text'):[],also=o.focus?` Also trace these objects, with category "object": ${o.focus}.`:' Leave out furniture, plants, buildings and other objects.';
+    task='TASK\nI am making a line-drawing map of this photo, like the numbered key printed beside a group portrait: each subject is an outline with a number in it. The app draws the picture from your coordinates, so do not make or edit an image; reply with outlines as data.\n'
+      +(zs.length?`I have already marked ${zs.length===1?'1 zone':zs.length+' zones'}, listed below. For each one that is a person, a pet or another distinct thing, return a region with the same "id" and a "polygon" that traces its silhouette. Use its position and label to tell which subject it is. You may leave out its label, category and note: I keep mine. Skip zones that are only an area of the scene.\nThen add any person or animal I missed, with a new id, a label and a category.${o.focus?also:''}\n\nMY ZONES\n${FENCE}json\n[\n${zs.map(r=>{const z=ser(r,mode,true);delete z.note;delete z.tags;delete z.group;delete z.parent;if(z.polygon&&z.polygon.length>12){const b=ser({...r,shape:toBox(r.shape)},mode,true);delete z.polygon;Object.assign(z,b.box_2d?{box_2d:b.box_2d}:b.box_xyxy?{box_xyxy:b.box_xyxy}:{box:b.box});}return'  '+JSON.stringify(z);}).join(',\n')}\n]\n${FENCE}`
+        :TASKS.silhouettes+also)
+      +'\n\nHOW TO TRACE\nIf you can run code, use it: load the photo, find each subject, separate it from the background with segmentation or edge detection (for example a person-segmentation model if one is installed, otherwise OpenCV GrabCut started from the subject’s box), take the largest contour and simplify it to 24 to 60 points. If you cannot run code, look closely at each subject and follow its visible edge from the top of the head clockwise.';
   }else{
     const t=TASKS[o.task];
     task='TASK\n'+(o.task==='objects'||o.task==='custom'?`${t}${o.focus?': '+o.focus+'. Make one region per instance.':(o.task==='objects'?' (all notable objects).':': [describe what to find here].')}`:t+(o.focus?` Only consider: ${o.focus}.`:''));
   }
   p.push(task);
   if(o.ctx.trim())p.push('CONTEXT\n'+o.ctx.trim());
-  if(o.task==='people'||o.task==='update'||o.task==='scene'||o.task==='custom')p.push('ABOUT PEOPLE\nDo not identify anyone from their face or guess names. Describe people by what is visible: position (for example "back row, third from left"), clothing, posture, expression. If a name tag or caption is legible, transcribe exactly what it says. If I give names in the context above, use them.');
-  if(o.task!=='update')p.push('NOTES\n'+NOTES[o.note]);
+  if(o.task==='people'||o.task==='silhouettes'||o.task==='update'||o.task==='scene'||o.task==='custom')p.push('ABOUT PEOPLE\nDo not identify anyone from their face or guess names. Describe people by what is visible: position (for example "back row, third from left"), clothing, posture, expression. If a name tag or caption is legible, transcribe exactly what it says. If I give names in the context above, use them.');
+  if(o.task!=='update'&&!(o.task==='silhouettes'&&o.keep))p.push('NOTES\n'+NOTES[o.note]);
   if(o.grid){
     const lab=mode==='normalized'?'every 0.1 of the width and height, labelled 0.1 to 0.9':mode==='permille'?'every 100 units of 1000, labelled 100 to 900':'every 10% of the image, labelled with pixel positions';
     p.push(`GRID COPY\nI also ${o.carrier==='pdf'?'included':'attached'} a copy of the photo overlaid with a measuring grid: lines ${lab}. Read coordinates from the grid labels instead of estimating. The grid is only a measuring aid; ignore it when describing the content.`);
   }
   p.push(formatSpec(o));
-  if(o.verify)p.push('SELF-CHECK\nIf you can run code (Python), load the image, draw each region with its id on top of it, look at the result and correct any region that is misplaced before you reply. If you cannot run code, check each region against the photo: its box should sit tightly on the thing it names, and the count of regions should match what you can see.');
+  if(o.task==='silhouettes')p.push('SELF-CHECK\n'+(o.verify?'If you can run code (Python), draw every polygon with its id over the photo, look at the result, and fix any outline that cuts into its subject, spills into the background or sits on the wrong one. Otherwise check':'Before replying, check')+' that each outline follows its subject, that outlines do not overlap, and that nobody is missing. If the reply would be too long, do the subjects nearest the camera first, finish the JSON properly, and say in "comments" who is left.');
+  else if(o.verify)p.push('SELF-CHECK\nIf you can run code (Python), load the image, draw each region with its id on top of it, look at the result and correct any region that is misplaced before you reply. If you cannot run code, check each region against the photo: its box should sit tightly on the thing it names, and the count of regions should match what you can see.');
   else p.push('SELF-CHECK\nBefore replying, count the regions and check that the count matches what is visible, and that each box sits tightly on the thing it names.');
   return p.join('\n\n');
 }
-function promptOpts(){return{target:$('#pTarget').value,task:$('#pTask').value,focus:$('#pFocus').value.trim(),shape:$('#pShape').value,note:$('#pNote').value,ctx:$('#pCtx').value,verify:$('#pVerify').checked,grid:$('#pGrid').checked};}
+const SILTIPS=['After importing, press M (or the Map button over the photo) to see the outlines as a numbered line drawing, over the photo or alone.','Outlines are only as good as the model’s tracing. Edit › Snap outlines to edges in the photo tightens them in your browser; the Lasso redraws any that are wrong.','For a crowd, do about a dozen people at a time: say which row in the context box and import each reply.'];
+function promptOpts(){return{target:$('#pTarget').value,task:$('#pTask').value,focus:$('#pFocus').value.trim(),shape:$('#pShape').value,note:$('#pNote').value,ctx:$('#pCtx').value,verify:$('#pVerify').checked,keep:$('#pKeep').checked&&S.regions.some(r=>!isCluster(r)),grid:$('#pGrid').checked};}
 function updatePromptUI(){
   const o=promptOpts(),T=TARGETS[o.target];
-  const lbl={people:'Narrow it down (optional), e.g. back row only',animals:'Narrow it down (optional), e.g. only the birds',objects:'Which objects? e.g. chairs, windows, plants',text:'Narrow it down (optional)',scene:'Narrow it down (optional)',custom:'What should it find?',update:'Narrow it down (optional)',spec:'Narrow it down (optional)'}[o.task];
-  $('#pFocusLbl').textContent=lbl;
+  const sil=o.task==='silhouettes';$('#pKeepRow').hidden=!(sil&&S.regions.some(r=>!isCluster(r)));$('#pShape').closest('.field').hidden=sil;$('#pNote').closest('.field').hidden=sil&&o.keep;
+  const lbl={silhouettes:'Objects to outline as well (optional)',people:'Narrow it down (optional), e.g. back row only',animals:'Narrow it down (optional), e.g. only the birds',objects:'Which objects? e.g. chairs, windows, plants',text:'Narrow it down (optional)',scene:'Narrow it down (optional)',custom:'What should it find?',update:'Narrow it down (optional)',spec:'Narrow it down (optional)'}[o.task];
+  $('#pFocusLbl').textContent=lbl;$('#pFocus').placeholder=sil?'e.g. chairs, guitar, car':'e.g. back row only, or chairs and windows';
   $('#pOut').value=buildPrompt(o);
-  $('#pHow').innerHTML=`<strong>Using ${esc(T.name)}</strong><ol>${T.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><ul>${T.tips.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`;
+  $('#pHow').innerHTML=`<strong>Using ${esc(T.name)}</strong><ol>${T.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><ul>${(sil?SILTIPS:[]).concat(T.tips).map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`;
   $('#pRef').innerHTML=md(`**Top level:** \`schema\` ("${SCHEMA}"), \`coords\` (normalized, permille or pixels), optional \`image\` {width, height}, \`regions\` (list), optional \`comments\`.\n\n**Region:** \`id\`, \`label\`, \`category\`, \`tags\` (list), \`color\` (#rrggbb), \`note\` (Markdown), optional \`parent\` (the id of the zone it sits inside, for subzones numbered 3.1, 3.2), optional \`group\` (true for a grouping zone lettered A, B), plus one geometry. Nested \`children\` lists are read as subzones too.\n\n**Geometry keys the importer understands**\n- \`box\` [x, y, w, h] (also \`bbox\`, as COCO uses)\n- \`box_xyxy\` [x1, y1, x2, y2]\n- \`box_2d\` [ymin, xmin, ymax, xmax] in 0 to 1000 (Gemini style)\n- \`polygon\` [[x, y], ...] (also \`points\`, or COCO \`segmentation\`)\n- \`ellipse\` [cx, cy, rx, ry]\n- \`point\` [x, y]\n\nBoxes given as objects ({x, y, width, height}) also work. The importer guesses the coordinate system when \`coords\` is missing.`);
 }
-['#pTarget','#pTask','#pShape','#pNote','#pFocus','#pCtx','#pVerify','#pGrid'].forEach(s=>$(s).addEventListener('input',updatePromptUI));
-$('#pToImport').onclick=()=>{setTab('data');$('#impText').focus();};
+['#pTarget','#pTask','#pShape','#pNote','#pFocus','#pCtx','#pVerify','#pGrid','#pKeep'].forEach(s=>$(s).addEventListener('input',updatePromptUI));
+$('#pToImport').onclick=()=>{setTab('data');const o=promptOpts();if(o.task==='silhouettes'||o.task==='update'){const up=o.task==='update'||o.keep;$('#impMode').value=up?'update':'add';$('#impGeo').checked=o.task==='silhouettes'&&up;}$('#impText').focus();};
 async function gridImage(mode){
   const im=await loadHTMLImage(S.img.url),sc=Math.min(1,2200/Math.max(im.naturalWidth,im.naturalHeight));
   const w=Math.round(im.naturalWidth*sc),h=Math.round(im.naturalHeight*sc),c=el('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
@@ -2037,7 +2482,7 @@ const API={
   anthropic:{name:'Anthropic (Claude)',model:'claude-sonnet-5-5',max:1568,key:'ANTHROPIC_API_KEY',
     url:()=>'https://api.anthropic.com/v1/messages',
     headers:k=>[`x-api-key: $${k}`,'anthropic-version: 2023-06-01','content-type: application/json'],
-    body:(m,p,mime,b)=>({model:m,max_tokens:16000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mime,data:b}},{type:'text',text:p}]}]})},
+    body:(m,p,mime,b)=>({model:m,max_tokens:32000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mime,data:b}},{type:'text',text:p}]}]})},
   openai:{name:'OpenAI (ChatGPT)',model:'gpt-6.3-astra',max:2048,key:'OPENAI_API_KEY',
     url:()=>'https://api.openai.com/v1/chat/completions',
     headers:k=>[`Authorization: Bearer $${k}`,'Content-Type: application/json'],
@@ -2098,12 +2543,16 @@ function scheduleSave(){clearTimeout(saveT);saveT=setTimeout(async()=>{if(!S.img
 const showHelp=()=>modal({title:'How it works',html:`
 <p style="margin:0 0 8px"><strong>Annotate by hand.</strong> Open a photo, pick Box, Ellipse, Outline, Lasso or Point, draw on it, then write in the Notes tab. Notes take Markdown, so a zone can hold a sentence or a full essay. Use [[3]] in a note to link to zone 3. A zone you draw inside another one becomes its subzone, numbered under it as 3.1, 3.2 (inside several, it goes under the smallest). Draw a zone around others, or Shift-click several and press Group them, and they form a group, lettered A, B, with those zones as A.1, A.2. Change any of this with Inside zone and the Group tick box, or use Add subzone to put a zone under one it does not fit inside.</p>
 <p style="margin:0 0 8px"><strong>Annotate with an AI.</strong> In the Prompts tab choose a tool and what to find, copy the prompt into that tool with your photo, then paste the reply into Data &rarr; Import. Fix any rough outlines by dragging. To get notes written for zones you drew yourself, choose "Write notes for the zones I already drew" and import with "Update existing zones by id".</p>
-<p style="margin:0 0 8px"><strong>Read and share.</strong> View mode turns zones into clickable hotspots, and the Read all tab shows every note in marker order. File &rarr; Export saves the photo, zones and notes as a shareable page, a PDF, a Word document, Markdown or an annotated picture. Save project (Ctrl+S) keeps a file you can open again later.</p>
+<p style="margin:0 0 8px"><strong>Write.</strong> The Writing pad (<kbd>W</kbd>) gives the selected zone’s note the whole window. Its bar has the sections, the zone’s details, the zone’s part of the photo (Pin keeps it beside the text) and the appearance; it fades while you type.</p>
+<p style="margin:0 0 8px"><strong>Map the people.</strong> The Map button (<kbd>M</kbd>) draws the zones as a numbered line drawing, over the photo or alone. For real silhouettes choose “Silhouettes of people and pets” in the Prompts tab, or trace with Lasso; Edit &rarr; Snap outlines tightens them to edges in the photo. Zones that are still boxes are dashed.</p>
+<p style="margin:0 0 8px"><strong>Read and share.</strong> View mode turns zones into clickable hotspots, and the Read all tab shows every note in marker order. File &rarr; Export saves the photo, zones and notes as a shareable page, a clickable document, a PDF, a Word document, Markdown, a line-drawing map or an annotated picture. In the documents, the numbers on the picture are links to their sections. Save project (Ctrl+S) keeps a file you can open again later.</p>
 <p style="margin:0 0 8px"><strong>Make room.</strong> Hide the notes panel with the tab on its edge or <kbd>\\</kbd>, and put the photo or the notes full screen from their Full screen buttons.</p>
 <table><tr><td><kbd>V</kbd> <kbd>B</kbd> <kbd>E</kbd> <kbd>P</kbd> <kbd>L</kbd> <kbd>O</kbd></td><td>Select, box, ellipse, outline, magnetic lasso, point</td></tr>
 <tr><td><kbd>Arrows</kbd></td><td>Nudge selected zone (Shift for bigger steps). In View mode, step between zones</td></tr>
 <tr><td><kbd>Del</kbd></td><td>Delete selected zone (its subzones move up a level)</td></tr>
 <tr><td><kbd>F</kbd> / <kbd>\\</kbd></td><td>Photo full screen / hide or show the notes panel</td></tr>
+<tr><td><kbd>W</kbd> / <kbd>M</kbd></td><td>Writing pad / line-drawing map (on, only, off)</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>/</kbd></td><td>In the writing pad: next section (Shift for previous), show the zone’s part of the photo</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>E</kbd> / <kbd>P</kbd> / <kbd>O</kbd></td><td>Save project, export, print or save as PDF, open an image</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo and redo</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate zone</td></tr>
