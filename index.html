@@ -63,7 +63,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .mlist kbd{margin-left:auto}
 .mlist hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
 .mlist .mdanger{color:var(--danger)}
-body.ro [data-edit]{display:none!important}
+body.ro [data-edit],body.lite [data-full],body:not(.lite) [data-lite],body.lite #edForm .full-zone{display:none!important}
 .spacer{flex:1}
 .btn{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer;white-space:nowrap}
 .btn:hover{background:var(--soft)}
@@ -84,24 +84,27 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
     <nav class="menubar" id="menubar" aria-label="Main menu">
       <div class="menu"><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">File</button>
         <div class="mlist" role="menu" hidden>
-          <button type="button" role="menuitem" data-cmd="open">Open image…<kbd>Ctrl+O</kbd></button>
-          <button type="button" role="menuitem" data-cmd="openProject">Open a project or shared page…</button>
-          <button type="button" role="menuitem" data-cmd="save" data-needimg>Save project<kbd>Ctrl+S</kbd></button>
-          <button type="button" role="menuitem" data-cmd="export" data-needimg>Export…<kbd>Ctrl+E</kbd></button>
+          <button type="button" role="menuitem" data-cmd="liteSave" data-lite data-edit>Save<kbd>Ctrl+S</kbd></button>
+          <button type="button" role="menuitem" data-cmd="liteSaveAs" data-lite data-edit>Save as…</button>
+          <button type="button" role="menuitem" data-cmd="liteOpen" data-lite data-edit>Open in the full app</button>
+          <button type="button" role="menuitem" data-cmd="open" data-full>Open image…<kbd>Ctrl+O</kbd></button>
+          <button type="button" role="menuitem" data-cmd="openProject" data-full>Open a project or shared page…</button>
+          <button type="button" role="menuitem" data-cmd="save" data-full data-needimg>Save project<kbd>Ctrl+S</kbd></button>
+          <button type="button" role="menuitem" data-cmd="export" data-full data-needimg>Export…<kbd>Ctrl+E</kbd></button>
           <button type="button" role="menuitem" data-cmd="print" data-needimg>Print or save as PDF…<kbd>Ctrl+P</kbd></button>
-          <hr>
-          <button type="button" role="menuitem" data-cmd="import" data-edit>Import an AI reply…</button>
-          <button type="button" role="menuitem" data-cmd="clear" data-edit class="mdanger">Delete all zones…</button>
+          <hr data-full>
+          <button type="button" role="menuitem" data-cmd="import" data-full data-edit>Import an AI reply…</button>
+          <button type="button" role="menuitem" data-cmd="clear" data-full data-edit class="mdanger">Delete all zones…</button>
         </div></div>
       <div class="menu" data-edit><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">Edit</button>
         <div class="mlist" role="menu" hidden>
           <button type="button" role="menuitem" data-cmd="undo" id="undoBtn">Undo<kbd>Ctrl+Z</kbd></button>
           <button type="button" role="menuitem" data-cmd="redo" id="redoBtn">Redo<kbd>Ctrl+Shift+Z</kbd></button>
           <hr>
-          <button type="button" role="menuitem" data-cmd="dup" data-needsel>Duplicate zone<kbd>Ctrl+D</kbd></button>
+          <button type="button" role="menuitem" data-cmd="dup" data-full data-needsel>Duplicate zone<kbd>Ctrl+D</kbd></button>
           <button type="button" role="menuitem" data-cmd="del" data-needsel>Delete zone<kbd>Del</kbd></button>
-          <button type="button" role="menuitem" data-cmd="snap" data-needimg>Snap outlines to edges in the photo</button>
-          <button type="button" role="menuitem" data-cmd="group" data-needmulti>Group selected zones<kbd>Ctrl+G</kbd></button>
+          <button type="button" role="menuitem" data-cmd="snap" data-full data-needimg>Snap outlines to edges in the photo</button>
+          <button type="button" role="menuitem" data-cmd="group" data-full data-needmulti>Group selected zones<kbd>Ctrl+G</kbd></button>
         </div></div>
       <div class="menu"><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">View</button>
         <div class="mlist" role="menu" hidden>
@@ -111,9 +114,9 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <button type="button" role="menuitem" data-cmd="pad" data-edit data-needimg>Writing pad<kbd>W</kbd></button>
           <hr>
           <button type="button" role="menuitem" data-cmd="fsPhoto">Photo full screen<kbd>F</kbd></button>
-          <button type="button" role="menuitem" data-cmd="fsSide">Notes full screen</button>
+          <button type="button" role="menuitem" data-cmd="fsSide" data-full>Notes full screen</button>
           <button type="button" role="menuitem" data-cmd="panel" id="mPanel">Hide notes panel<kbd>\</kbd></button>
-          <button type="button" role="menuitem" data-cmd="wide">Wider notes panel</button>
+          <button type="button" role="menuitem" data-cmd="wide" data-full>Wider notes panel</button>
           <hr>
           <button type="button" role="menuitemcheckbox" data-cmd="outlines">Zone outlines</button>
           <button type="button" role="menuitem" data-cmd="labels">Cycle zone labels</button>
@@ -122,7 +125,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <button type="button" role="menuitem" data-cmd="fit">Fit photo to window</button>
           <button type="button" role="menuitem" data-cmd="fitZone" data-needzone>Fit selected zone to window<kbd>Z</kbd></button>
         </div></div>
-      <div class="menu" data-edit><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">AI</button>
+      <div class="menu" data-edit data-full><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">AI</button>
         <div class="mlist" role="menu" hidden>
           <button type="button" role="menuitem" data-cmd="prompts">Write a prompt for an AI model…</button>
           <button type="button" role="menuitem" data-cmd="silhouettes">Silhouettes of people and pets…</button>
@@ -140,14 +143,16 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
     </nav>
     <input type="file" id="fileIn" accept="image/*" hidden>
     <input type="file" id="projIn" accept=".json,.html,.htm,application/json,text/html" hidden>
-    <span class="imgname" id="imgName"></span>
+    <span class="imgname" id="imgName"></span><span class="imgname" id="liteState" role="status" data-lite></span>
     <span class="spacer"></span>
-    <button class="btn tb" id="openBtn" type="button" data-edit>Open image</button>
+    <button class="btn tb" id="openBtn" type="button" data-edit data-full>Open image</button>
     <div class="seg" role="group" aria-label="Mode" data-edit>
       <button type="button" id="modeEdit" aria-pressed="true">Edit</button>
       <button type="button" id="modeView" aria-pressed="false">View</button>
     </div>
-    <button class="btn primary" id="exportBtn" type="button">Export…</button>
+    <button class="btn primary" id="exportBtn" type="button" data-full>Export…</button>
+    <button class="btn" id="liteOpen" type="button" data-lite data-edit title="Continue in A Thousand Words Worth, with every zone, AI and export tool. Nothing is uploaded">Open in the full app</button>
+    <button class="btn" id="liteSave" type="button" data-lite data-edit title="Save the page with your changes in it (Ctrl+S). Send that file to share them">Save</button>
   </header>
 
   <main class="main" id="main">
@@ -217,9 +222,9 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
       <div class="overlay tools" id="tools" role="toolbar" aria-label="Drawing tools">
         <button class="btn" type="button" data-tool="select" aria-pressed="true" title="Select and move (V)">Select <kbd>V</kbd></button>
         <button class="btn" type="button" data-tool="box" aria-pressed="false" title="Draw a box (B)">Box <kbd>B</kbd></button>
-        <button class="btn" type="button" data-tool="ellipse" aria-pressed="false" title="Draw an ellipse (E)">Ellipse <kbd>E</kbd></button>
+        <button class="btn" type="button" data-tool="ellipse" data-full aria-pressed="false" title="Draw an ellipse (E)">Ellipse <kbd>E</kbd></button>
         <button class="btn" type="button" data-tool="polygon" aria-pressed="false" title="Trace an outline (P)">Outline <kbd>P</kbd></button>
-        <button class="btn" type="button" data-tool="lasso" aria-pressed="false" title="Magnetic lasso: the outline snaps to edges in the photo (L)">Lasso <kbd>L</kbd></button>
+        <button class="btn" type="button" data-tool="lasso" data-full aria-pressed="false" title="Magnetic lasso: the outline snaps to edges in the photo (L)">Lasso <kbd>L</kbd></button>
         <button class="btn" type="button" data-tool="point" aria-pressed="false" title="Drop a point (O)">Point <kbd>O</kbd></button>
       </div>
       <div class="overlay zoomc" role="toolbar" aria-label="View options">
@@ -227,10 +232,10 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
         <button class="btn" type="button" id="zFit" title="Fit the photo to the window"><span id="zLbl">Fit</span></button>
         <button class="btn" type="button" id="zZone" title="Fit the selected zone to the window (Z). Press again to see the whole photo" disabled>Zone</button>
         <button class="btn" type="button" id="zIn" aria-label="Zoom in">+</button>
-        <button class="btn" type="button" id="tOutline" aria-pressed="true" title="Show zone outlines">Outlines</button>
+        <button class="btn" type="button" id="tOutline" data-full aria-pressed="true" title="Show zone outlines">Outlines</button>
         <button class="btn" type="button" id="tLabels" title="Cycle zone labels">Labels: numbers</button>
-        <button class="btn" type="button" id="tMap" title="Numbered line drawing of the zones: over the photo, then only the drawing (M)">Map: off</button>
-        <button class="btn" type="button" id="tSpot" aria-pressed="true" title="Dim everything except the selected zone">Spotlight</button>
+        <button class="btn" type="button" id="tMap" data-full title="Numbered line drawing of the zones: over the photo, then only the drawing (M)">Map: off</button>
+        <button class="btn" type="button" id="tSpot" data-full aria-pressed="true" title="Dim everything except the selected zone">Spotlight</button>
         <button class="btn fsb" type="button" id="fsPhoto" title="Show the photo full screen (F)"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg><span>Full screen</span></button>
       </div>
       </div>
@@ -325,10 +330,10 @@ summary{cursor:pointer;font-weight:500}
       <div class="tabs" role="tablist" aria-label="Side panel">
         <button class="tab" role="tab" id="tb-notes" aria-selected="true" aria-controls="tab-notes" type="button">Notes</button>
         <button class="tab" role="tab" id="tb-read" aria-selected="false" aria-controls="tab-read" type="button">Read all</button>
-        <button class="tab" role="tab" id="tb-prompts" aria-selected="false" aria-controls="tab-prompts" type="button" data-edit>Prompts</button>
-        <button class="tab" role="tab" id="tb-data" aria-selected="false" aria-controls="tab-data" type="button" data-edit>Data</button>
+        <button class="tab" role="tab" data-full id="tb-prompts" aria-selected="false" aria-controls="tab-prompts" type="button" data-edit>Prompts</button>
+        <button class="tab" role="tab" data-full id="tb-data" aria-selected="false" aria-controls="tab-data" type="button" data-edit>Data</button>
         <span class="tabtools">
-          <button class="btn sm" id="wideBtn" type="button" aria-pressed="false" aria-label="Wider panel" title="Make the notes panel wider for long notes"><svg width="14" height="12" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 7h16M5 3 1 7l4 4M13 3l4 4-4 4"/></svg></button>
+          <button class="btn sm" id="wideBtn" data-full type="button" aria-pressed="false" aria-label="Wider panel" title="Make the notes panel wider for long notes"><svg width="14" height="12" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 7h16M5 3 1 7l4 4M13 3l4 4-4 4"/></svg></button>
           <button class="btn sm fsb" id="fsSide" type="button" title="Show the notes panel full screen"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg><span class="vh-only">Full screen</span></button>
           <button class="btn sm" id="hideSide" type="button" aria-label="Hide the notes panel" title="Hide the notes panel (\)"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l5 5-5 5M9 3l5 5-5 5"/></svg></button>
         </span>
@@ -351,7 +356,7 @@ summary{cursor:pointer;font-weight:500}
               <div class="field" style="flex:1;min-width:130px;margin:0"><label for="fCat">Category</label><input type="text" id="fCat" list="cats" placeholder="person, animal, object..."><datalist id="cats"><option>person</option><option>animal</option><option>object</option><option>text</option><option>area</option><option>other</option></datalist></div>
               <div class="field" style="flex:1.4;min-width:140px;margin:0"><label for="fTags">Tags (comma separated)</label><input type="text" id="fTags" placeholder="front row, family"></div>
             </div>
-            <div class="field"><label for="fParent">Inside zone</label><select id="fParent"></select><p class="warn" id="outWarn" hidden></p>
+            <div class="field full-zone"><label for="fParent">Inside zone</label><select id="fParent"></select><p class="warn" id="outWarn" hidden></p>
               <div class="row" style="gap:6px;margin-top:8px;flex-wrap:nowrap"><input type="checkbox" id="fSuper"><span><label for="fSuper">Group</label> <span class="muted">(lettered A, B, C when it is not inside another zone)</span></span></div>
               <div class="row" id="clusterRow" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><input type="checkbox" id="fCluster"><span><label for="fCluster">Show as a cluster</label> <span class="muted">(no box of its own: its zones keep their numbers, show in the group's colour and can be in other groups too)</span></span></div>
               <p class="muted" id="grpInfo" style="margin:8px 0 0" hidden></p></div>
@@ -365,13 +370,13 @@ summary{cursor:pointer;font-weight:500}
               <div class="pv md" id="pv" hidden></div>
               <span class="muted" id="wc"></span>
             </div>
-            <div class="row"><button class="btn sm" id="subBtn" type="button" title="Draw a zone inside this one, numbered under it">Add subzone</button><button class="btn sm" id="dupBtn" type="button">Duplicate <kbd>Ctrl+D</kbd></button><button class="btn sm danger" id="delBtn" type="button">Delete <kbd>Del</kbd></button><span class="mono muted" id="geo"></span></div>
+            <div class="row"><button class="btn sm" data-full id="subBtn" type="button" title="Draw a zone inside this one, numbered under it">Add subzone</button><button class="btn sm" data-full id="dupBtn" type="button">Duplicate <kbd>Ctrl+D</kbd></button><button class="btn sm danger" id="delBtn" type="button">Delete <kbd>Del</kbd></button><span class="mono muted" data-full id="geo"></span></div>
           </div>
           <div id="vwForm" hidden>
             <h2 class="vh" id="vLabel"></h2>
             <div class="row" id="vChips" style="margin-bottom:10px"></div>
             <div class="md" id="vNote"></div>
-            <div class="row" style="margin-top:16px"><button class="btn sm" id="prevBtn" type="button">Previous</button><button class="btn sm" id="nextBtn" type="button">Next</button><span class="muted" id="vPos"></span></div>
+            <div class="row" style="margin-top:16px"><button class="btn sm" id="prevBtn" type="button">Previous</button><button class="btn sm" id="nextBtn" type="button">Next</button><span class="muted" id="vPos"></span><span class="spacer"></span><button class="btn sm" id="vwPad" type="button" data-edit title="Write this note in the full-window writing pad (W)">Writing pad</button></div>
           </div>
         </div>
       </div>
@@ -405,10 +410,10 @@ summary{cursor:pointer;font-weight:500}
             <div class="grid2">
               <button class="btn" id="exJson" type="button">Zones as JSON</button>
               <button class="btn" id="exProject" type="button">Project JSON with image</button>
-              <button class="btn" id="exHtml" type="button">Standalone viewer .html</button>
+              <button class="btn" id="exHtml" type="button">Standalone page .html</button>
               <button class="btn" id="exMd" type="button">All notes as Markdown</button>
             </div>
-            <p class="muted" style="margin:8px 0">The standalone viewer is this app plus your photo and notes in one file. It opens in View mode and works offline.</p>
+            <p class="muted" style="margin:8px 0">The standalone page is one file with your photo and notes in a simple viewer and editor. Anyone can open it offline, write in it, save it and send it on, or open it in the full app with one click.</p>
             <textarea id="outText" class="out" rows="8" readonly aria-label="Export output" placeholder="Export output appears here"></textarea>
             <div class="row" style="margin-top:8px"><button class="btn" id="outCopy" type="button" disabled>Copy</button><button class="btn" id="outDl" type="button" disabled>Download</button><span class="muted" id="outInfo"></span></div>
           </section>
@@ -465,7 +470,7 @@ summary{cursor:pointer;font-weight:500}
 .padbar,.padfoot{flex:none;display:flex;align-items:center;gap:4px;padding:8px 14px;transition:opacity .35s;position:relative;z-index:3}
 .padfoot{justify-content:space-between;gap:12px;color:var(--muted);font-size:13px}
 .padfoot .pbtn{max-width:34vw;overflow:hidden;text-overflow:ellipsis}
-.pad.quiet .padbar:not(:hover):not(:focus-within),.pad.quiet .padfoot:not(:hover):not(:focus-within){opacity:.12}
+.pad.quiet .padbar:not(:hover):not(:focus-within),.pad.quiet .padfmt:not(:hover):not(:focus-within),.pad.quiet .padfoot:not(:hover):not(:focus-within){opacity:.12}
 .pbtn{border:0;background:none;padding:6px 11px;border-radius:6px;cursor:pointer;color:var(--muted);white-space:nowrap}
 .pbtn:hover,.pbtn[aria-expanded="true"],.pbtn[aria-pressed="true"]{background:var(--soft);color:var(--ink)}
 .pwrap{position:relative}
@@ -478,23 +483,41 @@ summary{cursor:pointer;font-weight:500}
 .padcol{max-width:calc(var(--pw,66)*.86ch);margin:0 auto;padding:9vh 0 48vh;font-family:var(--pf);font-size:calc(var(--ps,19)*1px);line-height:1.65}
 .padtitle{display:block;width:100%;border:0!important;outline:0!important;background:none!important;padding:0!important;margin:0 0 .7em;resize:none;overflow:hidden;font-family:inherit;font-size:1.55em;font-weight:650;line-height:1.25;color:var(--ink)}
 .padnum{font:600 13px var(--font);letter-spacing:.04em;color:var(--muted);margin:0 0 6px;display:flex;align-items:center;gap:8px}
-.padtext{display:grid}
-.padtext>*{grid-area:1/1;margin:0;padding:0!important;border:0!important;font:inherit;line-height:inherit;letter-spacing:inherit;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;tab-size:4;min-height:40vh;width:100%}
-.padtext textarea{background:none;resize:none;overflow:hidden;outline:0!important;height:100%;color:var(--ink);caret-color:var(--accent);display:block}
-.padmirror{visibility:hidden;pointer-events:none;color:var(--ink)}
-.pad.dim .padmirror{visibility:visible}
-.pad.dim .padtext textarea{color:transparent}
-.pad.dim .padmirror .far{opacity:.36}
-.padtext textarea::placeholder{color:var(--muted);opacity:.8}
-.pad.reading .padtext{display:none}
+.ed{outline:0!important;min-height:40vh;white-space:pre-wrap;overflow-wrap:break-word;tab-size:4;caret-color:var(--accent);cursor:text}
+.ed.empty::before{content:attr(data-empty);color:var(--muted);opacity:.8;float:left;height:0;pointer-events:none}
+/* The text on the page is always the note's Markdown. Its symbols (.mk) are hidden until the cursor touches the word (.tk.on) or line (.ln.on) they belong to. */
+.ln.h1,.ln.h2,.ln.h3{font-weight:650;line-height:1.3;padding:.3em 0 .1em}.ln.h1{font-size:1.36em}.ln.h2{font-size:1.2em}.ln.h3{font-size:1.07em}
+.ln.q{border-left:3px solid var(--line);padding-left:.8em;color:var(--muted)}
+.ln.ul,.ln.ol{padding-left:1.6em;text-indent:-1.6em}
+.ln.ul>.lead,.ln.ol>.lead{display:inline-block;min-width:1.6em;text-indent:0;white-space:pre;opacity:1}
+.ln.ul>.lead:not(.on){color:transparent;position:relative}
+.ln.ul>.lead:not(.on)::before{content:'•';position:absolute;left:.35em;color:var(--muted)}
+.ln.hr{color:var(--muted)}.ln.hr:not(.on){color:transparent;background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat}
+.mk{color:var(--muted);font-weight:400;font-style:normal;text-decoration:none;opacity:.75}
+.tk:not(.on)>.mk,.ln:not(.on)>.lead:not(.li){display:none}
+.tk.b,.tk.bi{font-weight:700}.tk.i,.tk.bi{font-style:italic}
+.tk.c{font-family:var(--mono);font-size:.88em;background:var(--soft);border-radius:4px;padding:.05em .2em}
+.tk.a,.tk.x{color:var(--focus);text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:1px}
+.tk.x:not(.on)::before{content:attr(data-t)}
+.ed.raw .tk>.mk,.ed.raw .ln>.mk.lead:not(.li){display:inline}
+.raw .ln.ul>.lead:not(.on){color:var(--muted)}.raw .ln.ul>.lead:not(.on)::before{content:none}.raw .tk.x:not(.on)::before{content:none}
+.raw .ln.hr:not(.on){color:var(--muted);background:none}
+.pad.dim .ed .ln:not(.cur){opacity:.36}
+.padfmt{flex:none;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px;padding:0 14px 6px;transition:opacity .35s;position:relative;z-index:2}
+.padfmt .pbtn{min-width:34px;padding:5px 9px;text-align:center}
+.padfmt select{width:auto;border:0;background:none;color:var(--muted);padding:5px 6px;cursor:pointer}
+.padfmt select:hover{color:var(--ink)}
+.padfmt i.bar{width:1px;height:18px;background:var(--line);margin:0 6px}
+.padfmt svg{display:block;margin:2px auto}
+.phrow{display:flex;align-items:center;gap:6px;margin-bottom:8px}.phrow>span{flex:1}
+.phrow .btn[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
 .padpic{position:fixed;z-index:2;width:320px;min-width:180px;max-width:70vw;resize:horizontal;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 32px rgba(0,0,0,.2);margin:0}
-.padpic img{display:block;width:100%;max-height:62vh;object-fit:contain;background:var(--soft)}
+.padpic img,.padpic canvas{display:block;width:100%;max-height:var(--ph,62vh);object-fit:contain;background:var(--soft)}
+.padpic canvas{cursor:pointer}
 .padpic figcaption{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 10px;font-size:12.5px;color:var(--muted);cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
 .padpic figcaption .itx{margin-right:auto}
 .padpic .pbtn{padding:3px 8px;font-size:12.5px}
-@media (min-width:1001px){.pad.beside .padscroll{padding-right:372px}}
-@media (min-width:1500px){.pad.beside .padscroll{padding-right:24px}}
-@media (max-width:1000px){.padpic{position:relative;inset:auto!important;width:auto!important;max-width:none;margin:0 14px;resize:none;flex:none}.padpic img{max-height:26vh}.padpic figcaption{cursor:default}}
+@media (max-width:900px){.padpic{position:relative;inset:auto!important;width:auto!important;max-width:none;margin:0 14px 6px;resize:none;flex:none}.padpic img,.padpic canvas{max-height:24vh}.padpic figcaption{cursor:default}}
 @media (max-width:640px){.padbar{flex-wrap:wrap}.padcol{padding-top:3vh}.padfoot .pbtn{max-width:30vw}.ppop{position:fixed;left:14px;top:96px}}
 </style>
 <div class="pad" id="pad" role="dialog" aria-modal="true" aria-label="Writing pad" hidden>
@@ -503,7 +526,13 @@ summary{cursor:pointer;font-weight:500}
       <div class="ppop" id="popSec" hidden><input type="search" id="padQ" placeholder="Find a section" aria-label="Find a section"><ul class="list" id="padList"></ul></div></div>
     <div class="pwrap"><button type="button" class="pbtn" id="ppAtt" aria-expanded="false" aria-controls="popAtt">Details</button>
       <div class="ppop" id="popAtt" hidden><div id="padAttrs"></div></div></div>
-    <button type="button" class="pbtn" id="padPhoto" aria-pressed="false" title="Show this zone’s part of the photo (Ctrl+/)">Photo</button>
+    <div class="pwrap" id="phWrap"><button type="button" class="pbtn" id="padPhoto" aria-expanded="false" aria-controls="popPhoto">Photo</button>
+      <div class="ppop" id="popPhoto" hidden>
+        <div class="phrow"><span>This zone</span><button type="button" class="btn sm" data-ph="show" data-pic="zone" title="Show this zone’s part of the photo (Ctrl+/)">Show</button><button type="button" class="btn sm" data-ph="pin" data-pic="zone" title="Show it and keep it open while you write and move between sections">Pin</button></div>
+        <div class="phrow"><span>Whole photo</span><button type="button" class="btn sm" data-ph="show" data-pic="all" title="Show the whole photo with this zone lit (Ctrl+Shift+/)">Show</button><button type="button" class="btn sm" data-ph="pin" data-pic="all" title="Show it and keep it open while you write and move between sections">Pin</button></div>
+        <button type="button" class="btn sm" id="phWin" title="For a second screen. It follows the section you are writing">Whole photo in its own window</button>
+        <p class="muted" style="margin:10px 0 0;font-size:12.5px">Pinned pictures stay open while you write. On the whole photo, click anyone to go to their section.</p>
+      </div></div>
     <div class="pwrap"><button type="button" class="pbtn" id="ppLook" aria-expanded="false" aria-controls="popLook">Appearance</button>
       <div class="ppop" id="popLook" hidden>
         <div class="prow"><span>Paper</span><span class="seg" role="group" aria-label="Paper" data-pref="paper"><button type="button" data-v="auto">Auto</button><button type="button" data-v="light">Light</button><button type="button" data-v="sepia">Sepia</button><button type="button" data-v="dark">Dark</button></span></div>
@@ -512,18 +541,33 @@ summary{cursor:pointer;font-weight:500}
         <div class="prow"><span>Line length</span><span class="seg" role="group" aria-label="Line length" data-pref="width"><button type="button" data-v="54">Short</button><button type="button" data-v="66">Medium</button><button type="button" data-v="78">Long</button></span></div>
         <label class="prow" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="padType"> Keep the line I am writing in the middle</label>
         <label class="prow" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="padDim"> Dim the other paragraphs</label>
+        <label class="prow" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="padRaw"> Always show the Markdown symbols</label>
       </div></div>
     <span class="spacer"></span>
-    <button type="button" class="pbtn" id="padRead" aria-pressed="false" title="See the note with its formatting">Preview</button>
+    <button type="button" class="pbtn" id="padFmtBtn" aria-pressed="true" aria-controls="padFmt" title="Show or hide the formatting bar (Ctrl+Shift+F)">Format</button>
     <button type="button" class="pbtn" id="padFS" title="Use the whole screen"><span>Full screen</span></button>
+    <button type="button" class="pbtn" id="padSave" data-lite>Save</button>
     <button type="button" class="btn sm" id="padDone" title="Back to the photo (Esc)">Done</button>
   </div>
-  <figure class="padpic" id="padPic" hidden><img id="padImg" alt=""><figcaption id="padGrip"><span class="itx" id="padCap"></span><button type="button" class="pbtn" id="padPin" aria-pressed="false" title="Keep the picture open while you write and move between sections">Pin</button><button type="button" class="pbtn" id="padPicX" aria-label="Close the picture">×</button></figcaption></figure>
+  <div class="padfmt" id="padFmt" role="toolbar" aria-label="Formatting">
+    <select id="fmStyle" aria-label="Text style" title="Text style"><option value="p">Body text</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option></select><i class="bar"></i>
+    <button type="button" class="pbtn" data-fm="b" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button>
+    <button type="button" class="pbtn" data-fm="i" title="Italic (Ctrl+I)" aria-label="Italic"><i style="font-family:Georgia,serif">I</i></button>
+    <button type="button" class="pbtn" data-fm="c" title="Code" aria-label="Code"><span class="mono">&lt;/&gt;</span></button><i class="bar"></i>
+    <button type="button" class="pbtn" data-fm="ul" title="Bulleted list (Ctrl+Shift+8)" aria-label="Bulleted list"><svg width="17" height="14" viewBox="0 0 17 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 2h10M6 7h10M6 12h10"/><g fill="currentColor" stroke="none"><circle cx="1.8" cy="2" r="1.5"/><circle cx="1.8" cy="7" r="1.5"/><circle cx="1.8" cy="12" r="1.5"/></g></svg></button>
+    <button type="button" class="pbtn" data-fm="ol" title="Numbered list (Ctrl+Shift+7)" aria-label="Numbered list"><svg width="17" height="14" viewBox="0 0 17 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 2h9M7 7h9M7 12h9"/><g fill="currentColor" stroke="none" font-size="6.5" font-family="system-ui,sans-serif"><text x="0" y="4.5">1</text><text x="0" y="9.5">2</text><text x="0" y="14">3</text></g></svg></button>
+    <button type="button" class="pbtn" data-fm="q" title="Quote (Ctrl+Shift+9)" aria-label="Quote"><svg width="17" height="14" viewBox="0 0 17 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1.5 0v14" stroke-width="2.4"/><path d="M6 3h10M6 7h10M6 11h6"/></svg></button><i class="bar"></i>
+    <div class="pwrap"><button type="button" class="pbtn" id="fmLink" aria-expanded="false" aria-controls="popLink" title="Link to a section or a web page (Ctrl+K)">Link</button>
+      <div class="ppop" id="popLink" hidden><input type="text" id="lkQ" placeholder="Find a section, or paste a web address" aria-label="Find a section, or paste a web address"><ul class="list" id="lkList"></ul></div></div>
+    <button type="button" class="pbtn" data-fm="hr" title="Dividing line">Divider</button><i class="bar"></i>
+    <button type="button" class="pbtn" id="fmUndo" title="Undo (Ctrl+Z)">Undo</button><button type="button" class="pbtn" id="fmRedo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+  </div>
+  <figure class="padpic" id="padAll" data-pic="all" hidden><canvas id="padAllCv" role="img" aria-label="The whole photo with this section’s zone lit. Click a zone to go to its section."></canvas><figcaption><span class="itx">Whole photo</span><button type="button" class="pbtn" data-ph="pin" data-pic="all">Pin</button><button type="button" class="pbtn" data-ph="x" data-pic="all" aria-label="Close the whole photo">×</button></figcaption></figure>
+  <figure class="padpic" id="padPic" data-pic="zone" hidden><img id="padImg" alt=""><figcaption><span class="itx" id="padCap"></span><button type="button" class="pbtn" data-ph="pin" data-pic="zone" title="Keep the picture open while you write and move between sections">Pin</button><button type="button" class="pbtn" data-ph="x" data-pic="zone" aria-label="Close the picture">×</button></figcaption></figure>
   <div class="padscroll" id="padScroll"><div class="padcol">
     <p class="padnum"><span class="dot" id="padDot"></span><span id="padNum"></span></p>
     <textarea class="padtitle" id="padTitle" rows="1" placeholder="Untitled" aria-label="Section title"></textarea>
-    <div class="padtext"><div class="padmirror" id="padMirror" aria-hidden="true"></div><textarea id="padNote" spellcheck="true" aria-label="Note" placeholder="Start writing…"></textarea></div>
-    <div class="md" id="padMd" hidden></div>
+    <div class="ed" id="padNote" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note" spellcheck="true" data-empty="Start writing…"></div>
   </div></div>
   <div class="padfoot" id="padFoot"><button type="button" class="pbtn" id="padPrev" title="Previous section (Ctrl+Shift+Enter)"></button><span id="padWC" role="status"></span><button type="button" class="pbtn" id="padNext" title="Next section (Ctrl+Enter)"></button></div>
 </div>
@@ -567,6 +611,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 'use strict';
 /* Capture our own source before the script touches the DOM, so the app can export itself as a standalone viewer. */
 const SRC_HTML=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).replace(/ data-theme="[^"]*"/,'');
+/* A page with a photo inside it is a shared, standalone page: a slim viewer and editor. */
+const LITE=!!document.getElementById('embedded-data').textContent.trim();if(LITE)document.body.classList.add('lite');
 
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -765,6 +811,7 @@ async function setImage(url,name,blob,sample){
   canvas.hidden=false;fitView();renderAll();updatePromptUI();
 }
 async function openFile(file){
+  if(LITE)return;
   if(!file||!/^image\//.test(file.type)){setStatus('#impStatus','That file is not an image.','err');return;}
   if(S.regions.length&&!S.sample){
     const keep=await modal({title:'Open a new image?',html:'<p style="margin:0">You have zones on the current photo. Zones use positions relative to the image, so you can keep them for a new version of the same photo, or start fresh.</p>',buttons:[{label:'Cancel',value:null},{label:'Start fresh',value:'fresh'},{label:'Keep zones',value:'keep',primary:true}]});
@@ -1315,7 +1362,7 @@ function renderEditor(){
     const cl=S.multi.map(byId).filter(isCluster);$('#groupBtn').firstChild.textContent=cl.length===1?`Add to group ${numOf(cl[0])} `:'Group them ';return;}
   const r=byId(S.sel),view=S.mode==='view';
   $('#edForm').hidden=!(r&&!view);$('#vwForm').hidden=!(r&&view);$('#edEmpty').hidden=!!r;
-  $('#edEmpty').textContent=view?'Click a zone on the photo, or pick one from the list, to read its note.':'Select a zone to edit it, or draw a new one with the Box, Ellipse, Outline, Lasso or Point tool. You can also import zones from an AI model in the Data tab.';
+  $('#edEmpty').textContent=!S.regions.length&&LITE&&!isRO()?(view?'There are no zones yet. Choose Edit at the top, then draw one on the photo and write about it.':'Draw a zone on the photo with Box, Outline or Point, then write about it here.'):view?'Click a zone on the photo, or pick one from the list, to read its note.':LITE?'Select a zone to edit it, or draw a new one with Box, Outline or Point.':'Select a zone to edit it, or draw a new one with the Box, Ellipse, Outline, Lasso or Point tool. You can also import zones from an AI model in the Data tab.';
   if(!r)return;
   const tr=zoneTree(),i=tr.findIndex(t=>t.r===r),n=tr[i].n;
   if(view){
@@ -1354,6 +1401,7 @@ $('#pvBtn').onclick=()=>{const r=byId(S.sel);$('#pv').innerHTML=md(r?r.note:'');
 function dupSel(){const r=byId(S.sel);if(!r)return;const c=JSON.parse(JSON.stringify(r));c.id=newId();c.label=r.label?r.label+' copy':'';c.shape=translate(c.shape,0.015,0.015);const b=bbox(c.shape);if(b[2]>1||b[3]>1)c.shape=translate(r.shape,-0.015,-0.015);mutate(()=>{S.regions.push(c);});select(c.id);}
 function delSel(){const r=byId(S.sel);if(!r)return;const up=parentOf(r),was=numMap();mutate(()=>{for(const c of S.regions)if(c.parent===r.id){if(up)c.parent=up.id;else delete c.parent;}S.regions=S.regions.filter(x=>x.id!==r.id);for(const g of S.regions)if(Array.isArray(g.members))g.members=g.members.filter(id=>id!==r.id);relink(was);});S.sel=null;renderAll();}
 function toggleMulti(id){
+  if(LITE){select(id);return;}
   if(S.mode!=='edit')return;
   if(!S.multi.length&&S.sel&&S.sel!==id)S.multi=[S.sel];
   S.multi=S.multi.includes(id)?S.multi.filter(x=>x!==id):[...S.multi,id];
@@ -1390,7 +1438,7 @@ function renderAll(opts={}){
   render();renderList();if(opts.editor!==false)renderEditor();if(S.tab==='read'&&opts.editor!==false)renderRead();
   $('#undoBtn').disabled=!S.hist.length;$('#redoBtn').disabled=!S.fut.length;$('#zZone').disabled=!byId(S.sel);
   if(opts.editor===false){const r=byId(S.sel);if(r)geoText(r);}
-  if(padOpen())renderPad();
+  if(padOpen())renderPad();liteState();
 }
 function changed(opts){renderAll(opts);scheduleSave();updatePromptUI();}
 
@@ -1400,6 +1448,7 @@ document.addEventListener('keydown',e=>{
   const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&!dlg.open){
     const k=e.key.toLowerCase(),ro=document.body.classList.contains('ro');
+    if(LITE&&/^[seo]$/.test(k)&&!(k==='s'&&e.shiftKey)){if(k!=='o'||!typing)e.preventDefault();if(k==='s')liteSave();return;}
     if(k==='s'&&!e.shiftKey&&S.img){e.preventDefault();saveProject();return;}
     if(k==='e'&&!e.shiftKey&&S.img){e.preventDefault();exportDialog();return;}
     if(k==='p'&&!e.shiftKey&&S.img){e.preventDefault();printDoc({});return;}
@@ -1409,7 +1458,7 @@ document.addEventListener('keydown',e=>{
     const k=e.key.toLowerCase();
     if(k==='z'){e.preventDefault();e.shiftKey?redo():undo();return;}
     if(k==='y'){e.preventDefault();redo();return;}
-    if(k==='d'&&S.mode==='edit'){e.preventDefault();dupSel();return;}
+    if(k==='d'&&S.mode==='edit'&&!LITE){e.preventDefault();dupSel();return;}
     if(k==='g'&&S.mode==='edit'&&S.multi.length>1){e.preventDefault();groupSel();return;}
   }
   if(typing||dlg.open)return;
@@ -1441,7 +1490,7 @@ document.addEventListener('keydown',e=>{
   if(k==='Escape'&&S.sub){S.sub=null;S.tool='select';drag=null;updateTools();return;}
   if(k==='Escape'){S.sel=null;S.multi=[];drag=null;renderAll();return;}
   if(S.mode!=='edit')return;
-  const map={v:'select',b:'box',e:'ellipse',p:'polygon',l:'lasso',o:'point'};
+  const map=LITE?{v:'select',b:'box',p:'polygon',o:'point'}:{v:'select',b:'box',e:'ellipse',p:'polygon',l:'lasso',o:'point'};
   if(map[k.toLowerCase()]&&!e.ctrlKey&&!e.metaKey){S.tool=map[k.toLowerCase()];drag=null;updateTools();return;}
   const r=byId(S.sel);if(!r)return;
   if(k==='Delete'||k==='Backspace'){e.preventDefault();delSel();return;}
@@ -1451,7 +1500,7 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- drag, drop, paste ---------- */
 let dc=0;const stage=$('#stage');
-stage.addEventListener('dragenter',e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){dc++;$('#dropmask').hidden=false;}});
+stage.addEventListener('dragenter',e=>{if(!LITE&&[...(e.dataTransfer?.types||[])].includes('Files')){dc++;$('#dropmask').hidden=false;}});
 stage.addEventListener('dragleave',()=>{dc=Math.max(0,dc-1);if(!dc)$('#dropmask').hidden=true;});
 stage.addEventListener('dragover',e=>e.preventDefault());
 stage.addEventListener('drop',e=>{e.preventDefault();dc=0;$('#dropmask').hidden=true;const f=e.dataTransfer.files[0];if(f)openFile(f);});
@@ -1684,10 +1733,8 @@ $('#exProject').onclick=async()=>{
 };
 $('#exHtml').onclick=async()=>{
   if(!S.img)return;
-  const d=docFor('normalized');d.image.dataUrl=await imageDataUrl(2400);
-  const json=JSON.stringify(d).replace(/</g,'\\u003c');
-  const html=SRC_HTML.replace(/(<script type="application\/json" id="embedded-data">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
-  showOut(baseName()+'-annotated.html','text/html',html,'Open the saved file in any browser. It starts in View mode.');
+  const html=await shareablePage(2400,true);
+  showOut(baseName()+'-annotated.html','text/html',html,'Open the saved file in any browser.');
 };
 $('#exMd').onclick=()=>{
   let t=`# ${S.img?S.img.name:'Photo'}\n\n${S.regions.length} annotated zones.\n\n`;
@@ -1853,7 +1900,7 @@ function zipStore(files){
 }
 const xe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
 function wRuns(text){
-  let out='',last=0,m;const re=/`([^`]+)`|\*\*([^*]+)\*\*|(^|[\s(])\*([^*\s][^*]*)\*|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\[\[([A-Z]+(?:\.\d+)*|\d+(?:\.\d+)*)\]\]/g;
+  let out='',last=0,m;const re=/`([^`]+)`|\*\*([^*]+)\*\*|(^|[\s(])\*([^*\s][^*]*)\*|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\[\[([A-Z]+(?:\.\d+)*|\d+(?:\.\d+)*)\]\]|\*\*\*([^*]+)\*\*\*/g;
   const run=(t,p='')=>t?`<w:r>${p?`<w:rPr>${p}</w:rPr>`:''}<w:t xml:space="preserve">${xe(t)}</w:t></w:r>`:'';
   while((m=re.exec(text))){
     let pre=text.slice(last,m.index);if(m[3]!==undefined&&m[4]!==undefined)pre+=m[3];out+=run(pre);
@@ -1861,6 +1908,7 @@ function wRuns(text){
     else if(m[2]!==undefined)out+=run(m[2],'<w:b/>');
     else if(m[4]!==undefined)out+=run(m[4],'<w:i/>');
     else if(m[5]!==undefined)out+=run(m[5],'<w:u w:val="single"/>')+run(` (${m[6]})`);
+    else if(m[8]!==undefined)out+=run(m[8],'<w:b/><w:i/>');
     else{const z=zoneTree().find(t=>t.n===m[7]);out+=z?wLink(zAnchor(m[7]),run(m[7]+(z.r.label?' '+z.r.label:''),'<w:i/>')):run(m[0],'<w:i/>');}
     last=re.lastIndex;
   }
@@ -1957,7 +2005,8 @@ async function notesMarkdown(o){
   return t;
 }
 async function shareablePage(maxDim,editable){
-  const d=projectDoc(await imageDataUrl(maxDim));if(!editable)d.viewer={editable:false};
+  const d=projectDoc(await imageDataUrl(maxDim));
+  d.viewer={editable:!!editable,id:(LITE&&liteV.id)||(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)),saved:Date.now()};if(LITE)liteV=d.viewer;
   const json=JSON.stringify(d).replace(/</g,'\\u003c');
   return SRC_HTML.replace(/(<script type="application\/json" id="embedded-data">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
 }
@@ -1966,7 +2015,7 @@ async function saveProject(){
   download(baseName()+'-project.json','application/json',JSON.stringify(projectDoc(await imageDataUrl(Infinity))));
 }
 const FORMATS=[
-  {id:'html',name:'Shareable page (.html)',desc:'One file that opens in any browser: the photo, clickable numbered markers and every note. Works offline.',opts:['size','editable'],go:'Download'},
+  {id:'html',name:'Standalone page (.html)',desc:'One file with the photo and notes in a simple viewer and writing pad. Anyone can open it offline, add to it, save it and send it on, or open it in the full app with one click.',opts:['size','editable'],go:'Download'},
   {id:'doc',name:'Clickable document (.html)',desc:'The photo or the line-drawing map as a table of contents: click a number, or anyone in the picture, to go to that section.',opts:['cover','size','numbers','outlines','crops'],go:'Download'},
   {id:'pdf',name:'PDF or print',desc:'The picture, then one section per number. Choose “Save as PDF” in the print dialog. Made in Chrome or Edge, the numbers are links to their sections.',opts:['cover','size','numbers','outlines','crops','links'],go:'Print…'},
   {id:'docx',name:'Word document (.docx)',desc:'The same document for Word, Pages or Google Docs, with headings you can edit. In Word the numbers on the picture are links; a linked contents list works everywhere.',opts:['cover','size','numbers','outlines','crops','links'],go:'Download'},
@@ -1987,7 +2036,7 @@ function exportForm(){
 <label class="row" data-o="maptype" style="gap:6px">Type <select name="maptype" style="width:auto"><option value="svg">SVG (sharp at any size)</option><option value="png">PNG</option></select></label>
 <label class="row" data-o="size" style="gap:6px">Photo size <select name="size" style="width:auto"><option value="original">Original</option><option value="large">Large (2400 px)</option><option value="small">Small (1200 px)</option></select></label>
 <label class="row" data-o="imgtype" style="gap:6px">Type <select name="imgtype" style="width:auto"><option value="png">PNG</option><option value="jpg">JPEG</option></select></label>
-<label class="row" data-o="editable" style="gap:6px"><input type="checkbox" name="editable"> Let readers edit the zones</label>
+<label class="row" data-o="editable" style="gap:6px"><input type="checkbox" name="editable"> Let people edit it</label>
 <label class="row" data-o="numbers" style="gap:6px"><input type="checkbox" name="numbers"> Marker numbers on the picture</label>
 <label class="row" data-o="outlines" style="gap:6px"><input type="checkbox" name="outlines"> Zone outlines on the photo</label>
 <label class="row" data-o="links" style="gap:6px"><input type="checkbox" name="links"> Numbers link to their sections</label>
@@ -2032,6 +2081,13 @@ async function runExport(o){
 $('#exportBtn').onclick=exportDialog;$('#exDlgBtn').onclick=exportDialog;$('#readPrint').onclick=()=>printDoc({});
 
 /* ---------- open a project or shared page ---------- */
+async function openDoc(obj){
+  if(S.regions.length&&!S.sample){
+    const v=await modal({title:'Open this project?',html:`<p style="margin:0">It replaces the photo and zones you have open now (${esc(S.img.name)}, ${S.regions.length} ${S.regions.length===1?'zone':'zones'}).</p>`,buttons:[{label:'Cancel',value:null},{label:'Save mine first, then open',value:'save'},{label:'Open',value:'open',primary:true}]});
+    if(!v)return false;if(v==='save')await saveProject();
+  }
+  await loadProject(obj);S.mode='edit';applyMode();scheduleSave();return true;
+}
 $('#projIn').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   const text=await f.text();
@@ -2039,10 +2095,79 @@ $('#projIn').onchange=async e=>{
     let obj=null;const m=text.match(/<script type="application\/json" id="embedded-data">([\s\S]*?)<\/script>/);
     if(m&&m[1].trim())obj=JSON.parse(m[1]);else if(!m)obj=extractJSON(text);
     if(!obj||!obj.image||typeof obj.image.dataUrl!=='string')throw new Error('That file has no photo in it. Open a project file or a shared page saved from this app, or import zones in the Data tab.');
-    if(S.regions.length&&!S.sample&&!(await confirmBox('Open this project?','It replaces the photo and zones you have open now. Export them first if you want to keep them.','Open')))return;
-    await loadProject(obj);S.mode='edit';applyMode();scheduleSave();
+    await openDoc(obj);
   }catch(err){await modal({title:'Could not open that file',html:`<p style="margin:0">${esc(err.message)}</p>`,buttons:[{label:'OK',value:true,primary:true}]});}
 };
+
+/* ---------- the standalone page ----------
+   A shared page is this same file with the photo and notes inside (LITE). It shows only what is needed to read, mark and write:
+   the AI tools, exports and detailed zone tools stay in the full app, which it can hand its contents to. It keeps the work in the
+   file itself: Save writes the page again with the changes in it. */
+const APP_URL='https://1000wordsworth.com/';
+let liteH=null,liteV={},liteBase='',liteSaid='';
+const isRO=()=>document.body.classList.contains('ro');
+const liteDirty=()=>LITE&&!isRO()&&!!liteBase&&JSON.stringify(S.regions)!==liteBase;
+function liteState(){
+  if(!LITE||isRO())return;const d=liteDirty();if(d)liteSaid='';
+  $('#liteState').textContent=d?'Unsaved changes':liteSaid;$('#liteSave').classList.toggle('primary',d);$('#padSave').textContent=d?'Save •':'Save';$('#padSave').title=d?'You have unsaved changes (Ctrl+S)':'Save this page (Ctrl+S)';
+}
+function liteName(){
+  let n='';try{n=decodeURIComponent(location.pathname.split('/').pop()||'');}catch(e){}
+  return /\.html?$/i.test(n)&&!/^index\.html?$/i.test(n)?n.replace(/ \(\d+\)(?=\.html?$)/i,''):baseName()+'-annotated.html';
+}
+async function liteSave(ask){
+  if(!S.img||isRO())return;let h=ask?null:liteH;const name=liteName();
+  if(!h&&window.showSaveFilePicker){
+    try{h=await showSaveFilePicker({suggestedName:name,types:[{description:'Web page',accept:{'text/html':['.html']}}]});}
+    catch(e){if(e.name==='AbortError')return;h=null;}
+  }
+  const now=JSON.stringify(S.regions);
+  try{
+    const html=await shareablePage(Infinity,true);
+    if(h){const w=await h.createWritable();await w.write(html);await w.close();liteH=h;liteSaid='Saved in '+h.name;}
+    else{download(name,'text/html',html);liteSaid='Saved a copy in your downloads';}
+  }catch(e){await modal({title:'Could not save',html:`<p style="margin:0 0 8px">${esc(e.message||String(e))}</p><p style="margin:0">Your changes are still here. Try File › Save as and pick another place.</p>`,buttons:[{label:'OK',value:true,primary:true}]});return;}
+  liteBase=now;if(!liteDirty())try{await idb.del('draft:'+liteV.id);}catch(e){}
+  liteState();
+}
+/* one click to the full app: it opens in a new tab and this page passes the photo and notes to it directly, window to window.
+   Nothing is uploaded. If the two cannot talk, the saved file still opens there with File > Open. */
+function liteOpen(){
+  if(!S.img)return;const w=open(APP_URL+'#open','_blank');
+  const help=why=>modal({title:'Open it in the full app',html:`<p style="margin:0 0 8px">${why}</p><p style="margin:0">Save this page, go to <a href="${APP_URL}" target="_blank" rel="noopener">1000wordsworth.com</a> and choose File › Open a project or shared page.</p>`,buttons:[{label:'OK',value:true,primary:true}]});
+  if(!w){help('Your browser stopped the new tab from opening.');return;}
+  const org=new URL(APP_URL).origin;let done=false;
+  const on=async e=>{if(e.source!==w||e.origin!==org||!e.data)return;
+    if(e.data.tw==='ready'&&!done){done=true;clearTimeout(t);w.postMessage({tw:'project',doc:projectDoc(await imageDataUrl(Infinity))},org);}
+    if(e.data.tw==='opened'){removeEventListener('message',on);if(!liteDirty()){liteSaid='Opened in the full app';liteState();}}};
+  addEventListener('message',on);
+  const t=setTimeout(()=>{if(!done){removeEventListener('message',on);help('The full app did not answer. You may be offline.');}},20000);
+}
+async function liteInit(){
+  document.title=baseName()+' · A Thousand Words Worth';
+  S.mode='view';applyMode();if(isRO()){setTab('read');return;}
+  liteBase=JSON.stringify(S.regions);liteState();
+  let d=null;try{d=await idb.get('draft:'+liteV.id);}catch(e){}
+  if(d&&d.t>(liteV.saved||0)&&JSON.stringify(d.regions)!==liteBase){
+    const keep=await modal({title:'Bring back your unsaved changes?',html:`<p style="margin:0">On ${esc(new Date(d.t).toLocaleString())} you changed this page in this browser without saving it into the file.</p>`,buttons:[{label:'Discard them',value:false},{label:'Bring them back',value:true,primary:true}]});
+    if(keep){mutate(()=>{S.regions=d.regions;cleanParents();});}
+    else if(keep===false)try{await idb.del('draft:'+liteV.id);}catch(e){}
+  }
+}
+if(LITE){
+  addEventListener('beforeunload',e=>{if(liteDirty()){e.preventDefault();e.returnValue='';}});
+  $('#liteSave').onclick=()=>liteSave();$('#padSave').onclick=()=>liteSave();$('#liteOpen').onclick=liteOpen;
+}
+/* the full app's side: a page that opened us with #open may pass a project over. It is treated like any opened file */
+function receiveProject(){
+  if(LITE||location.hash!=='#open')return;history.replaceState(null,'',location.pathname+location.search);
+  const from=window.opener;if(!from)return;
+  const on=async e=>{const o=e.data;if(e.source!==from||!o||o.tw!=='project')return;removeEventListener('message',on);
+    try{if(!o.doc||!o.doc.image||!/^data:image\//.test(o.doc.image.dataUrl))throw new Error('The page did not send a photo.');
+      if(await openDoc(o.doc))from.postMessage({tw:'opened'},'*');}
+    catch(err){await modal({title:'Could not open that page',html:`<p style="margin:0">${esc(err.message)}</p>`,buttons:[{label:'OK',value:true,primary:true}]});}};
+  addEventListener('message',on);from.postMessage({tw:'ready'},'*');
+}
 
 /* ---------- side panel: collapse and full screen ---------- */
 const sideOpen=()=>!$('#main').classList.contains('collapsed');
@@ -2079,7 +2204,7 @@ function renderRead(){
   const box=$('#readAll'),n=S.regions.length,edit=S.mode==='edit'&&!document.body.classList.contains('ro');
   $('#readCount').textContent=n?`${n} ${n===1?'zone':'zones'}, in marker order`:'';
   $('#readPrint').disabled=!S.img;
-  if(!n){box.innerHTML='<p class="empty">No zones yet. Draw one on the photo, or import zones from an AI model.</p>';return;}
+  if(!n){box.innerHTML='<p class="empty">No zones yet.'+(LITE?'':' Draw one on the photo, or import zones from an AI model.')+'</p>';return;}
   box.innerHTML=zoneTree().map(({r,n:zn,d})=>{const chips=chipsOf(r).map(t=>`<span class="chip">${esc(t)}</span>`).join('');
     return `<section class="rsec${r.id===S.sel?' on':''}" data-rid="${esc(r.id)}"${d?` style="padding-left:${12+Math.min(d,3)*22}px"`:''}><h3><span class="rnum" style="background:${esc(r.color)}">${zn}</span><span>${esc(r.label||'Untitled')}</span>${edit?`<button type="button" class="btn sm redit" data-redit="${esc(r.id)}">Edit</button>`:''}</h3>${chips?`<div class="row" style="gap:4px;margin-bottom:4px">${chips}</div>`:''}<div class="body">${r.note.trim()?md(r.note):'<p class="muted">No note yet.</p>'}</div></section>`;}).join('');
   const on=box.querySelector('.rsec.on');if(on)on.scrollIntoView({block:'nearest'});
@@ -2094,24 +2219,27 @@ $('#readAll').addEventListener('click',e=>{
    The selected zone's note in a full window. The pad edits the same zone data as the notes panel; the Details popover borrows
    the panel's own attribute fields (#attrs) while the pad is open, so there is one set of controls. */
 const pad=$('#pad'),padNote=$('#padNote'),padTitle=$('#padTitle'),padPic=$('#padPic');
-const PAD={paper:'auto',font:'serif',size:19,width:66,type:false,dim:false,pin:false,pos:null};
+const PAD={paper:'auto',font:'serif',size:19,width:66,type:false,dim:false,raw:false,fmt:true,pins:null,pos:null,posAll:null};
 try{Object.assign(PAD,JSON.parse(localStorage.getItem('tw.pad')||'{}'));}catch(e){}
+if(!PAD.pins)PAD.pins={zone:!!PAD.pin,all:false};delete PAD.pin; /* v0.7 kept one pin */
 const PADFONT={serif:"'Iowan Old Style',Charter,'Palatino Linotype',Georgia,serif",sans:'var(--font)',mono:'var(--mono)'};
 const darkMQ=matchMedia('(prefers-color-scheme:dark)'),padOpen=()=>!pad.hidden;
-let padSel=null,padBack=null,padSrc={img:null,im:null},padShot='';
+let padSel=null,padBack=null,padSrc={img:null,im:null},padShot='',padWin=null;
 function padPrefs(save){
   pad.dataset.paper=PAD.paper==='auto'?(darkMQ.matches?'dark':'light'):PAD.paper;
   pad.style.setProperty('--pf',PADFONT[PAD.font]||PADFONT.serif);pad.style.setProperty('--ps',PAD.size);pad.style.setProperty('--pw',PAD.width);
   pad.classList.toggle('dim',!!PAD.dim);$('#padType').checked=!!PAD.type;$('#padDim').checked=!!PAD.dim;
+  padNote.classList.toggle('raw',!!PAD.raw);$('#padRaw').checked=!!PAD.raw;$('#padFmt').hidden=!PAD.fmt;$('#padFmtBtn').setAttribute('aria-pressed',String(!!PAD.fmt));
   $$('[data-pref]',pad).forEach(g=>$$('button',g).forEach(b=>b.setAttribute('aria-pressed',String(String(PAD[g.dataset.pref])===b.dataset.v))));
   $('#padSm').disabled=PAD.size<=15;$('#padLg').disabled=PAD.size>=28;
-  if(padOpen()){padFit();padMirror();}
+  if(padOpen()){padFit();layPics();}
   if(save)try{localStorage.setItem('tw.pad',JSON.stringify(PAD));}catch(e){}
 }
 darkMQ.addEventListener&&darkMQ.addEventListener('change',()=>padPrefs());
 $$('[data-pref]',pad).forEach(g=>g.onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const k=g.dataset.pref;PAD[k]=k==='width'?+b.dataset.v:b.dataset.v;padPrefs(true);});
 $('#padSm').onclick=()=>{PAD.size=Math.max(15,PAD.size-1);padPrefs(true);};$('#padLg').onclick=()=>{PAD.size=Math.min(28,PAD.size+1);padPrefs(true);};
-$('#padType').onchange=e=>{PAD.type=e.target.checked;padPrefs(true);};$('#padDim').onchange=e=>{PAD.dim=e.target.checked;padPrefs(true);};
+$('#padType').onchange=e=>{PAD.type=e.target.checked;padPrefs(true);};$('#padDim').onchange=e=>{PAD.dim=e.target.checked;padPrefs(true);};$('#padRaw').onchange=e=>{PAD.raw=e.target.checked;padPrefs(true);};
+$('#padFmtBtn').onclick=()=>{PAD.fmt=!PAD.fmt;padPops();padPrefs(true);};
 
 async function openPad(){
   if(padOpen()||!S.img||document.body.classList.contains('ro'))return;
@@ -2120,12 +2248,12 @@ async function openPad(){
   if(S.mode!=='edit')setMode('edit');
   S.multi=[];drag=null;if(!byId(S.sel))S.sel=zoneTree()[0].r.id;
   padBack=document.activeElement;$('#padAttrs').append($('#attrs'));
-  pad.hidden=false;pad.classList.remove('quiet');$('#app').inert=true;padSel=null;padReading(false);padPrefs();
-  setTab('notes');renderAll();showPic(PAD.pin);padNote.focus();
+  pad.hidden=false;pad.classList.remove('quiet');$('#app').inert=true;padSel=null;padPrefs();
+  setTab('notes');renderAll();for(const k in PIC)setPic(k,PAD.pins[k],true);edFocus();
 }
 function closePad(){
   if(!padOpen())return;if(fsEl()===pad)exitFS();
-  padPops();pad.hidden=true;$('#app').inert=false;
+  padPops();pad.hidden=true;$('#app').inert=false;if(padWin){padWin.close();padWin=null;}
   const b=$('#edForm .field');b.after($('#attrs')); /* back to its place under Label */
   renderAll();if(byId(S.sel))reveal(S.sel);
   if(padBack&&padBack.isConnected&&padBack!==document.body)padBack.focus();padBack=null;
@@ -2135,65 +2263,295 @@ function renderPad(){
   const r=byId(S.sel);if(!r){closePad();return;}
   const tr=zoneTree(),i=tr.findIndex(t=>t.r===r),fresh=padSel!==r.id;padSel=r.id;
   if(padTitle.value!==r.label)padTitle.value=r.label;
-  if(padNote.value!==r.note){padNote.value=r.note;if(fresh)padNote.setSelectionRange(r.note.length,r.note.length);}
+  edLoad(r.note,fresh);
   $('#padDot').style.background=r.color;$('#padNum').textContent=tr[i].n===String(i+1)?`${tr[i].n} of ${tr.length}`:`Zone ${tr[i].n} · ${i+1} of ${tr.length}`;
   const w=r.note.trim()?r.note.trim().split(/\s+/).length:0;$('#padWC').textContent=w===1?'1 word':w+' words';
   const nm=(b,t,l,rt)=>{b.disabled=!t;b.style.visibility=t?'':'hidden';if(t)b.textContent=l+t.n+' '+(t.r.label||'Untitled')+rt;};
   nm($('#padPrev'),tr[i-1],'← ','');nm($('#padNext'),tr[i+1],'',' →');
-  if(!$('#padMd').hidden)$('#padMd').innerHTML=r.note.trim()?md(r.note):'<p class="muted">No note yet.</p>';
-  padFit();padMirror();if(!padPic.hidden)drawPic();
+  padFit();drawPics();
   if(fresh){if(!$('#popSec').hidden)padSections();$('#padScroll').scrollTop=0;padCaret(true);}
 }
 function padFit(){padTitle.style.height='0';padTitle.style.height=padTitle.scrollHeight+'px';}
-/* The mirror holds the same text as the textarea: it sizes the textarea, locates the caret, and shows the dimmed paragraphs. */
-let padMark=null;
-function padMirror(){
-  const t=padNote.value,c=padNote.selectionEnd;
-  let a=t.lastIndexOf('\n',c-1)+1,b=t.indexOf('\n',c);if(b<0)b=t.length;if(c===0)a=0;
-  padMark=el('span');
-  $('#padMirror').replaceChildren(el('span',{class:'far'},t.slice(0,a)),t.slice(a,c),padMark,t.slice(c,b),el('span',{class:'far'},t.slice(b)),'​');
-}
 function padCaret(jump){
-  if(!padMark)return;const sc=$('#padScroll'),s=sc.getBoundingClientRect(),m=padMark.getBoundingClientRect();
+  const m=edRect();if(!m)return;const sc=$('#padScroll'),s=sc.getBoundingClientRect();
   if(PAD.type&&!jump){sc.scrollTop+=m.top-(s.top+s.height*.45);return;}
   if(m.bottom>s.top+s.height*.8)sc.scrollTop+=m.bottom-(s.top+s.height*(jump?.5:.75));
   else if(m.top<s.top+12)sc.scrollTop-=s.top+s.height*.25-m.top;
 }
 const padEdit=(key,fn)=>{const r=byId(S.sel);if(r)mutate(()=>fn(r),key+r.id,{editor:false});};
-padNote.addEventListener('input',()=>{padEdit('n',r=>{r.note=padNote.value;});padMirror();padCaret();pad.classList.add('quiet');padPops();if(!PAD.pin)showPic(false);});
 padTitle.addEventListener('input',()=>{if(/\n/.test(padTitle.value))padTitle.value=padTitle.value.replace(/\s*\n\s*/g,' ');padEdit('l',r=>{r.label=padTitle.value;});pad.classList.add('quiet');});
-padTitle.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey&&!e.isComposing){e.preventDefault();padNote.focus();}});
-const padMove=()=>{if(padOpen())padMirror();};
-['keyup','pointerup','focus'].forEach(n=>padNote.addEventListener(n,padMove));
+padTitle.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey&&!e.isComposing){e.preventDefault();edFocus();}});
 let padXY=null;pad.addEventListener('pointermove',e=>{if(padXY&&Math.hypot(e.clientX-padXY[0],e.clientY-padXY[1])>6)pad.classList.remove('quiet');if(!padXY||!pad.classList.contains('quiet')||Math.hypot(e.clientX-padXY[0],e.clientY-padXY[1])>6)padXY=[e.clientX,e.clientY];});
-/* insertText keeps the browser's own undo history for the textarea */
-function padInsert(t){if(!document.execCommand('insertText',false,t)){const a=padNote.selectionStart;padNote.setRangeText(t,a,padNote.selectionEnd,'end');padNote.dispatchEvent(new Event('input'));}}
-function padWrap(m){
-  const a=padNote.selectionStart,b=padNote.selectionEnd,t=padNote.value,n=m.length;
-  if(t.slice(a-n,a)===m&&t.slice(b,b+n)===m&&!(n===1&&t.slice(a-2,a)==='**')){padNote.setSelectionRange(a-n,b+n);padInsert(t.slice(a,b));padNote.setSelectionRange(a-n,b-n);return;}
-  padInsert(m+t.slice(a,b)+m);padNote.setSelectionRange(a+n,b+n);
+/* ---------- the pad's editor ----------
+   Formatted as you write. The element holds exactly the note's Markdown, one .ln per line; formatting is only styling, and the
+   symbols are hidden until the cursor touches them. So what is on the page can always be read back as the note itself.
+   Every edit goes through ED (text and cursor as offsets), except input methods (IME, dictation), which write to the page
+   themselves and are read back afterwards. */
+const ED={t:'',a:0,b:0,un:[],re:[],key:'',at:0,busy:false,down:false,nums:new Map(),v:''};
+const edSpan=()=>[Math.min(ED.a,ED.b),Math.max(ED.a,ED.b)];
+const LEAD=/^(?:(#{1,3})\s+|(>)\s?|\s*([-*])\s+|\s*(\d+)[.)]\s+)/;
+/* the kind of a line, and the length of the symbols at its start. Follows md(), which draws the same text elsewhere */
+function lineKind(t){
+  if(!t.trim())return['nil',0];if(/^\s*(-{3,}|\*{3,})\s*$/.test(t))return['hr',0];
+  const m=t.match(LEAD);return m?[m[1]?'h'+m[1].length:m[2]?'q':m[3]?'ul':'ol',m[0].length]:['p',0];
 }
-padNote.addEventListener('keydown',e=>{
-  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&/^[bi]$/i.test(e.key)){e.preventDefault();padWrap(e.key.toLowerCase()==='b'?'**':'*');return;}
-  if(e.key==='Enter'&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.isComposing&&padNote.selectionStart===padNote.selectionEnd){
-    /* a new line in a list goes on with the list; Enter on an empty item ends it */
-    const c=padNote.selectionStart,a=padNote.value.lastIndexOf('\n',c-1)+1,m=padNote.value.slice(a,c).match(/^(\s*)([-*]|(\d+)([.)]))\s+(.*)$/);
-    if(!m)return;e.preventDefault();
-    if(!m[5].trim()){padNote.setSelectionRange(a,c);padInsert('\n');}else padInsert('\n'+m[1]+(m[3]?(+m[3]+1)+m[4]:m[2])+' ');
+const TOKS=[['c',/`([^`]+)`/g,1],['bi',/\*\*\*([^*]+)\*\*\*/g,3],['b',/\*\*([^*]+)\*\*/g,2],['i',/(^|[\s(])\*([^*\s][^*]*)\*/g,1],['a',/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,1],['x',LINK,0]];
+/* inline formatting in a piece of a line that starts at offset o: [{k,s,e,l,r,...}], l and r being the lengths of the symbols */
+function toks(t,o=0){
+  const out=[];let i=0;
+  while(i<t.length){
+    let q=null;
+    for(const [k,re,n] of TOKS)for(const m of t.matchAll(re)){
+      const p=k==='i'?m[1].length:0,at=m.index+p;if(at<i||(k==='x'&&!ED.nums.has(m[1])))continue;
+      if(!q||at<q.at)q={k,at,len:m[0].length-p,n,m};break;
+    }
+    if(!q)break;
+    const {k,at,len,n,m}=q,w={k,s:o+at,e:o+at+len,l:n,r:n,kids:[]};
+    if(k==='a'){w.r=len-1-m[1].length;w.url=m[2];}
+    if(k==='x'){w.l=len;w.r=0;w.n=m[1];}
+    if(/^(b|i|bi|a)$/.test(k))w.kids=toks(t.slice(at+w.l,at+len-w.r),o+at+w.l);
+    out.push(w);i=at+len;
   }
+  return out;
+}
+function edLine(t){
+  const [k,n]=lineKind(t),d=el('div',{class:'ln '+k}),mk=(x,c)=>el('span',{class:'mk'+(c||'')},x);
+  if(n)d.append(mk(t.slice(0,n),' lead'+(/l$/.test(k)?' li':'')));
+  const fill=(p,a,b,list)=>{let i=a;for(const w of list){
+      if(w.s>i)p.append(t.slice(i,w.s));
+      const q=el('span',{class:'tk '+w.k});q._k=w;
+      if(w.l)q.append(mk(t.slice(w.s,w.s+w.l)));
+      if(w.k==='x'){const z=ED.nums.get(w.n);q.dataset.t=w.n+(z.label?' '+z.label:'');}else fill(q,w.s+w.l,w.e-w.r,w.kids);
+      if(w.r)q.append(mk(t.slice(w.e-w.r,w.e)));
+      if(w.k==='x'||w.k==='a')q.title=(w.url||'Section '+q.dataset.t)+'\nCtrl-click or Cmd-click to open';
+      p.append(q);i=w.e;}
+    if(i<b)p.append(t.slice(i,b));};
+  if(k!=='hr')fill(d,n,t.length,toks(t.slice(n),n));else d.append(t);
+  if(!t)d.append(el('br'));
+  d._t=t;d._n=n;return d;
+}
+/* change a line in place when its structure is the same, so the spelling checker and the cursor are left alone */
+function morph(a,b){
+  if(a.nodeName!==b.nodeName||a.childNodes.length!==b.childNodes.length)return false;
+  if(a.nodeType===3){if(a.data!==b.data)a.data=b.data;return true;}
+  for(let i=0;i<a.childNodes.length;i++)if(!morph(a.childNodes[i],b.childNodes[i]))return false;
+  const on=a.classList.contains('on');a.className=b.className;if(on)a.classList.add('on');
+  if(b.title)a.title=b.title;if(b.dataset.t!==undefined)a.dataset.t=b.dataset.t;
+  a._k=b._k;a._t=b._t;a._n=b._n;return true;
+}
+function edDraw(all){
+  const L=ED.t.split('\n');for(const n of [...padNote.childNodes])if(n.nodeName!=='DIV'||n._t===undefined)n.remove();
+  const K=[...padNote.children],same=(n,t)=>!all&&n._t===t&&n.textContent===t;
+  let p=0,q=0;while(p<L.length&&p<K.length&&same(K[p],L[p]))p++;
+  while(q<L.length-p&&q<K.length-p&&same(K[K.length-1-q],L[L.length-1-q]))q++;
+  const end=K[K.length-q]||null;
+  for(let i=p;i<Math.max(L.length,K.length)-q;i++){
+    const o=i<K.length-q?K[i]:null;if(i>=L.length-q){o.remove();continue;}
+    const n=edLine(L[i]);if(!o)padNote.insertBefore(n,end);else if(!morph(o,n))o.replaceWith(n);
+  }
+  padNote.classList.toggle('empty',!ED.t);
+}
+/* a place on the page -> an offset in the note, and back */
+function edPos(node,off){
+  if(node===padNote){let n=0;for(let i=0;i<off&&i<padNote.childNodes.length;i++)n+=padNote.childNodes[i].textContent.length+1;return Math.min(n,ED.t.length);}
+  let ln=node;while(ln&&ln.parentNode!==padNote)ln=ln.parentNode;if(!ln)return null;
+  let n=0;for(let p=ln.previousSibling;p;p=p.previousSibling)n+=p.textContent.length+1;
+  const r=document.createRange();r.selectNodeContents(ln);r.setEnd(node,off);return n+r.toString().length;
+}
+function edAt(pos){
+  let ln=padNote.firstChild,o=0;while(ln&&ln.nextSibling&&pos>o+ln._t.length){o+=ln._t.length+1;ln=ln.nextSibling;}
+  if(!ln)return[padNote,0];if(!ln._t)return[ln,0];
+  let left=pos-o,n,last=null;const w=document.createTreeWalker(ln,NodeFilter.SHOW_TEXT);
+  while((n=w.nextNode())){last=n;const lead=n.parentNode.classList.contains('li');if(left<n.length||(left===n.length&&!(lead&&n.parentNode.nextSibling)))return[n,left];left-=n.length;}
+  return[last,last.length];
+}
+/* take the cursor from the page; false when it is somewhere else */
+function edRead(){
+  const s=getSelection();if(!s.anchorNode||!padNote.contains(s.anchorNode)||!padNote.contains(s.focusNode))return false;
+  const a=edPos(s.anchorNode,s.anchorOffset),b=edPos(s.focusNode,s.focusOffset);if(a===null||b===null)return false;
+  const [x,y]=a===b?[a,b]:edSnap(Math.min(a,b),Math.max(a,b));ED.a=a<=b?x:y;ED.b=a<=b?y:x;return true;
+}
+const flat=l=>l.flatMap(w=>[w,...flat(w.kids)]);
+const lineToks=p=>{const [s,e]=lineOf(p),t=ED.t.slice(s,e),n=lineKind(t)[1];return flat(toks(t.slice(n),n)).map(w=>({...w,s:w.s+s,e:w.e+s}));};
+/* a selection made on the page cannot reach symbols that are hidden: take them in when all they mark is selected */
+function edSnap(a,b){
+  const [s,e]=lineOf(a),many=b>e;
+  for(const w of lineToks(a))if(a>w.s&&a<=w.s+w.l&&(many||b>=w.e))a=w.s;
+  for(const w of lineToks(b).reverse()){if(b<w.e&&b>=w.e-w.r&&(many||a<=w.s))b=w.e;else if(many&&b>w.s&&b<=w.s+w.l)b=w.s;}
+  if(many){const f=p=>{const [s,e]=lineOf(p),[k,n]=lineKind(ED.t.slice(s,e));return /^(h\d|q)$/.test(k)&&p-s<=n?s:p;};a=f(a);b=f(b);}
+  return[a,Math.max(a,b)];
+}
+/* show the symbols the cursor touches, hide the rest */
+function edMarks(){
+  const [a,b]=edSpan(),foc=document.activeElement===padNote;let o=0;
+  for(const ln of padNote.children){
+    const n=ln._t.length,on=foc&&a>=o&&b<=o+n;
+    ln.classList.toggle('cur',ED.b>=o&&ED.b<=o+n);ln.classList.toggle('on',on);
+    if(on||ln._on){for(const q of ln.querySelectorAll('.tk'))q.classList.toggle('on',on&&a-o<=q._k.e&&b-o>=q._k.s);const l=ln.querySelector('.lead');if(l)l.classList.toggle('on',on&&a-o<ln._n);}
+    ln._on=on;o+=n+1;
+  }
+  fmState();
+}
+function edPlace(){
+  edMarks();if(document.activeElement!==padNote)return;
+  const x=edAt(ED.a),y=ED.a===ED.b?x:edAt(ED.b);getSelection().setBaseAndExtent(x[0],x[1],y[0],y[1]);
+}
+function edFocus(){padNote.focus({preventScroll:true});edPlace();}
+function edRect(){
+  const s=getSelection();if(document.activeElement===padNote&&s.rangeCount&&padNote.contains(s.focusNode)){const r=document.createRange();r.setStart(s.focusNode,s.focusOffset);const q=r.getClientRects();if(q.length&&q[0].height)return q[0];}
+  let n=edAt(ED.b)[0];while(n&&n.parentNode!==padNote)n=n.parentNode;return n&&n.getBoundingClientRect();
+}
+/* the note as it is stored; a new section starts with its own undo history */
+function edLoad(t,fresh){
+  const v=zoneTree().map(z=>z.n+' '+z.r.label).join('\n'),re=v!==ED.v;
+  if(re){ED.v=v;ED.nums=new Map(zoneTree().map(z=>[z.n,z.r]));}
+  if(!fresh&&!re&&t===ED.t)return;
+  if(fresh){ED.un=[];ED.re=[];ED.key='';ED.a=ED.b=t.length;}
+  ED.t=t;ED.a=Math.min(ED.a,t.length);ED.b=Math.min(ED.b,t.length);
+  if(!ED.busy){edDraw(re||fresh);edPlace();}
+}
+/* every edit ends here: new text, new cursor. Edits with the same key made in quick succession are undone together */
+function edApply(t,a,b=a,key=''){
+  if(t!==ED.t){const now=Date.now();if(!(key&&key===ED.key&&now-ED.at<1200))ED.un.push([ED.t,ED.a,ED.b]);if(ED.un.length>300)ED.un.shift();ED.re=[];ED.key=key;ED.at=now;}
+  ED.t=t;ED.a=a;ED.b=b;edDraw();edPlace();edSaved();
+}
+function edSaved(){
+  padEdit('n',r=>{r.note=ED.t;});fmState();padCaret();pad.classList.add('quiet');padPops();dropPics();
+}
+function edHist(from,to){const h=from.pop();if(!h)return;to.push([ED.t,ED.a,ED.b]);ED.key='';[ED.t,ED.a,ED.b]=h;edDraw();edPlace();edSaved();}
+const edUndo=()=>edHist(ED.un,ED.re),edRedo=()=>edHist(ED.re,ED.un);
+function edPut(x,a,b,key){
+  /* cutting across lines through the middle of something bold: close what is left of it, reopen the rest */
+  if(b>lineOf(a)[1]){const mid=(w,p)=>w.l&&w.k!=='x'&&w.k!=='a'&&p>w.s+w.l&&p<w.e-w.r,q=(p)=>lineToks(p).filter(w=>mid(w,p)).map(w=>ED.t.slice(w.s,w.s+w.l));
+    const z=q(b).join('');x=q(a).reverse().join('')+x;const c=a+x.length;return edApply(ED.t.slice(0,a)+x+z+ED.t.slice(b),c,c,key);}
+  edApply(ED.t.slice(0,a)+x+ED.t.slice(b),a+x.length,a+x.length,key);
+}
+/* read back what an input method or an extension wrote on the page */
+function edSync(draw){
+  const t=[...padNote.childNodes].map(n=>n.textContent).join('\n'),was=[ED.t,ED.a,ED.b];
+  ED.t=t;edRead();if(t!==was[0]){if(!(ED.key==='ime'&&!draw))ED.un.push(was);ED.re=[];ED.key=draw?'':'ime';}
+  if(draw){edDraw(true);edPlace();}edSaved();
+}
+padNote.addEventListener('compositionstart',()=>{edRead();ED.busy=true;});
+padNote.addEventListener('compositionend',()=>{ED.busy=false;setTimeout(()=>{if(!ED.busy&&padOpen())edSync(true);},0);});
+padNote.addEventListener('input',()=>edSync(!ED.busy));
+const lineOf=p=>{const s=ED.t.lastIndexOf('\n',p-1)+1;let e=ED.t.indexOf('\n',p);if(e<0)e=ED.t.length;return[p===0?0:s,e];};
+function edEnter(){
+  const [a,b]=edSpan(),[s]=lineOf(a),ln=ED.t.slice(s,lineOf(a)[1]),[k,n]=lineKind(ln);
+  if(a!==b||!/^(ul|ol|q)$/.test(k)||a-s<n)return edPut('\n',a,b);
+  if(!ln.slice(n).trim())return edPut('',s,s+ln.length); /* Enter on an empty item ends the list */
+  edPut('\n'+ln.slice(0,n).replace(/\d+/,d=>+d+1),a,b);
+}
+function edBack(fwd){
+  let [a,b]=edSpan();if(a!==b)return edPut('',a,b,'d');
+  const [s,e]=lineOf(a),n=lineKind(ED.t.slice(s,e))[1];
+  if(!fwd&&n&&a===s+n)return edPut('',s,a); /* backspace after a bullet or heading mark takes the whole mark */
+  const part=fwd?ED.t.slice(a,e):ED.t.slice(s,a);if(!part)return fwd?b<ED.t.length&&edPut('',a,a+1,'d'):a>0&&edPut('',a-1,a,'d');
+  const g=window.Intl&&Intl.Segmenter?[...new Intl.Segmenter().segment(part)].map(x=>x.segment):[...part],c=(fwd?g[0]:g[g.length-1]).length;
+  fwd?edPut('',a,a+c,'d'):edPut('',a-c,a,'d');
+}
+padNote.addEventListener('beforeinput',e=>{
+  const k=e.inputType;if(ED.busy||e.isComposing||/Composition/.test(k))return;
+  e.preventDefault();edRead();const [a,b]=edSpan();
+  const tr=()=>{const r=e.getTargetRanges&&e.getTargetRanges()[0];if(!r)return[a,b];const x=edPos(r.startContainer,r.startOffset),y=edPos(r.endContainer,r.endOffset);return x===null||y===null?[a,b]:[Math.min(x,y),Math.max(x,y)];};
+  const txt=()=>((e.dataTransfer&&e.dataTransfer.getData('text/plain'))||e.data||'').replace(/\r\n?/g,'\n');
+  if(k==='insertText')edPut(e.data||'',a,b,a===b&&/\S/.test(e.data||'')?'t':'t ');
+  else if(k==='insertParagraph')edEnter();
+  else if(k==='insertLineBreak')edPut('\n',a,b);
+  else if(k==='deleteContentBackward'||k==='deleteContentForward')edBack(/Forward/.test(k));
+  else if(/^delete/.test(k)){const [x,y]=a===b?tr():[a,b];if(x!==y)edPut('',x,y);}
+  else if(/^insertFrom(Paste|Yank)/.test(k))edPut(txt(),a,b);
+  else if(k==='insertReplacementText'||k==='insertFromDrop'){const [x,y]=tr();edPut(txt(),x,y);}
+  else if(k==='historyUndo')edUndo();else if(k==='historyRedo')edRedo();
 });
+/* copy gives the note's own text, and formatted text for apps that take it */
+['copy','cut'].forEach(n=>padNote.addEventListener(n,e=>{edRead();const [a,b]=edSpan();if(a===b)return;e.preventDefault();const t=ED.t.slice(a,b);e.clipboardData.setData('text/plain',t);e.clipboardData.setData('text/html',md(t));if(n==='cut')edPut('',a,b);}));
+padNote.addEventListener('dragstart',e=>e.preventDefault());
+document.addEventListener('selectionchange',()=>{if(padOpen()&&!ED.busy&&document.activeElement===padNote&&edRead()&&!ED.down)edMarks();});
+padNote.addEventListener('pointerdown',()=>{ED.down=true;});
+['pointerup','pointercancel'].forEach(n=>addEventListener(n,()=>{if(ED.down){ED.down=false;if(padOpen()&&edRead())edMarks();}}));
+padNote.addEventListener('focus',()=>setTimeout(()=>{if(padOpen()&&!ED.down&&edRead())edMarks();},0));padNote.addEventListener('blur',edMarks);
+padNote.addEventListener('click',e=>{if(!(e.ctrlKey||e.metaKey))return;const q=e.target.closest('.tk.x,.tk.a');if(!q)return;e.preventDefault();if(q._k.url)open(q._k.url,'_blank','noopener');else padGo(ED.nums.get(q._k.n).id);});
+
+/* formatting: the bar, the shortcuts */
+const MK={b:'**',i:'*',c:'`'},isK=(w,k)=>w.k===k||(w.k==='bi'&&/^[bi]$/.test(k));
+function tokAt(a,b,k){
+  const [s,e]=lineOf(a);if(b>e)return null;const t=ED.t.slice(s,e),n=lineKind(t)[1];let hit=null;
+  (function f(l){for(const w of l){if(s+w.s<=a&&s+w.e>=b&&isK(w,k))hit={s:s+w.s,e:s+w.e};f(w.kids);}})(toks(t.slice(n),n));return hit;
+}
+/* the parts of the selection to mark: line by line, without list marks or outer spaces */
+function edParts(){
+  const [a,b]=edSpan(),out=[];
+  if(a===b){const [s,e]=lineOf(a),l=ED.t.slice(s,a).match(/[\p{L}\p{N}'’-]*$/u)[0].length,r=ED.t.slice(a,e).match(/^[\p{L}\p{N}'’-]*/u)[0].length;const n=s+lineKind(ED.t.slice(s,e))[1];return l+r&&a-l>=n?[[a-l,a+r]]:[];}
+  for(let p=a;p<=b;){const [s,e]=lineOf(p),n=lineKind(ED.t.slice(s,e))[1];let x=Math.max(a,s+n),y=Math.min(b,e);while(x<y&&/\s/.test(ED.t[x]))x++;while(y>x&&/\s/.test(ED.t[y-1]))y--;if(x<y)out.push([x,y]);p=e+1;}
+  return out;
+}
+function edWrap(k){
+  const m=MK[k],n=m.length;let [a,b]=edSpan(),t=ED.t;
+  const one=tokAt(a,b,k);
+  if(a===b&&one){t=t.slice(0,one.s)+t.slice(one.s+n,one.e-n)+t.slice(one.e);a=clamp(a-n,one.s,one.e-2*n);return edApply(t,a);}
+  const P=edParts();
+  if(!P.length){if(a===b){if(t.slice(a-n,a)===m&&t.slice(a,a+n)===m)return edApply(t.slice(0,a-n)+t.slice(a+n),a-n);edApply(t.slice(0,a)+m+m+t.slice(a),a+n);}return;}
+  const T=P.map(([x,y])=>tokAt(x,y,k)),off=T.every(Boolean),caret=a===b;let lo=P[0][0],hi=P[P.length-1][1],cr=a;
+  for(let i=P.length-1;i>=0;i--){const [x,y]=P[i],w=T[i];
+    if(off){t=t.slice(0,w.s)+t.slice(w.s+n,w.e-n)+t.slice(w.e);if(i===0)lo=Math.max(w.s,x-n);hi-=i===P.length-1?Math.min(2*n,n+Math.max(0,n-(w.e-y))):2*n;}
+    else if(!w){const q=t.slice(x,y),c=k==='b'?q.replace(/\*\*/g,''):k==='c'?q.replace(/`/g,''):q;t=t.slice(0,x)+m+c+m+t.slice(y);if(i===0)lo=x+n;hi+=c.length-q.length+(i===P.length-1?n:2*n);cr=a+n;}}
+  if(caret)return edApply(t,cr);
+  edApply(t,lo,Math.max(lo,hi));
+}
+function edStyle(k){
+  const [a,b]=edSpan(),s=lineOf(a)[0],e=lineOf(b)[1],L=ED.t.slice(s,e).split('\n'),use=L.map(l=>L.length===1||!/^(nil|hr)$/.test(lineKind(l)[0]));
+  const off=k!=='p'&&L.every((l,i)=>!use[i]||lineKind(l)[0]===k);let c=0;
+  const N=L.map((l,i)=>{if(!use[i])return l;const r=l.slice(lineKind(l)[1]);return(off||k==='p'?'':k==='ul'?'- ':k==='ol'?++c+'. ':k==='q'?'> ':'#'.repeat(+k[1])+' ')+r;});
+  const t=N.join('\n'),all=ED.t.slice(0,s)+t+ED.t.slice(e);
+  if(a===b)edApply(all,Math.max(s,a+N[0].length-L[0].length));else edApply(all,s,s+t.length);
+}
+function edRule(){const [,e]=lineOf(edSpan()[1]),x=(ED.t.slice(0,e).trim()?'\n\n':'')+'---\n\n';edApply(ED.t.slice(0,e)+x+ED.t.slice(e).replace(/^\n+/,''),e+x.length);}
+function edFormat(k){edRead();if(MK[k])edWrap(k);else if(k==='hr')edRule();else edStyle(k);edFocus();padCaret();pad.classList.remove('quiet');}
+function fmState(){
+  if($('#padFmt').hidden)return;const [a,b]=edSpan(),[s,e]=lineOf(a),k=lineKind(ED.t.slice(s,e))[0];
+  $$('[data-fm]').forEach(q=>{const f=q.dataset.fm;if(f!=='hr')q.setAttribute('aria-pressed',String(MK[f]?!!tokAt(a,b,f):k===f));});
+  $('#fmStyle').value=/^h/.test(k)&&k!=='hr'?k:'p';$('#fmUndo').disabled=!ED.un.length;$('#fmRedo').disabled=!ED.re.length;
+}
+$('#padFmt').addEventListener('pointerdown',e=>{if(e.target.closest('.pbtn'))e.preventDefault();});$('#padFmt').addEventListener('mousedown',e=>{if(e.target.closest('.pbtn'))e.preventDefault();});
+$$('[data-fm]').forEach(b=>b.onclick=()=>edFormat(b.dataset.fm));$('#fmStyle').onchange=e=>edFormat(e.target.value);
+$('#fmUndo').onclick=()=>{edUndo();edFocus();};$('#fmRedo').onclick=()=>{edRedo();edFocus();};
+padNote.addEventListener('keydown',e=>{
+  if(!(e.ctrlKey||e.metaKey)||e.isComposing)return;const k=e.key.toLowerCase();let f=null;
+  if(e.altKey){const n=e.code.match(/^Digit([0-3])$/);if(n)f=()=>edFormat(n[1]==='0'?'p':'h'+n[1]);}
+  else if(k==='z')f=e.shiftKey?edRedo:edUndo;else if(k==='y'&&!e.shiftKey)f=edRedo;
+  else if(!e.shiftKey&&(k==='b'||k==='i'))f=()=>edFormat(k);
+  else if(!e.shiftKey&&k==='k')f=()=>{if(!PAD.fmt){PAD.fmt=true;padPrefs(true);}$('#fmLink').click();};
+  else if(e.shiftKey){const q={Digit7:'ol',Digit8:'ul',Digit9:'q'}[e.code];if(q)f=()=>edFormat(q);}
+  if(f){e.preventDefault();f();}
+});
+/* one box for both kinds of link: type to find a section, or paste a web address */
+const asURL=v=>{v=v.trim();if(/\s/.test(v)||!/^(https?:\/\/\S+|[\w-]+(\.[\w-]+)*\.[a-z]{2,}([/?#]\S*)?)$/i.test(v))return null;return(/^https?:/i.test(v)?v:'https://'+v).replace(/^https?/i,x=>x.toLowerCase()).replace(/\(/g,'%28').replace(/\)/g,'%29');};
+function linkList(){
+  const v=$('#lkQ').value,u=asURL(v),q=v.trim().toLowerCase();
+  $('#lkList').innerHTML=u?`<li><button type="button" class="item" data-lu="${esc(u)}"><span class="itx">Link to ${esc(u)}</span></button></li>`:
+    zoneTree().filter(({r,n})=>r.id!==S.sel&&(!q||(n+' '+r.label).toLowerCase().includes(q))).map(({r,n})=>`<li><button type="button" class="item" data-ln="${esc(n)}"><span class="dot" style="background:${esc(r.color)}"></span><span class="num">${n}</span><span class="itx">${esc(r.label||'Untitled')}</span></button></li>`).join('')||'<li class="muted" style="padding:6px 10px">No section matches. For a web page, paste its address.</li>';
+}
+function linkPick(b){
+  if(!b)return;const [x,y]=edSpan();padPops();
+  if(b.dataset.ln)edPut(`[[${b.dataset.ln}]]`,x,y);
+  else{const t=ED.t.slice(x,y).replace(/[\[\]\n]/g,' ').trim()||b.dataset.lu.replace(/^https?:\/\//,'');edPut(`[${t}](${b.dataset.lu})`,x,y);}
+  edFocus();
+}
+$('#lkQ').oninput=linkList;$('#lkList').onclick=e=>linkPick(e.target.closest('button'));
+$('#popLink').onkeydown=e=>{const it=$$('#lkList button'),i=it.indexOf(document.activeElement);
+  if(e.key==='ArrowDown'&&it.length){e.preventDefault();it[Math.min(i+1,it.length-1)].focus();}else if(e.key==='ArrowUp'&&i>=0){e.preventDefault();i?it[i-1].focus():$('#lkQ').focus();}
+  else if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey&&document.activeElement===$('#lkQ')){e.preventDefault();linkPick(it[0]);}};
 const padStep=d=>{const t=zoneTree(),j=t.findIndex(x=>x.r.id===S.sel)+d;if(t[j])padGo(t[j].r.id);};
-function padGo(id){padPops();select(id,{noReveal:true,noFollow:true});pad.classList.remove('quiet');if(!pad.classList.contains('reading'))padNote.focus();}
-$('#padPrev').onclick=()=>padStep(-1);$('#padNext').onclick=()=>padStep(1);$('#padDone').onclick=closePad;$('#padBtn').onclick=openPad;$('#padFS').onclick=()=>toggleFS(pad);
-function padReading(on){pad.classList.toggle('reading',on);$('#padMd').hidden=!on;$('#padRead').setAttribute('aria-pressed',String(on));if(on)renderPad();}
-$('#padRead').onclick=()=>{padReading(!pad.classList.contains('reading'));if(!pad.classList.contains('reading')){padMirror();padNote.focus();}};
+function padGo(id){padPops();select(id,{noReveal:true,noFollow:true});pad.classList.remove('quiet');edFocus();}
+$('#padPrev').onclick=()=>padStep(-1);$('#padNext').onclick=()=>padStep(1);$('#padDone').onclick=closePad;$('#padBtn').onclick=openPad;$('#vwPad').onclick=openPad;$('#padFS').onclick=()=>toggleFS(pad);
 
 /* popovers in the pad's bar */
-const POPS=[['#ppSec','#popSec'],['#ppAtt','#popAtt'],['#ppLook','#popLook']];
+const POPS=[['#ppSec','#popSec'],['#ppAtt','#popAtt'],['#padPhoto','#popPhoto'],['#ppLook','#popLook'],['#fmLink','#popLink']];
 function padPops(open){let was=false;for(const [b,p] of POPS){const on=p===open;if(!on&&!$(p).hidden)was=true;$(p).hidden=!on;$(b).setAttribute('aria-expanded',String(on));}return was;}
 POPS.forEach(([b,p])=>$(b).onclick=()=>{const open=$(p).hidden;padPops(open?p:null);if(!open)return;
-  if(p==='#popSec'){$('#padQ').value='';padSections();$('#padQ').focus();}else{const f=$(p).querySelector('input:not([disabled]),button,select');if(f)f.focus();}});
-pad.addEventListener('pointerdown',e=>{if(!e.target.closest('.pwrap'))padPops();if(!PAD.pin&&!padPic.hidden&&!e.target.closest('#padPic,#padPhoto'))showPic(false);});
+  if(p==='#popSec'){$('#padQ').value='';padSections();$('#padQ').focus();}else if(p==='#popLink'){$('#lkQ').value='';linkList();$('#lkQ').focus();}else{const f=$(p).querySelector('input:not([disabled]),button,select');if(f)f.focus();}});
+pad.addEventListener('pointerdown',e=>{if(!e.target.closest('.pwrap'))padPops();if(!e.target.closest('.padpic,#phWrap'))dropPics();});
 function padSections(){
   const q=$('#padQ').value.trim().toLowerCase();
   $('#padList').innerHTML=zoneTree().filter(({r,n})=>!q||(n+' '+r.label+' '+r.category+' '+r.tags.join(' ')+' '+r.note).toLowerCase().includes(q)).map(({r,n,d})=>{const w=r.note.trim()?r.note.trim().split(/\s+/).length:0;
@@ -2209,23 +2567,71 @@ $('#popSec').onkeydown=e=>{
   else if(e.key==='Enter'&&document.activeElement===$('#padQ')&&it.length){e.preventDefault();padGo(it[0].dataset.pz);}
 };
 
-/* the zone's part of the photo: a popup, or pinned beside the text */
-function showPic(on){
-  padPic.hidden=!on;$('#padPhoto').setAttribute('aria-pressed',String(!!on));$('#padPin').setAttribute('aria-pressed',String(!!PAD.pin));$('#padPin').textContent=PAD.pin?'Pinned':'Pin';
-  pad.classList.toggle('beside',!!on&&PAD.pin&&!PAD.pos);if(on){placePic();drawPic();}
+/* Pictures beside the text: the zone's part of the photo, and the whole photo with the zone lit. Each is a popup that closes when
+   writing goes on, or is pinned and stays. They sit in the right margin, and the text makes room, until they are dragged. */
+const PIC={zone:{f:padPic,pos:'pos'},all:{f:$('#padAll'),pos:'posAll'}};
+function setPic(k,on,keep){
+  PIC[k].f.hidden=!on;if(!on&&!keep&&PAD.pins[k]){PAD.pins[k]=false;padPrefs(true);}
+  syncPics();if(on){layPics();drawPics();}else layPics();
 }
-function placePic(){
-  const p=PAD.pos,w=padPic.offsetWidth||320,h=padPic.offsetHeight||240;
-  if(!p){padPic.style.left='auto';padPic.style.right='28px';padPic.style.top='72px';return;}
-  padPic.style.right='auto';padPic.style.left=clamp(p[0],8,Math.max(8,innerWidth-w-8))+'px';padPic.style.top=clamp(p[1],52,Math.max(52,innerHeight-Math.min(h,200)))+'px';
+function syncPics(){$$('[data-ph]',pad).forEach(b=>{const k=b.dataset.pic,p=PAD.pins[k];if(b.dataset.ph==='pin'){b.setAttribute('aria-pressed',String(!!p));b.textContent=p?'Pinned':'Pin';}else if(b.dataset.ph==='show'){const on=!PIC[k].f.hidden;b.setAttribute('aria-pressed',String(on));b.textContent=on?'Hide':'Show';}});}
+/* close the pictures that are not pinned; true when there was one */
+function dropPics(){let was=false;for(const k in PIC)if(!PAD.pins[k]&&!PIC[k].f.hidden){was=true;setPic(k,false);}return was;}
+$$('[data-ph]',pad).forEach(b=>b.onclick=()=>{const k=b.dataset.pic,a=b.dataset.ph;
+  if(a==='pin'){PAD.pins[k]=!PAD.pins[k];padPrefs(true);setPic(k,true);}else if(a==='show')setPic(k,PIC[k].f.hidden);else{setPic(k,false);edFocus();}});
+function layPics(){
+  if(!padOpen())return;const sc=$('#padScroll'),top=$('#padFmt').hidden?60:98,room=innerHeight-top-54,wide=innerWidth>900;
+  const dock=wide?Object.values(PIC).filter(p=>!p.f.hidden&&!PAD[p.pos]):[];
+  pad.style.setProperty('--ph',Math.round(Math.max(110,Math.min(innerHeight*.62,room/Math.max(1,dock.length)-46)))+'px');
+  let y=top,w=0;for(const p of dock){p.f.style.left='auto';p.f.style.right='28px';p.f.style.top=y+'px';y+=p.f.offsetHeight+10;w=Math.max(w,p.f.offsetWidth);}
+  for(const p of Object.values(PIC)){const q=PAD[p.pos];if(!wide||!q||p.f.hidden)continue;p.f.style.right='auto';p.f.style.left=clamp(q[0],8,Math.max(8,innerWidth-p.f.offsetWidth-8))+'px';p.f.style.top=clamp(q[1],52,Math.max(52,innerHeight-Math.min(p.f.offsetHeight,200)))+'px';}
+  /* the text moves over only when a picture would cover it */
+  const col=$('.padcol'),cw=parseFloat(getComputedStyle(col).maxWidth)||col.offsetWidth,need=w+56;sc.style.paddingRight=w&&(sc.clientWidth-cw)/2<need?need+'px':'';padFit();
 }
-async function drawPic(){
-  const r=byId(S.sel);if(!r||!S.img)return;const key=r.id+JSON.stringify(isCluster(r)?members(r).map(z=>z.shape):r.shape);
+if(window.ResizeObserver){const ro=new ResizeObserver(()=>layPics());for(const k in PIC)ro.observe(PIC[k].f);}
+async function drawPics(){
+  const r=byId(S.sel),win=padWin&&!padWin.closed;if(!r||!S.img||(padPic.hidden&&$('#padAll').hidden&&!win))return;
   $('#padCap').textContent=`${numOf(r)} ${r.label||'Untitled'}`;$('#padImg').alt=`Zone ${numOf(r)}, ${r.label||'Untitled'}, cut from the photo`;
+  const key=[r.id,!padPic.hidden,!$('#padAll').hidden,win,r.color,JSON.stringify(isCluster(r)?members(r).map(z=>z.shape):r.shape)].join();
   if(padShot===key&&padSrc.img===S.img)return;padShot=key;
   try{if(padSrc.img!==S.img){const img=S.img,im=await loadHTMLImage(img.url);padSrc={img,im};if(padShot!==key)return;}
-    $('#padImg').src=zoneCrop(padSrc.im,r,900).toDataURL('image/jpeg',.9);}catch(e){padShot='';showPic(false);}
+    if(!padPic.hidden)$('#padImg').src=zoneCrop(padSrc.im,r,900).toDataURL('image/jpeg',.9);
+    if(!$('#padAll').hidden)photoLit($('#padAllCv'),r,1400);
+    if(win){const c=padWin.document.querySelector('canvas');if(c)photoLit(c,r,2400);padWin.document.title=`${numOf(r)} ${r.label||'Untitled'} · ${S.img.name}`;}
+  }catch(e){padShot='';}
 }
+/* the whole photo with one zone lit */
+function photoLit(c,r,size){
+  const k=Math.min(1,size/Math.max(S.img.w,S.img.h));c.width=Math.round(S.img.w*k);c.height=Math.round(S.img.h*k);
+  const g=c.getContext('2d'),W=c.width,H=c.height,u=W/500;g.drawImage(padSrc.im,0,0,W,H);
+  const zs=(isCluster(r)?members(r):[r]).map(z=>z.shape),pt=s=>{const q=new Path2D();q.arc(s.x*W,s.y*H,9*u,0,7);return q;};
+  const ps=zs.map(s=>s.type==='point'?pt(s):new Path2D(shapeD(s,W,H)));
+  const q=new Path2D();q.rect(0,0,W,H);ps.forEach(p=>q.addPath(p));g.fillStyle='rgba(12,12,14,.42)';g.fill(q,ps.length>1?'nonzero':'evenodd');
+  if(ps.length>1){for(const p of ps){g.save();g.clip(p);g.drawImage(padSrc.im,0,0,W,H);g.restore();}}
+  g.lineJoin='round';for(const p of ps){g.lineWidth=3.4*u;g.strokeStyle='rgba(0,0,0,.55)';g.stroke(p);g.lineWidth=1.8*u;g.strokeStyle='#fff';g.stroke(p);}
+}
+/* a click on the whole photo goes to the section of the smallest zone there. The canvas may be letterboxed in its box */
+function photoPick(c,e){
+  const b=c.getBoundingClientRect(),k=Math.min(b.width/c.width,b.height/c.height),x=(e.clientX-b.left-(b.width-c.width*k)/2)/(c.width*k),y=(e.clientY-b.top-(b.height-c.height*k)/2)/(c.height*k);
+  const hit=S.regions.filter(r=>!isCluster(r)&&(r.shape.type==='point'?Math.hypot((r.shape.x-x)*c.width,(r.shape.y-y)*c.height)*k<14:inShape([x,y],r.shape))).sort((p,q)=>area(p.shape)-area(q.shape))[0];
+  if(hit)padGo(hit.id);
+}
+$('#padAllCv').onclick=e=>photoPick($('#padAllCv'),e);
+$('#phWin').onclick=()=>{
+  padPops();if(padWin&&!padWin.closed){padWin.focus();return;}
+  padWin=open('','','popup,width=1000,height=760');
+  if(!padWin){modal({title:'The window was blocked',html:'<p style="margin:0">Your browser stopped the photo’s window from opening. Allow pop-ups for this page and try again, or pin the whole photo beside the text.</p>',buttons:[{label:'OK',value:true,primary:true}]});return;}
+  const d=padWin.document;d.body.style.cssText='margin:0;background:#17181b;height:100vh;overflow:hidden';const c=d.createElement('canvas');c.style.cssText='width:100%;height:100%;object-fit:contain;display:block;cursor:pointer';d.body.append(c);c.onclick=e=>photoPick(c,e);
+  padShot='';drawPics();
+};
+addEventListener('pagehide',()=>{if(padWin)padWin.close();});
+for(const k in PIC){let g=null;const f=PIC[k].f,G=f.querySelector('figcaption'),pos=PIC[k].pos;
+  G.addEventListener('pointerdown',e=>{if(e.target.closest('button')||innerWidth<=900)return;const b=f.getBoundingClientRect();g=[e.clientX-b.left,e.clientY-b.top];G.setPointerCapture(e.pointerId);});
+  G.addEventListener('pointermove',e=>{if(!g)return;PAD[pos]=[Math.round(e.clientX-g[0]),Math.round(e.clientY-g[1])];layPics();});
+  const end=()=>{if(g){g=null;padPrefs(true);}};G.addEventListener('pointerup',end);G.addEventListener('pointercancel',end);
+  G.addEventListener('dblclick',()=>{PAD[pos]=null;padPrefs(true);});}
+$('#padImg').onload=()=>layPics();
+addEventListener('resize',()=>{if(padOpen())layPics();});
 /* a close-up of one zone, with what lies outside its shape toned down */
 function zoneCrop(im,r,size){
   const W=im.naturalWidth||S.img.w,H=im.naturalHeight||S.img.h,b=bbox(r.shape);let x0=b[0]*W,y0=b[1]*H,x1=b[2]*W,y1=b[3]*H;
@@ -2236,21 +2642,13 @@ function zoneCrop(im,r,size){
   if(r.shape.type!=='point'){const q=new Path2D();q.rect(0,0,c.width,c.height);for(const z of isCluster(r)?members(r):[r])q.addPath(new Path2D(shapeD(z.shape,W,H)),new DOMMatrix([k,0,0,k,-x0*k,-y0*k]));g.fillStyle='rgba(20,20,22,.38)';g.fill(q,isCluster(r)?'nonzero':'evenodd');}
   return c;
 }
-$('#padPhoto').onclick=()=>{if(padPic.hidden)showPic(true);else{if(PAD.pin){PAD.pin=false;padPrefs(true);}showPic(false);}};
-$('#padPin').onclick=()=>{PAD.pin=!PAD.pin;padPrefs(true);showPic(true);};
-$('#padPicX').onclick=()=>{PAD.pin=false;padPrefs(true);showPic(false);padNote.focus();};
-{let g=null;const G=$('#padGrip');
-  G.addEventListener('pointerdown',e=>{if(e.target.closest('button')||innerWidth<=1000)return;const b=padPic.getBoundingClientRect();g=[e.clientX-b.left,e.clientY-b.top];G.setPointerCapture(e.pointerId);});
-  G.addEventListener('pointermove',e=>{if(!g)return;PAD.pos=[Math.round(e.clientX-g[0]),Math.round(e.clientY-g[1])];placePic();pad.classList.remove('beside');});
-  const end=()=>{if(g){g=null;padPrefs(true);}};G.addEventListener('pointerup',end);G.addEventListener('pointercancel',end);
-  G.addEventListener('dblclick',()=>{PAD.pos=null;padPrefs(true);showPic(true);});}
-addEventListener('resize',()=>{if(padOpen()){padFit();if(!padPic.hidden)placePic();}});
 /* keys while the pad is open; returns true when the rest of the app should ignore the key */
 function padKeys(e){
   if(!padOpen()||dlg.open)return false;const mod=e.ctrlKey||e.metaKey;
-  if(e.key==='Escape'&&!e.isComposing){e.preventDefault();if(padPops()){padNote.focus();return true;}if(!padPic.hidden&&!PAD.pin){showPic(false);padNote.focus();return true;}if(pseudoFS){exitFS();return true;}closePad();return true;}
+  if(e.key==='Escape'&&!e.isComposing){e.preventDefault();if(padPops()||dropPics()){edFocus();return true;}if(pseudoFS){exitFS();return true;}closePad();return true;}
   if(mod&&e.key==='Enter'){e.preventDefault();padStep(e.shiftKey?-1:1);return true;}
-  if(mod&&e.key==='/'){e.preventDefault();$('#padPhoto').click();return true;}
+  if(mod&&(e.code==='Slash'||e.key==='/'||e.key==='?')){e.preventDefault();const k=e.shiftKey?'all':'zone';setPic(k,PIC[k].f.hidden);return true;}
+  if(mod&&e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='f'){e.preventDefault();$('#padFmtBtn').click();return true;}
   return !(mod&&!e.altKey&&!e.shiftKey&&/^[sep]$/i.test(e.key)); /* save, export and print still work */
 }
 
@@ -2283,6 +2681,7 @@ menus.forEach(m=>{
 });
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.menu'))closeMenus();});
 const CMD={
+  liteSave:()=>liteSave(),liteSaveAs:()=>liteSave(true),liteOpen:()=>liteOpen(),
   open:()=>$('#fileIn').click(),openProject:()=>$('#projIn').click(),save:saveProject,export:exportDialog,print:()=>printDoc({}),
   import:()=>{showSide(true);setTab('data');$('#impText').focus();},clear:()=>$('#clearBtn').click(),
   undo:()=>undo(),redo:()=>redo(),dup:()=>dupSel(),del:()=>delSel(),group:()=>groupSel(),
@@ -2293,7 +2692,7 @@ const CMD={
   copyPacket:()=>{showSide(true);setTab('prompts');setCopyStep(0);copyStepRun();},pdfPacket:()=>aiPacketPDF(),apiPacket:()=>apiDialog(),help:()=>showHelp(),privacy:()=>showPrivacy()
 };
 function run(c){const f=CMD[c];if(f)f();}
-const showPrivacy=()=>modal({title:'Privacy',html:`<p style="margin:0 0 8px">A Thousand Words Worth runs entirely in your browser. Your photos and notes are never uploaded: there is no server, no account and no tracking, and the page makes no requests to other sites.</p><p style="margin:0 0 8px">Your work is kept in this browser's storage on this device until you open another photo. Exported files are made on your device and go wherever you save or send them.</p><p class="muted" style="margin:0">The prompts, AI packets and API request files are for you to take to an AI tool yourself, together with your photo; the app never contacts one. Whatever you send there is covered by that tool's own privacy terms.</p>`,buttons:[{label:'OK',value:true,primary:true}]});
+const showPrivacy=()=>modal({title:'Privacy',html:LITE?`<p style="margin:0 0 8px">This page is one file. The photo and notes are inside it, nothing is uploaded, and it makes no requests to any site.</p><p style="margin:0">Changes you have not saved are also kept in this browser on this device until you save. “Open in the full app” opens 1000wordsworth.com in a new tab and passes the photo and notes to it inside your browser; they are not uploaded there either.</p>`:`<p style="margin:0 0 8px">A Thousand Words Worth runs entirely in your browser. Your photos and notes are never uploaded: there is no server, no account and no tracking, and the page makes no requests to other sites.</p><p style="margin:0 0 8px">Your work is kept in this browser's storage on this device until you open another photo. Exported files are made on your device and go wherever you save or send them.</p><p class="muted" style="margin:0">The prompts, AI packets and API request files are for you to take to an AI tool yourself, together with your photo; the app never contacts one. Whatever you send there is covered by that tool's own privacy terms.</p>`,buttons:[{label:'OK',value:true,primary:true}]});
 
 /* ---------- prompts ---------- */
 const TARGETS={
@@ -2392,6 +2791,7 @@ function buildPrompt(o){
 const SILTIPS=['After importing, press M (or the Map button over the photo) to see the outlines as a numbered line drawing, over the photo or alone.','Outlines are only as good as the model’s tracing. Edit › Snap outlines to edges in the photo tightens them in your browser; the Lasso redraws any that are wrong.','For a crowd, do about a dozen people at a time: say which row in the context box and import each reply.'];
 function promptOpts(){return{target:$('#pTarget').value,task:$('#pTask').value,focus:$('#pFocus').value.trim(),shape:$('#pShape').value,note:$('#pNote').value,ctx:$('#pCtx').value,verify:$('#pVerify').checked,keep:$('#pKeep').checked&&S.regions.some(r=>!isCluster(r)),grid:$('#pGrid').checked};}
 function updatePromptUI(){
+  if(LITE)return;
   const o=promptOpts(),T=TARGETS[o.target];
   const sil=o.task==='silhouettes';$('#pKeepRow').hidden=!(sil&&S.regions.some(r=>!isCluster(r)));$('#pShape').closest('.field').hidden=sil;$('#pNote').closest('.field').hidden=sil&&o.keep;
   const lbl={silhouettes:'Objects to outline as well (optional)',people:'Narrow it down (optional), e.g. back row only',animals:'Narrow it down (optional), e.g. only the birds',objects:'Which objects? e.g. chairs, windows, plants',text:'Narrow it down (optional)',scene:'Narrow it down (optional)',custom:'What should it find?',update:'Narrow it down (optional)',spec:'Narrow it down (optional)'}[o.task];
@@ -2535,24 +2935,32 @@ $('#pApi').onclick=apiDialog;
 /* ---------- persistence (this browser only) ---------- */
 const idb={db:null,async open(){if(this.db)return this.db;this.db=await new Promise((ok,no)=>{const q=indexedDB.open('photo-annotator',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});return this.db;},
   async get(k){const d=await this.open();return new Promise((ok,no)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});},
-  async set(k,v){const d=await this.open();return new Promise((ok,no)=>{const q=d.transaction('kv','readwrite').objectStore('kv').put(v,k);q.onsuccess=()=>ok();q.onerror=()=>no(q.error);});}};
+  async set(k,v){const d=await this.open();return new Promise((ok,no)=>{const q=d.transaction('kv','readwrite').objectStore('kv').put(v,k);q.onsuccess=()=>ok();q.onerror=()=>no(q.error);});},
+  async del(k){const d=await this.open();return new Promise((ok,no)=>{const q=d.transaction('kv','readwrite').objectStore('kv').delete(k);q.onsuccess=()=>ok();q.onerror=()=>no(q.error);});}};
 let saveT=null;
-function scheduleSave(){clearTimeout(saveT);saveT=setTimeout(async()=>{if(!S.img||!S.img.blob)return;try{await idb.set('session',{blob:S.img.blob,name:S.img.name,regions:S.regions});}catch(e){}},700);}
+function scheduleSave(){clearTimeout(saveT);saveT=setTimeout(async()=>{if(LITE){if(!isRO())try{if(liteDirty())await idb.set('draft:'+liteV.id,{regions:S.regions,t:Date.now()});else await idb.del('draft:'+liteV.id);}catch(e){}return;}if(!S.img||!S.img.blob)return;try{await idb.set('session',{blob:S.img.blob,name:S.img.name,regions:S.regions});}catch(e){}},700);}
 
 /* ---------- help ---------- */
-const showHelp=()=>modal({title:'How it works',html:`
+const LITEHELP=()=>isRO()?`<p style="margin:0 0 8px">Click a number on the photo, or a name in the list, to read about it. Read all shows every note in order. File &rarr; Print makes a PDF.</p><p class="muted" style="margin:0">This page was shared for reading only.</p>`:`
+<p style="margin:0 0 8px"><strong>Read.</strong> Click a number on the photo, or a name in the list, to read its note. Read all shows every note in order.</p>
+<p style="margin:0 0 8px"><strong>Write.</strong> Open the Writing pad (<kbd>W</kbd>) for a full window with formatting, or choose Edit at the top to change notes, names and zones beside the photo.</p>
+<p style="margin:0 0 8px"><strong>Save and share.</strong> Save puts your changes into the file itself. In Chrome and Edge it asks once where to save, and after that keeps that file up to date; other browsers put a new copy in your downloads. Send the saved file to anyone: it opens in any browser on any computer.</p>
+<p style="margin:0 0 8px"><strong>Do more.</strong> Open in the full app takes everything here to A Thousand Words Worth, which has the detailed zone tools, AI prompts and Word, PDF and map exports.</p>
+<table><tr><td><kbd>W</kbd></td><td>Writing pad</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save</td></tr><tr><td><kbd>Arrows</kbd></td><td>When reading, step between zones</td></tr><tr><td><kbd>V</kbd> <kbd>B</kbd> <kbd>P</kbd> <kbd>O</kbd></td><td>When editing: select, box, outline, point</td></tr><tr><td><kbd>Z</kbd> / <kbd>F</kbd> / <kbd>M</kbd></td><td>Fit the zone / photo full screen / line-drawing map</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo (Shift to redo)</td></tr></table>`;
+const showHelp=()=>modal({title:'How it works',html:LITE?LITEHELP():`
 <p style="margin:0 0 8px"><strong>Annotate by hand.</strong> Open a photo, pick Box, Ellipse, Outline, Lasso or Point, draw on it, then write in the Notes tab. Notes take Markdown, so a zone can hold a sentence or a full essay. Use [[3]] in a note to link to zone 3. A zone you draw inside another one becomes its subzone, numbered under it as 3.1, 3.2 (inside several, it goes under the smallest). Draw a zone around others, or Shift-click several and press Group them, and they form a group, lettered A, B, with those zones as A.1, A.2. Change any of this with Inside zone and the Group tick box, or use Add subzone to put a zone under one it does not fit inside.</p>
 <p style="margin:0 0 8px"><strong>Annotate with an AI.</strong> In the Prompts tab choose a tool and what to find, copy the prompt into that tool with your photo, then paste the reply into Data &rarr; Import. Fix any rough outlines by dragging. To get notes written for zones you drew yourself, choose "Write notes for the zones I already drew" and import with "Update existing zones by id".</p>
-<p style="margin:0 0 8px"><strong>Write.</strong> The Writing pad (<kbd>W</kbd>) gives the selected zone’s note the whole window. Its bar has the sections, the zone’s details, the zone’s part of the photo (Pin keeps it beside the text) and the appearance; it fades while you type.</p>
+<p style="margin:0 0 8px"><strong>Write.</strong> The Writing pad (<kbd>W</kbd>) gives the selected zone’s note the whole window. Text is formatted as you write, and the Markdown symbols show only at the cursor. Its bar has the sections, the zone’s details, the photo (this zone, the whole photo, or the whole photo in its own window; Pin keeps them beside the text) and the appearance. Format hides or shows the formatting bar. Everything fades while you type.</p>
 <p style="margin:0 0 8px"><strong>Map the people.</strong> The Map button (<kbd>M</kbd>) draws the zones as a numbered line drawing, over the photo or alone. For real silhouettes choose “Silhouettes of people and pets” in the Prompts tab, or trace with Lasso; Edit &rarr; Snap outlines tightens them to edges in the photo. Zones that are still boxes are dashed.</p>
-<p style="margin:0 0 8px"><strong>Read and share.</strong> View mode turns zones into clickable hotspots, and the Read all tab shows every note in marker order. File &rarr; Export saves the photo, zones and notes as a shareable page, a clickable document, a PDF, a Word document, Markdown, a line-drawing map or an annotated picture. In the documents, the numbers on the picture are links to their sections. Save project (Ctrl+S) keeps a file you can open again later.</p>
+<p style="margin:0 0 8px"><strong>Read and share.</strong> View mode turns zones into clickable hotspots, and the Read all tab shows every note in marker order. File &rarr; Export saves the photo, zones and notes as a standalone page others can read, write in and send back, a clickable document, a PDF, a Word document, Markdown, a line-drawing map or an annotated picture. In the documents, the numbers on the picture are links to their sections. Save project (Ctrl+S) keeps a file you can open again later.</p>
 <p style="margin:0 0 8px"><strong>Make room.</strong> Hide the notes panel with the tab on its edge or <kbd>\\</kbd>, and put the photo or the notes full screen from their Full screen buttons.</p>
 <table><tr><td><kbd>V</kbd> <kbd>B</kbd> <kbd>E</kbd> <kbd>P</kbd> <kbd>L</kbd> <kbd>O</kbd></td><td>Select, box, ellipse, outline, magnetic lasso, point</td></tr>
 <tr><td><kbd>Arrows</kbd></td><td>Nudge selected zone (Shift for bigger steps). In View mode, step between zones</td></tr>
 <tr><td><kbd>Del</kbd></td><td>Delete selected zone (its subzones move up a level)</td></tr>
 <tr><td><kbd>F</kbd> / <kbd>\\</kbd></td><td>Photo full screen / hide or show the notes panel</td></tr>
 <tr><td><kbd>W</kbd> / <kbd>M</kbd></td><td>Writing pad / line-drawing map (on, only, off)</td></tr>
-<tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>/</kbd></td><td>In the writing pad: next section (Shift for previous), show the zone’s part of the photo</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>/</kbd></td><td>In the writing pad: next section (Shift for previous), show the zone’s part of the photo (Shift for the whole photo)</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>I</kbd> / <kbd>K</kbd></td><td>In the writing pad: bold, italic, link. Ctrl+Alt+1 to 3 makes a heading, Ctrl+Shift+F hides the formatting bar</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>E</kbd> / <kbd>P</kbd> / <kbd>O</kbd></td><td>Save project, export, print or save as PDF, open an image</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo and redo</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate zone</td></tr>
@@ -2590,16 +2998,18 @@ async function init(){
   try{if(localStorage.getItem('tw.side')==='0')showSide(false,true);}catch(e){}
   const emb=$('#embedded-data').textContent.trim();
   if(emb){
-    try{const d=JSON.parse(emb);if(d.viewer&&d.viewer.editable===false)document.body.classList.add('ro');await loadProject(d);S.mode='view';applyMode();if(document.body.classList.contains('ro'))setTab('read');return;}catch(e){}
+    try{const d=JSON.parse(emb);liteV=d.viewer||{id:'page'};if(liteV.editable===false)document.body.classList.add('ro');await loadProject(d);}
+    catch(e){await modal({title:'This page could not be read',html:'<p style="margin:0">The photo and notes inside the file are damaged. Ask for the file again, or open an earlier copy.</p>',buttons:[{label:'OK',value:true,primary:true}]});return;}
+    await liteInit();return;
   }
   try{
     const ses=await idb.get('session');
     if(ses&&ses.blob){
       await setImage(URL.createObjectURL(ses.blob),ses.name,ses.blob,false);
-      S.regions=(ses.regions||[]);cleanParents();S.hist=[];S.fut=[];S.sel=null;applyMode();return;
+      S.regions=(ses.regions||[]);cleanParents();S.hist=[];S.fut=[];S.sel=null;applyMode();receiveProject();return;
     }
   }catch(e){}
-  await loadSample();
+  await loadSample();receiveProject();
 }
 init();
 })();
