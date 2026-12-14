@@ -44,6 +44,7 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 ## Versions
 
+- **v0.12.1** (2026-12-13): following a link, or any other way of moving to a section, opens it at the top instead of at the end of its note. Reopening a note you were writing keeps your place.
 - **v0.12** (2026-12-13): in the writing pad The Big Picture opens with the photo at the top, full width and uncropped. Its section name and the photo's name are edited in place; the new name is used in the header, exported documents and download names (the original photo file is not renamed). Documents start with the picture. The `photo` key may also hold `section`.
 - **v0.11** (2026-12-13): the photo's own section is called The Big Picture. It opens large, over three quarters of the page, or in a new tab (instead of a pop-up window): zoom, drag to move, and Navigation, which shows or hides the numbers, the clickable zones and the list of sections.
 - **v0.10** (2026-12-13): a section for the whole photo (title and note), first in the notes list, the writing pad, Read all, shared pages, PDF, Word, Markdown and the clickable document. Write works before any zone is drawn. Files gain an optional `photo` key (`title`, `note`); older files open as before. A photo the browser cannot read no longer replaces your work.

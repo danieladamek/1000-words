@@ -2311,7 +2311,7 @@ function renderPad(){
   const nm=(b,t,l,rt)=>{b.disabled=!t;b.style.visibility=t?'':'hidden';if(t)b.textContent=l+(isPhoto(t.r)?bigName():t.n+' '+(t.r.label||'Untitled'))+rt;};
   nm($('#padPrev'),tr[i-1],'← ','');nm($('#padNext'),tr[i+1],'',' →');
   padFit();if(fresh)layPics();drawPics();downCue();
-  if(fresh){if(!$('#popSec').hidden)padSections();$('#padScroll').scrollTop=0;if(!ph)padCaret(true);}
+  if(fresh){if(!$('#popSec').hidden)padSections();$('#padScroll').scrollTop=0;if(ED.put)padCaret(true);}
 }
 function padFit(){padTitle.style.height='0';padTitle.style.height=padTitle.scrollHeight+'px';}
 function padCaret(jump){
@@ -2334,7 +2334,9 @@ let padXY=null;pad.addEventListener('pointermove',e=>{if(padXY&&Math.hypot(e.cli
    symbols are hidden until the cursor touches them. So what is on the page can always be read back as the note itself.
    Every edit goes through ED (text and cursor as offsets), except input methods (IME, dictation), which write to the page
    themselves and are read back afterwards. */
-const ED={id:null,t:'',a:0,b:0,un:[],re:[],key:'',at:0,busy:false,down:false,nums:new Map(),v:''};
+const ED={id:null,t:'',a:0,b:0,un:[],re:[],key:'',at:0,busy:false,down:false,nums:new Map(),v:'',put:false};
+/* put: the writer has placed the cursor in this note, so the pad opens there; otherwise a section opens at its top */
+for(const n of ['pointerdown','keydown'])padNote.addEventListener(n,()=>{ED.put=true;});
 const edSpan=()=>[Math.min(ED.a,ED.b),Math.max(ED.a,ED.b)];
 const LEAD=/^(?:(#{1,3})\s+|(>)\s?|\s*([-*])\s+|\s*(\d+)[.)]\s+)/;
 /* the kind of a line, and the length of the symbols at its start. Follows md(), which draws the same text elsewhere */
@@ -2370,7 +2372,7 @@ function edLine(t){
       if(w.l)q.append(mk(t.slice(w.s,w.s+w.l)));
       if(w.k==='x'){const z=ED.nums.get(w.n);q.dataset.t=w.n+(z.label?' '+z.label:'');}else fill(q,w.s+w.l,w.e-w.r,w.kids);
       if(w.r)q.append(mk(t.slice(w.e-w.r,w.e)));
-      if(w.k==='x'||w.k==='a')q.title=(w.url||'Section '+q.dataset.t)+'\nCtrl-click or Cmd-click to open';
+      if(w.k==='x'||w.k==='a')q.title=(w.url||'Section '+q.dataset.t)+(/Mac|iP(hone|ad)/.test(navigator.platform)?'\nCmd':'\nCtrl')+'-click to open';
       p.append(q);i=w.e;}
     if(i<b)p.append(t.slice(i,b));};
   if(k!=='hr')fill(d,n,t.length,toks(t.slice(n),n));else d.append(t);
@@ -2454,7 +2456,7 @@ function edLoad(r){
   const v=zoneTree().map(z=>z.n+' '+z.r.label).join('\n'),re=v!==ED.v;
   if(re){ED.v=v;ED.nums=new Map(zoneTree().map(z=>[z.n,z.r]));}
   if(!fresh&&!re&&t===ED.t)return;
-  if(fresh){ED.un=[];ED.re=[];ED.key='';ED.a=ED.b=t.length;}
+  if(fresh){ED.un=[];ED.re=[];ED.key='';ED.a=ED.b=t.length;ED.put=false;padNote.scrollTop=0;}
   ED.t=t;ED.a=Math.min(ED.a,t.length);ED.b=Math.min(ED.b,t.length);
   if(!ED.busy){edDraw(re||fresh);edPlace();}
 }
