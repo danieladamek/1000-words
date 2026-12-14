@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>document.documentElement.className='js'</script>
 <title>A Thousand Words Worth</title>
 <meta name="description" content="A Thousand Words Worth: annotate any photo. Draw boxes, outlines or points on an image and attach a note, paragraph or essay to each zone. Import zones from Claude, ChatGPT or Gemini with built-in prompts. Runs entirely in your browser; your photos never leave your device.">
 <meta property="og:title" content="A Thousand Words Worth">
@@ -36,9 +37,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .muted{color:var(--muted)}
 .mono{font-family:var(--mono);font-size:12px}
 [hidden]{display:none!important}
+/* Where scripts do not run, such as the file preview on an iPhone, the app cannot start: a reading copy (#plain) is shown instead */
+.js #plain{display:none}html:not(.js) body>:not(#plain){display:none!important}
+html:not(.js),html:not(.js) body{height:auto;overflow:auto;background:#fff;color-scheme:light}
 </style>
 </head>
 <body>
+<div id="plain"><p style="max-width:34em;margin:0 auto;padding:32px;font-size:17px;color:#14181f">A Thousand Words Worth needs JavaScript. Please turn it on for this page, or open the page in another browser.</p></div><!--/plain-->
 <style>
 .app{height:100%;display:grid;grid-template-rows:auto 1fr;min-height:0}
 .top{display:flex;align-items:center;gap:10px;padding:7px 12px;background:#14181f;color:#f4f6fa;border-bottom:1px solid #000;flex-wrap:wrap;position:relative;z-index:30}
@@ -523,6 +528,8 @@ summary{cursor:pointer;font-weight:500}
 .padfmt select{width:auto;border:0;background:none;color:var(--muted);padding:5px 6px;cursor:pointer}
 .padfmt select:hover{color:var(--ink)}
 .padbar .ppop{left:auto;right:0}.padbar #popPhoto{left:0;right:auto}.menu-v::after{content:'';display:inline-block;width:5px;height:5px;margin:0 1px 3px 7px;border:solid currentColor;border-width:0 1.4px 1.4px 0;transform:rotate(45deg);opacity:.7}
+/* the name, in whatever script face the device has; no font is loaded */
+.padmark{position:absolute;top:50%;left:0;transform:translateY(-50%);white-space:nowrap;pointer-events:none;color:var(--ink);font:1.35em/1.2 'Snell Roundhand','Segoe Script','Apple Chancery','Lucida Handwriting','URW Chancery L','Z003',cursive}
 .padend{display:flex;align-items:center;gap:4px}.exmenu{width:320px;padding:6px}.exmenu button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:6px;cursor:pointer;color:var(--ink)}.exmenu button:hover,.exmenu button:focus-visible{background:var(--soft)}.exmenu b{font-weight:600}.exmenu span{display:block;font-size:12.5px;color:var(--muted)}.exmenu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
 @media (max-width:880px){.padbar{flex-wrap:wrap}.padbar i.wr{display:none}.padend{margin-left:auto}}
 .padbar i.bar,.padfmt i.bar{flex:none;width:1px;height:18px;background:var(--line);margin:0 6px}
@@ -559,7 +566,7 @@ summary{cursor:pointer;font-weight:500}
         <p class="muted zonly" style="margin:10px 0 0;font-size:12.5px">Pinned pictures stay open while you write. On the whole picture, click anyone to go to their section.</p>
       </div></div>
     <button type="button" class="pbtn" id="padFlow" aria-pressed="false" title="Show every section on one continuous page, or one section at a time">Continuous</button>
-    <span class="spacer"></span>
+    <span class="spacer"></span><span class="padmark" id="padMark">A Thousand Words Worth</span>
     <div class="pwrap zonly"><button type="button" class="pbtn menu-v" id="ppAtt" aria-expanded="false" aria-controls="popAtt">Details</button>
       <div class="ppop" id="popAtt" hidden><div id="padAttrs"></div></div></div>
     <i class="bar zonly" aria-hidden="true"></i>
@@ -657,7 +664,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 (()=>{
 'use strict';
 /* Capture our own source before the script touches the DOM, so the app can export itself as a standalone viewer. */
-const SRC_HTML=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).replace(/ data-theme="[^"]*"/,'');
+const SRC_HTML=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).replace(/ data-theme="[^"]*"/,'').replace(/ class="js"/,'');
+document.getElementById('plain').remove();
 /* A page with a photo inside it is a shared, standalone page: a slim viewer and editor. */
 const LITE=!!document.getElementById('embedded-data').textContent.trim();if(LITE)document.body.classList.add('lite');
 
@@ -2099,11 +2107,19 @@ async function notesMarkdown(o){
   zoneTree().forEach(({r,n,d})=>{t+=`${'#'.repeat(2+Math.min(d,3))} ${n}. ${r.label||'Untitled'}\n\n*${chipsOf(r).join(' · ')}*\n\n${r.note.trim()||'(no note)'}\n\n`;});
   return t;
 }
+/* the reading copy inside a shared page, for places that show the file without running it: the numbered photo and every note */
+async function plainCopy(editable){
+  const h=await docHTML({numbers:true,links:true,file:true,maxDim:1400}),css=h.match(/<style>([\s\S]*?)@page/)[1],body=h.slice(h.indexOf('<body>')+6,h.lastIndexOf('</body>'));
+  const own=css.replace(/([^{}]+)\{([^{}]*)\}/g,(m,q,d)=>q.trim().split(',').map(x=>x.trim()==='body'?'#plain':'#plain '+x.trim()).join(',')+'{'+d+'}\n');
+  const how=editable?'<p class="how">This is the reading copy, shown when a file is previewed, as on an iPhone. To write in it there, open <a href="https://1000wordsworth.com/">1000wordsworth.com</a> in the browser, choose File, then Open a project or shared page, and pick this file.</p>':'';
+  return `<style>${own}html:not(.js) #plain{overflow-wrap:break-word}#plain .how{font:13px/1.5 system-ui,sans-serif;color:#586272;border-top:1px solid #d9dee6;padding-top:12px}#plain .how a{text-decoration:underline}@media (max-width:600px){#plain{padding:16px;font-size:17px}#plain section[style]{margin-left:0!important}}</style>${body.replace('<footer>',()=>how+'<footer>')}`;
+}
 async function shareablePage(maxDim,editable){
   const d=projectDoc(await imageDataUrl(maxDim));
   d.viewer={editable:!!editable,id:(LITE&&liteV.id)||(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)),saved:Date.now()};if(LITE)liteV=d.viewer;
   const json=JSON.stringify(d).replace(/</g,'\\u003c');
-  return SRC_HTML.replace(/(<script type="application\/json" id="embedded-data">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
+  let plain='';try{plain=await plainCopy(!!editable);}catch(e){}
+  return SRC_HTML.replace(/<title>[^<]*<\/title>/,()=>`<title>${esc(docTitle())}</title>`).replace(/(<div id="plain">)[\s\S]*?(<\/div><!--\/plain-->)/,(m,a,b)=>plain?a+plain+b:m).replace(/(<script type="application\/json" id="embedded-data">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
 }
 async function saveProject(){
   if(!S.img)return;
@@ -2379,12 +2395,12 @@ function renderPad(){
   if(fresh){const sc=$('#padScroll');
     if(!PAD.flow)sc.scrollTop=0;else if(flowTop!==null)sc.scrollTop+=padCol.getBoundingClientRect().top-flowTop;else sc.scrollTop=ph?0:sc.scrollTop+padCol.getBoundingClientRect().top-sc.getBoundingClientRect().top;
     if(ED.put)padCaret(true);flowHold=sc.scrollTop;}
-  downCue();
+  downCue();padMark();
 }
 const secPos=(tr,i)=>isPhoto(tr[i].r)?bigName():tr[i].n===String(i)?`${i} of ${tr.length-1}`:`Zone ${tr[i].n} · ${i} of ${tr.length-1}`;
 /* what depends on the section in view: the list, the counts and the buttons at the foot */
 function padAt(){
-  const r=atR(),tr=sections(),i=tr.findIndex(t=>t.r===r);pad.classList.toggle('atphoto',isPhoto(r));
+  const r=atR(),tr=sections(),i=tr.findIndex(t=>t.r===r);pad.classList.toggle('atphoto',isPhoto(r));padMark();
   const w=r.note.trim()?r.note.trim().split(/\s+/).length:0;$('#padWC').textContent=w===1?'1 word':w+' words';
   const nm=(b,t,l,rt)=>{b.disabled=!t;b.style.visibility=t?'':'hidden';if(t)b.textContent=l+(isPhoto(t.r)?bigName():t.n+' '+(t.r.label||'Untitled'))+rt;};
   nm($('#padPrev'),tr[i-1],'← ','');nm($('#padNext'),tr[i+1],'',' →');if(!$('#padToc').hidden)padSections();
@@ -2440,6 +2456,13 @@ padNote.addEventListener('keydown',e=>{
   edRead();const dn=e.key==='ArrowDown';if(ED.a!==ED.b||ED.b!==(dn?ED.t.length:0))return;
   const t=sections(),n=t[t.findIndex(x=>x.r===cur())+(dn?1:-1)];if(!n)return;e.preventDefault();flowTake(n.r.id,dn?0:n.r.note.length);padCaret();flowHold=$('#padScroll').scrollTop;
 });
+/* the name sits in the middle of the bar; it moves over for the buttons, and stays away when there is no room */
+function padMark(){
+  const m=$('#padMark'),bar=$('#padBar'),b=bar.getBoundingClientRect();m.style.visibility='hidden';m.style.left='0';if(!padOpen()||b.height>60)return;
+  const l=$('#padFlow').getBoundingClientRect().right-b.left+18,n=[...bar.children].slice([...bar.children].indexOf(m)+1).find(q=>q.offsetWidth),x=n.getBoundingClientRect().left-b.left-18,w=m.offsetWidth;
+  if(x-l<w)return;m.style.left=Math.round(clamp((b.width-w)/2,l,x-w))+'px';m.style.visibility='';
+}
+if(window.ResizeObserver)new ResizeObserver(()=>padMark()).observe($('#padBar'));
 function padFit(){padTitle.style.height='0';padTitle.style.height=padTitle.scrollHeight+'px';}
 function padCaret(jump){
   const m=edRect();if(!m)return;const sc=$('#padScroll'),s=sc.getBoundingClientRect();

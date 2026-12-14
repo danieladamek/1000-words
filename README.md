@@ -44,6 +44,7 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 ## Versions
 
+- **v0.15** (2026-12-13): shared pages can be read where scripts do not run, such as the file preview on an iPhone: each file now also holds a reading copy with the numbered photo, the names and every note, renewed on each save. To write in one on a phone, open the app in the browser and use File › Open a project or shared page. Also the app's name, in the device's own script typeface, in the middle of the writing pad's top bar. It steps aside for the buttons and is left out when there is no room.
 - **v0.14** (2026-12-13): an Export menu in the writing pad: shareable page, clickable document, PDF, Word and Markdown in one click, with the options last used, or all formats and options. Standalone pages open in the writing pad, where a File menu has Open in the full app, Save as and PDF; read-only ones still open on Read all. The pad's Done button is now Label and goes to the photo with the zone tools ready; `Esc` still goes back to the photo as you left it.
 - **v0.13.2** (2026-12-13): Photo sits beside Sections in the writing pad's top bar, with the other ways of getting around.
 - **v0.13.1** (2026-12-13): the writing pad's top bar is grouped: Sections and Continuous (the document) at the left; Details and Photo (this section), then Format, Appearance and Full screen (the view), then Done at the right. Items that open a menu have an arrow.
