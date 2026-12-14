@@ -94,7 +94,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <button type="button" role="menuitem" data-cmd="liteSave" data-lite data-edit>Save<kbd>Ctrl+S</kbd></button>
           <button type="button" role="menuitem" data-cmd="liteSaveAs" data-lite data-edit>Save as…</button>
           <button type="button" role="menuitem" data-cmd="liteOpen" data-lite data-edit>Open in the full app</button>
-          <button type="button" role="menuitem" data-cmd="open" data-full>Open image…<kbd>Ctrl+O</kbd></button>
+          <button type="button" role="menuitem" data-cmd="open" data-full>Open a photo or shared page…<kbd>Ctrl+O</kbd></button>
           <button type="button" role="menuitem" data-cmd="openProject" data-full>Open a project or shared page…</button>
           <button type="button" role="menuitem" data-cmd="save" data-full data-needimg>Save project<kbd>Ctrl+S</kbd></button>
           <button type="button" role="menuitem" data-cmd="export" data-full data-needimg>Export…<kbd>Ctrl+E</kbd></button>
@@ -148,11 +148,11 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <button type="button" role="menuitem" data-cmd="privacy">Privacy</button>
         </div></div>
     </nav>
-    <input type="file" id="fileIn" accept="image/*" hidden>
+    <input type="file" id="fileIn" accept="image/*,.html,.htm,.json,text/html,application/json" hidden>
     <input type="file" id="projIn" accept=".json,.html,.htm,application/json,text/html" hidden>
     <span class="imgname" id="imgName"></span><span class="imgname" id="liteState" role="status" data-lite></span>
     <span class="spacer"></span>
-    <button class="btn tb" id="openBtn" type="button" data-edit data-full>Open image</button>
+    <button class="btn tb" id="openBtn" type="button" data-edit data-full title="Open a photo, a shared page or a project (Ctrl+O)">Open</button>
     <div class="seg" role="group" aria-label="Mode" data-edit>
       <button type="button" id="modeEdit" aria-pressed="true">Edit</button>
       <button type="button" id="modeView" aria-pressed="false">View</button>
@@ -257,7 +257,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
         </div>
       </div>
       <div class="hint" id="hint"></div>
-      <div class="dropmask" id="dropmask" hidden>Drop an image to open it</div>
+      <div class="dropmask" id="dropmask" hidden>Drop a photo or shared page to open it</div>
     </section>
 <style>
 .side{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
@@ -895,6 +895,7 @@ async function setImage(url,name,blob,sample){
 }
 async function openFile(file){
   if(LITE)return;
+  if(file&&(/\.(html?|json)$/i.test(file.name)||/^(text\/html|application\/json)/.test(file.type))){await openProjFile(file);return;}
   if(!file||!/^image\//.test(file.type)){setStatus('#impStatus','That file is not an image.','err');return;}
   /* check that it opens before anything is replaced */
   const url=URL.createObjectURL(file);
@@ -1945,7 +1946,7 @@ img.photo{width:100%;height:auto;display:block}
 .hot{position:absolute;display:block;border-radius:50%}
 .shapes{position:absolute;inset:0;width:100%;height:100%}.shapes path{fill:#c2410c;fill-opacity:0;stroke:#c2410c;stroke-opacity:0;stroke-width:3}.shapes a:hover path{fill-opacity:.16;stroke-opacity:.9}
 .hot:hover,.hot:focus-visible{outline:3px solid #c2410c;outline-offset:1px}
-.toc{font:12.5px/1.45 system-ui,sans-serif;margin:0 0 24px}.toc ul{list-style:none;margin:0;padding:0;columns:3 170px;column-gap:20px}.toc li{break-inside:avoid;margin:0 0 3px}.toc b{display:inline-block;min-width:1.9em}
+.toc{font:12.5px/1.45 system-ui,sans-serif;margin:0 0 24px}.toc ul{list-style:none;margin:0;padding:0;columns:3 170px;column-gap:20px}.toc li{break-inside:avoid;margin:0 0 3px}.toc a{display:block;padding-left:1.9em;text-indent:-1.9em}.toc b{display:inline-block;min-width:1.9em;text-indent:0}
 .about{margin:0 0 24px}.about>h2{margin:0 0 6px}
 section{border-top:1px solid #d9dee6;padding-top:10px;margin-bottom:18px;overflow:hidden}
 h2{font-size:18px;margin:0 0 2px;display:flex;align-items:center;gap:9px;break-after:avoid}
@@ -2111,8 +2112,8 @@ async function notesMarkdown(o){
 async function plainCopy(editable){
   const h=await docHTML({numbers:true,links:true,file:true,maxDim:1400}),css=h.match(/<style>([\s\S]*?)@page/)[1],body=h.slice(h.indexOf('<body>')+6,h.lastIndexOf('</body>'));
   const own=css.replace(/([^{}]+)\{([^{}]*)\}/g,(m,q,d)=>q.trim().split(',').map(x=>x.trim()==='body'?'#plain':'#plain '+x.trim()).join(',')+'{'+d+'}\n');
-  const how=editable?'<p class="how">This is the reading copy, shown when a file is previewed, as on an iPhone. To write in it there, open <a href="https://1000wordsworth.com/">1000wordsworth.com</a> in the browser, choose File, then Open a project or shared page, and pick this file.</p>':'';
-  return `<style>${own}html:not(.js) #plain{overflow-wrap:break-word}#plain .how{font:13px/1.5 system-ui,sans-serif;color:#586272;border-top:1px solid #d9dee6;padding-top:12px}#plain .how a{text-decoration:underline}@media (max-width:600px){#plain{padding:16px;font-size:17px}#plain section[style]{margin-left:0!important}}</style>${body.replace('<footer>',()=>how+'<footer>')}`;
+  const how=editable?`<details class="how"><summary>Edit this page</summary><p>You are reading a preview, and a preview cannot be changed. To write in it on an iPhone or iPad:</p><ol><li>Tap the share button <b>here in the preview</b> (the square with an arrow), then <b>Save to Files</b>.</li><li>Open <a href="${APP_URL}#edit">1000wordsworth.com/#edit</a> in Safari.</li><li>Tap <b>Choose the file</b> and pick this page where you saved it.</li></ol><p>On a computer, open this file in a web browser and start writing. Nothing is uploaded either way.</p></details>`:'';
+  return `<style>${own}html:not(.js) #plain{overflow-wrap:break-word}#plain .how{font:15px/1.5 system-ui,sans-serif;margin:0 0 18px}#plain .how summary{display:inline-block;list-style:none;cursor:pointer;background:#c2410c;color:#fff;font-weight:600;border-radius:8px;padding:10px 18px}#plain .how summary::-webkit-details-marker{display:none}#plain .how[open]{border:1px solid #d9dee6;border-radius:12px;padding:14px 16px}#plain .how p{margin:12px 0 0}#plain .how ol{margin:10px 0 0;padding-left:22px}#plain .how li{margin:0 0 8px}#plain .how a{color:#c2410c;text-decoration:underline}@media (max-width:600px){#plain{padding:16px;font-size:17px}#plain section[style]{margin-left:0!important}}</style>${how+body}`;
 }
 async function shareablePage(maxDim,editable){
   const d=projectDoc(await imageDataUrl(maxDim));
@@ -2209,16 +2210,30 @@ async function openDoc(obj){
   }
   await loadProject(obj);S.mode='edit';applyMode();scheduleSave();return true;
 }
-$('#projIn').onchange=async e=>{
-  const f=e.target.files[0];e.target.value='';if(!f)return;
+/* iPhones and iPads can grey out a file they do not match to a listed type, so there any file may be picked; what is in it is checked below */
+if(/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1))$('#projIn').removeAttribute('accept');
+$('#projIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f&&await openProjFile(f)&&editAsk){editAsk=false;openPad();}};
+/* a shared page read in a file preview links here with #edit: ask for the file, then open it for writing */
+let editAsk=false;
+async function askEdit(){
+  if(LITE||location.hash!=='#edit')return;history.replaceState(null,'',location.pathname+location.search);
+  const go=el('button',{class:'btn primary',type:'button',id:'pickPage',style:'font-size:16px;padding:12px 20px'},'Choose the file'),n=el('div');
+  n.innerHTML='<p style="margin:0 0 14px">Choose the page you were sent. On an iPhone or iPad, save it to Files first: in the preview, tap the share button, then Save to Files.</p>';
+  n.append(go);n.insertAdjacentHTML('beforeend','<p class="muted" style="margin:14px 0 0">It opens here, on this device. Nothing is uploaded. When you are done, use Export › Shareable page to get a new file to send.</p>');
+  go.onclick=()=>{editAsk=true;$('#projIn').click();};
+  await modal({title:'Edit a shared page',node:n,buttons:[{label:'Not now',value:null}]});
+}
+addEventListener('hashchange',()=>askEdit());
+async function openProjFile(f){
+  if(dlg.open)dlg.close();
   const text=await f.text();
   try{
     let obj=null;const m=text.match(/<script type="application\/json" id="embedded-data">([\s\S]*?)<\/script>/);
     if(m&&m[1].trim())obj=JSON.parse(m[1]);else if(!m)obj=extractJSON(text);
     if(!obj||!obj.image||typeof obj.image.dataUrl!=='string')throw new Error('That file has no photo in it. Open a project file or a shared page saved from this app, or import zones in the Data tab.');
-    await openDoc(obj);
-  }catch(err){await modal({title:'Could not open that file',html:`<p style="margin:0">${esc(err.message)}</p>`,buttons:[{label:'OK',value:true,primary:true}]});}
-};
+    return await openDoc(obj);
+  }catch(err){await modal({title:'Could not open that file',html:`<p style="margin:0">${esc(err.message)}</p>`,buttons:[{label:'OK',value:true,primary:true}]});return false;}
+}
 
 /* ---------- the standalone page ----------
    A shared page is this same file with the photo and notes inside (LITE). It shows only what is needed to read, mark and write:
@@ -3285,7 +3300,7 @@ const showHelp=()=>modal({title:'How it works',html:LITE?LITEHELP():`
 <tr><td><kbd>W</kbd> / <kbd>M</kbd></td><td>Writing pad / line-drawing map (on, only, off)</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>/</kbd></td><td>In the writing pad: next section (Shift for previous), show the zone’s part of the photo (Shift for The Big Picture)</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>I</kbd> / <kbd>K</kbd></td><td>In the writing pad: bold, italic, link. Ctrl+Alt+1 to 3 makes a heading, Ctrl+Shift+F hides the formatting bar</td></tr>
-<tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>E</kbd> / <kbd>P</kbd> / <kbd>O</kbd></td><td>Save project, export, print or save as PDF, open an image</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>E</kbd> / <kbd>P</kbd> / <kbd>O</kbd></td><td>Save project, export, print or save as PDF, open a photo or shared page</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo and redo</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate zone</td></tr>
 <tr><td><kbd>Shift</kbd>+click, <kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Select several zones, then group them (lettered A, B)</td></tr>
@@ -3332,10 +3347,10 @@ async function init(){
     const ses=await idb.get('session');
     if(ses&&ses.blob){
       await setImage(URL.createObjectURL(ses.blob),ses.name,ses.blob,false);
-      setPhoto(ses.photo);S.regions=(ses.regions||[]);cleanParents();S.hist=[];S.fut=[];S.sel=null;applyMode();receiveProject();return;
+      setPhoto(ses.photo);S.regions=(ses.regions||[]);cleanParents();S.hist=[];S.fut=[];S.sel=null;applyMode();receiveProject();askEdit();return;
     }
   }catch(e){}
-  await loadSample();receiveProject();
+  await loadSample();receiveProject();askEdit();
 }
 init();
 })();
