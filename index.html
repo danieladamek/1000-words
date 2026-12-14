@@ -523,6 +523,8 @@ summary{cursor:pointer;font-weight:500}
 .padfmt select{width:auto;border:0;background:none;color:var(--muted);padding:5px 6px;cursor:pointer}
 .padfmt select:hover{color:var(--ink)}
 .padbar .ppop{left:auto;right:0}.padbar #popPhoto{left:0;right:auto}.menu-v::after{content:'';display:inline-block;width:5px;height:5px;margin:0 1px 3px 7px;border:solid currentColor;border-width:0 1.4px 1.4px 0;transform:rotate(45deg);opacity:.7}
+.padend{display:flex;align-items:center;gap:4px}.exmenu{width:320px;padding:6px}.exmenu button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:6px;cursor:pointer;color:var(--ink)}.exmenu button:hover,.exmenu button:focus-visible{background:var(--soft)}.exmenu b{font-weight:600}.exmenu span{display:block;font-size:12.5px;color:var(--muted)}.exmenu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+@media (max-width:880px){.padbar{flex-wrap:wrap}.padbar i.wr{display:none}.padend{margin-left:auto}}
 .padbar i.bar,.padfmt i.bar{flex:none;width:1px;height:18px;background:var(--line);margin:0 6px}
 .padfmt svg{display:block;margin:2px auto}
 .phrow{display:flex;align-items:center;gap:6px;margin-bottom:8px}.phrow>span{flex:1}
@@ -573,9 +575,20 @@ summary{cursor:pointer;font-weight:500}
         <label class="prow" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="padRaw"> Always show the Markdown symbols</label>
       </div></div>
     <button type="button" class="pbtn" id="padFS" title="Use the whole screen"><span>Full screen</span></button>
-    <i class="bar" aria-hidden="true"></i>
+    <i class="bar wr" aria-hidden="true"></i>
+    <div class="padend"><div class="pwrap"><button type="button" class="pbtn menu-v" id="ppEx" aria-expanded="false" aria-controls="popEx">Export</button>
+      <div class="ppop exmenu" id="popEx" hidden>
+        <button type="button" data-lite data-ex="open"><b>Open in the full app</b><span>With every zone, AI and export tool. Nothing is uploaded</span></button>
+        <button type="button" data-lite data-ex="saveas"><b>Save as…</b><span>A copy of this page with your changes in it</span></button>
+        <button type="button" data-full data-ex="html"><b>Shareable page</b><span>Anyone can read it, and write in it if you allow that</span></button>
+        <button type="button" data-full data-ex="doc"><b>Clickable document</b><span>A web page: click a number to go to its section</span></button>
+        <button type="button" data-ex="pdf"><b>PDF or print…</b><span>Choose “Save as PDF” in the print window</span></button>
+        <button type="button" data-full data-ex="docx"><b>Word document</b><span>Also opens in Pages and Google Docs</span></button>
+        <button type="button" data-full data-ex="md"><b>Markdown</b><span>Plain text for notes apps and websites</span></button>
+        <hr data-full><button type="button" data-full id="exMore" title="Photo size, numbers, close-ups, maps, pictures and data files (Ctrl+E)"><b>All formats and options…</b></button>
+      </div></div>
     <button type="button" class="pbtn" id="padSave" data-lite>Save</button>
-    <button type="button" class="btn sm" id="padDone" title="Back to the photo (Esc)">Done</button>
+    <button type="button" class="btn sm" id="padDone" title="Mark and name people and things on the photo (Esc goes back to the photo as you left it)">Label</button></div>
   </div>
   <div class="padfmt" id="padFmt" role="toolbar" aria-label="Formatting">
     <select id="fmStyle" aria-label="Text style" title="Text style"><option value="p">Body text</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option></select><i class="bar"></i>
@@ -2139,8 +2152,12 @@ async function exportDialog(){
   const p=modal({title:'Export',node:f,buttons:[{label:'Cancel',value:false},{label:'Download',value:true,primary:true}]});
   sync();
   if(!(await p))return;
-  const o={fmt:E.fmt.value,size:E.size.value,imgtype:E.imgtype.value,editable:E.editable.checked,crops:E.crops.checked,embed:E.embed.checked,key:E.key.checked,numbers:E.numbers.checked,outlines:E.outlines.checked,cover:E.cover.value,maptype:E.maptype.value,links:E.links.checked};
+  const o=exportOpts(E);
   try{localStorage.setItem('tw.export',JSON.stringify(o));}catch(e){}
+  return exportNow(o);
+}
+const exportOpts=E=>({fmt:E.fmt.value,size:E.size.value,imgtype:E.imgtype.value,editable:E.editable.checked,crops:E.crops.checked,embed:E.embed.checked,key:E.key.checked,numbers:E.numbers.checked,outlines:E.outlines.checked,cover:E.cover.value,maptype:E.maptype.value,links:E.links.checked});
+async function exportNow(o){
   try{await runExport(o);}catch(e){await modal({title:'Export failed',html:`<p style="margin:0">${esc(e.message||String(e))}</p>`,buttons:[{label:'OK',value:true,primary:true}]});}
 }
 async function runExport(o){
@@ -2160,6 +2177,12 @@ async function runExport(o){
     case 'api':return apiDialog();
   }
 }
+/* the writing pad's Export menu: one click, with the options last used in the dialog */
+$('#popEx').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;padPops();if(b.dataset.ex==='open')return liteOpen();if(b.dataset.ex==='saveas')return liteSave(true);if(b.id==='exMore'){await exportDialog();if(padOpen())edFocus();return;}
+  const x=$('#ppEx'),was=x.textContent;if(x.disabled)return;x.disabled=true;x.textContent='Preparing…';
+  try{await exportNow({...exportOpts(exportForm().elements),fmt:b.dataset.ex});}finally{x.disabled=false;x.textContent=was;if(padOpen())edFocus();}
+};
 $('#exportBtn').onclick=exportDialog;$('#exDlgBtn').onclick=exportDialog;$('#readPrint').onclick=()=>printDoc({});
 
 /* ---------- open a project or shared page ---------- */
@@ -2228,15 +2251,17 @@ function liteOpen(){
 async function liteInit(){
   document.title=docTitle()+' · A Thousand Words Worth';
   S.mode='view';applyMode();if(isRO()){setTab('read');return;}
-  liteBase=snap();liteState();
+  liteBase=snap();liteState();await openPad(); /* a page people may write in opens ready for writing; Label goes to the photo and its zones */
   let d=null;try{d=await idb.get('draft:'+liteV.id);}catch(e){}
   if(d&&d.t>(liteV.saved||0)&&snap(d.regions,d.photo||S.photo)!==liteBase){
     const keep=await modal({title:'Bring back your unsaved changes?',html:`<p style="margin:0">On ${esc(new Date(d.t).toLocaleString())} you changed this page in this browser without saving it into the file.</p>`,buttons:[{label:'Discard them',value:false},{label:'Bring them back',value:true,primary:true}]});
     if(keep){mutate(()=>{S.regions=d.regions;if(d.photo)setPhoto(d.photo);cleanParents();});}
     else if(keep===false)try{await idb.del('draft:'+liteV.id);}catch(e){}
+    if(padOpen())edFocus();
   }
 }
 if(LITE){
+  $('#ppEx').textContent='File';
   addEventListener('beforeunload',e=>{if(liteDirty()){e.preventDefault();e.returnValue='';}});
   $('#liteSave').onclick=()=>liteSave();$('#padSave').onclick=()=>liteSave();$('#liteOpen').onclick=liteOpen;
 }
@@ -2699,10 +2724,11 @@ $('#popLink').onkeydown=e=>{const it=$$('#lkList button'),i=it.indexOf(document.
   else if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey&&document.activeElement===$('#lkQ')){e.preventDefault();linkPick(it[0]);}};
 const padStep=d=>{const t=sections(),j=t.findIndex(x=>x.r===atR())+d;if(t[j])padGo(t[j].r.id);};
 function padGo(id){padPops();if(tocNarrow){tocNarrow=false;tocShow();}padSel=null;ED.put=false;select(id,{noReveal:true,noFollow:true});pad.classList.remove('quiet');edFocus();}
-$('#padPrev').onclick=()=>padStep(-1);$('#padNext').onclick=()=>padStep(1);$('#padDone').onclick=closePad;$('#padBtn').onclick=openPad;$('#writeBtn').onclick=openPad;$('#vwPad').onclick=openPad;$('#padFS').onclick=()=>toggleFS(pad);
+$('#padPrev').onclick=()=>padStep(-1);$('#padNext').onclick=()=>padStep(1);$('#padDone').onclick=()=>{padMode='edit';if(S.tool!=='select')S.tool='select';closePad();updateTools();}; /* to the zones, with the tools ready */
+$('#padBtn').onclick=openPad;$('#writeBtn').onclick=openPad;$('#vwPad').onclick=openPad;$('#padFS').onclick=()=>toggleFS(pad);
 
 /* popovers in the pad's bar */
-const POPS=[['#ppAtt','#popAtt'],['#padPhoto','#popPhoto'],['#ppLook','#popLook'],['#fmLink','#popLink']];
+const POPS=[['#ppAtt','#popAtt'],['#padPhoto','#popPhoto'],['#ppLook','#popLook'],['#ppEx','#popEx'],['#fmLink','#popLink']];
 function padPops(open){let was=false;for(const [b,p] of POPS){const on=p===open;if(!on&&!$(p).hidden)was=true;$(p).hidden=!on;$(b).setAttribute('aria-expanded',String(on));}return was;}
 POPS.forEach(([b,p])=>$(b).onclick=()=>{const open=$(p).hidden;padPops(open?p:null);if(!open)return;
   if(p==='#popAtt'&&atR()!==cur())flowTake(atR().id);
@@ -3217,8 +3243,8 @@ function scheduleSave(){clearTimeout(saveT);saveT=setTimeout(async()=>{if(LITE){
 
 /* ---------- help ---------- */
 const LITEHELP=()=>isRO()?`<p style="margin:0 0 8px">Click a number on the photo, or a name in the list, to read about it. Read all shows every note in order. File &rarr; Print makes a PDF.</p><p class="muted" style="margin:0">This page was shared for reading only.</p>`:`
-<p style="margin:0 0 8px"><strong>Read.</strong> Click a number on the photo, or a name in the list, to read its note. The first row is The Big Picture: the photo as a whole. Read all shows every note in order.</p>
-<p style="margin:0 0 8px"><strong>Write.</strong> Open the Writing pad (<kbd>W</kbd>) for a full window with formatting, or choose Edit at the top to change notes, names and zones beside the photo.</p>
+<p style="margin:0 0 8px"><strong>Write.</strong> The page opens in the writing pad, at The Big Picture: the photo as a whole. <strong>Label</strong> goes to the photo, where you can mark and name people and things; Write (<kbd>W</kbd>) comes back.</p>
+<p style="margin:0 0 8px"><strong>Read.</strong> Beside the photo, click a number or a name in the list to read its note. Read all shows every note in order. Choose View at the top to read without changing anything.</p>
 <p style="margin:0 0 8px"><strong>Save and share.</strong> Save puts your changes into the file itself. In Chrome and Edge it asks once where to save, and after that keeps that file up to date; other browsers put a new copy in your downloads. Send the saved file to anyone: it opens in any browser on any computer.</p>
 <p style="margin:0 0 8px"><strong>Do more.</strong> Open in the full app takes everything here to A Thousand Words Worth, which has the detailed zone tools, AI prompts and Word, PDF and map exports.</p>
 <table><tr><td><kbd>W</kbd></td><td>Writing pad</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save</td></tr><tr><td><kbd>Arrows</kbd></td><td>When reading, step between zones</td></tr><tr><td><kbd>V</kbd> <kbd>B</kbd> <kbd>P</kbd> <kbd>O</kbd></td><td>When editing: select, box, outline, point</td></tr><tr><td><kbd>Z</kbd> / <kbd>F</kbd> / <kbd>M</kbd></td><td>Fit the zone / photo full screen / line-drawing map</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo (Shift to redo)</td></tr></table>`;
