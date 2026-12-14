@@ -44,6 +44,7 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 ## Versions
 
+- **v0.13.2** (2026-12-13): Photo sits beside Sections in the writing pad's top bar, with the other ways of getting around.
 - **v0.13.1** (2026-12-13): the writing pad's top bar is grouped: Sections and Continuous (the document) at the left; Details and Photo (this section), then Format, Appearance and Full screen (the view), then Done at the right. Items that open a menu have an arrow.
 - **v0.13** (2026-12-13): the writing pad's Sections menu is now a table of contents at the left that folds away. Drag sections there to reorder them (or Alt/Option with the up and down arrows): zones are renumbered, subzones move along, links in notes follow, and the move can be undone. Continuous shows every section on one scrolling page, each editable where it stands, or one section at a time as before. A group dragged below a zone has the new optional key `placed`.
 - **v0.12.1** (2026-12-13): following a link, or any other way of moving to a section, opens it at the top instead of at the end of its note. Reopening a note you were writing keeps your place.
