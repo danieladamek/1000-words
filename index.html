@@ -522,7 +522,8 @@ summary{cursor:pointer;font-weight:500}
 .padfmt .pbtn{min-width:34px;padding:5px 9px;text-align:center}
 .padfmt select{width:auto;border:0;background:none;color:var(--muted);padding:5px 6px;cursor:pointer}
 .padfmt select:hover{color:var(--ink)}
-.padfmt i.bar{width:1px;height:18px;background:var(--line);margin:0 6px}
+.padbar .ppop{left:auto;right:0}.menu-v::after{content:'';display:inline-block;width:5px;height:5px;margin:0 1px 3px 7px;border:solid currentColor;border-width:0 1.4px 1.4px 0;transform:rotate(45deg);opacity:.7}
+.padbar i.bar,.padfmt i.bar{flex:none;width:1px;height:18px;background:var(--line);margin:0 6px}
 .padfmt svg{display:block;margin:2px auto}
 .phrow{display:flex;align-items:center;gap:6px;margin-bottom:8px}.phrow>span{flex:1}
 .phrow .btn[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
@@ -543,20 +544,25 @@ summary{cursor:pointer;font-weight:500}
 .padname{display:block;width:100%;border:0!important;outline:0!important;background:none!important;padding:0!important;margin:0 0 8px;font:600 13px var(--font);letter-spacing:.04em;color:var(--muted)}.padname:focus{color:var(--ink);box-shadow:0 2px 0 -1px var(--accent)}
 .pad.atphoto .zonly,.pad.atphoto .padpic{display:none!important}@media (min-width:901px){.pad.flow.atphoto .padpic:not([hidden]){display:block!important;visibility:hidden}}
 @media (max-width:640px){.padbar{flex-wrap:wrap}.padcol{padding-top:3vh}.padfoot .pbtn{max-width:30vw}.ppop{position:fixed;left:14px;top:96px}}
+@media (max-width:900px){.padbar .pwrap{position:static}.padbar .ppop{position:absolute;left:auto;right:14px;top:calc(100% - 2px)}}
 </style>
 <div class="pad" id="pad" role="dialog" aria-modal="true" aria-label="Writing pad" hidden>
   <div class="padbar" id="padBar">
     <button type="button" class="pbtn" id="ppSec" aria-expanded="false" aria-controls="padToc" title="Show or fold away the list of sections">Sections</button>
-    <div class="pwrap zonly"><button type="button" class="pbtn" id="ppAtt" aria-expanded="false" aria-controls="popAtt">Details</button>
+    <button type="button" class="pbtn" id="padFlow" aria-pressed="false" title="Show every section on one continuous page, or one section at a time">Continuous</button>
+    <span class="spacer"></span>
+    <div class="pwrap zonly"><button type="button" class="pbtn menu-v" id="ppAtt" aria-expanded="false" aria-controls="popAtt">Details</button>
       <div class="ppop" id="popAtt" hidden><div id="padAttrs"></div></div></div>
-    <div class="pwrap" id="phWrap"><button type="button" class="pbtn" id="padPhoto" aria-expanded="false" aria-controls="popPhoto">Photo</button>
+    <div class="pwrap" id="phWrap"><button type="button" class="pbtn menu-v" id="padPhoto" aria-expanded="false" aria-controls="popPhoto">Photo</button>
       <div class="ppop" id="popPhoto" hidden>
         <div class="phrow zonly"><span>This zone</span><button type="button" class="btn sm" data-ph="show" data-pic="zone" title="Show this zone’s part of the photo (Ctrl+/)">Show</button><button type="button" class="btn sm" data-ph="pin" data-pic="zone" title="Show it and keep it open while you write and move between sections">Pin</button></div>
         <div class="phrow zonly"><span class="bigname"></span><button type="button" class="btn sm" data-ph="show" data-pic="all" title="Show the whole photo with this zone lit (Ctrl+Shift+/)">Show</button><button type="button" class="btn sm" data-ph="pin" data-pic="all" title="Show it and keep it open while you write and move between sections">Pin</button></div>
         <div class="row" style="gap:6px"><button type="button" class="btn sm" id="vwBig" title="A large view over the page, with zoom and navigation">Open large</button><button type="button" class="btn sm" id="phWin" title="The same view in a browser tab of its own, for a second screen. It follows the section you are writing">Open in a new tab</button></div>
         <p class="muted zonly" style="margin:10px 0 0;font-size:12.5px">Pinned pictures stay open while you write. On the whole picture, click anyone to go to their section.</p>
       </div></div>
-    <div class="pwrap"><button type="button" class="pbtn" id="ppLook" aria-expanded="false" aria-controls="popLook">Appearance</button>
+    <i class="bar" aria-hidden="true"></i>
+    <button type="button" class="pbtn" id="padFmtBtn" aria-pressed="true" aria-controls="padFmt" title="Show or hide the formatting bar (Ctrl+Shift+F)">Format</button>
+    <div class="pwrap"><button type="button" class="pbtn menu-v" id="ppLook" aria-expanded="false" aria-controls="popLook">Appearance</button>
       <div class="ppop" id="popLook" hidden>
         <div class="prow"><span>Paper</span><span class="seg" role="group" aria-label="Paper" data-pref="paper"><button type="button" data-v="auto">Auto</button><button type="button" data-v="light">Light</button><button type="button" data-v="sepia">Sepia</button><button type="button" data-v="dark">Dark</button></span></div>
         <div class="prow"><span>Typeface</span><span class="seg" role="group" aria-label="Typeface" data-pref="font"><button type="button" data-v="serif">Serif</button><button type="button" data-v="sans">Sans</button><button type="button" data-v="mono">Mono</button></span></div>
@@ -566,10 +572,8 @@ summary{cursor:pointer;font-weight:500}
         <label class="prow" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="padDim"> Dim the other paragraphs</label>
         <label class="prow" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="padRaw"> Always show the Markdown symbols</label>
       </div></div>
-    <span class="spacer"></span>
-    <button type="button" class="pbtn" id="padFlow" aria-pressed="false" title="Show every section on one continuous page, or one section at a time">Continuous</button>
-    <button type="button" class="pbtn" id="padFmtBtn" aria-pressed="true" aria-controls="padFmt" title="Show or hide the formatting bar (Ctrl+Shift+F)">Format</button>
     <button type="button" class="pbtn" id="padFS" title="Use the whole screen"><span>Full screen</span></button>
+    <i class="bar" aria-hidden="true"></i>
     <button type="button" class="pbtn" id="padSave" data-lite>Save</button>
     <button type="button" class="btn sm" id="padDone" title="Back to the photo (Esc)">Done</button>
   </div>
