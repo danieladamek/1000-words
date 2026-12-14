@@ -474,7 +474,7 @@ summary{cursor:pointer;font-weight:500}
 .padbar,.padfoot{flex:none;display:flex;align-items:center;gap:4px;padding:8px 14px;transition:opacity .35s;position:relative;z-index:3}
 .padfoot{justify-content:space-between;gap:12px;color:var(--muted);font-size:13px}
 .padfoot .pbtn{max-width:34vw;overflow:hidden;text-overflow:ellipsis}
-.pad.quiet .padbar:not(:hover):not(:focus-within),.pad.quiet .padfmt:not(:hover):not(:focus-within),.pad.quiet .padfoot:not(:hover):not(:focus-within){opacity:.12}
+.pad.quiet .padbar:not(:hover):not(:focus-within),.pad.quiet .padfmt:not(:hover):not(:focus-within),.pad.quiet .padfoot:not(:hover):not(:focus-within),.pad.quiet .padtoc:not(:hover):not(:focus-within){opacity:.12}
 .pbtn{border:0;background:none;padding:6px 11px;border-radius:6px;cursor:pointer;color:var(--muted);white-space:nowrap}
 .pbtn:hover,.pbtn[aria-expanded="true"],.pbtn[aria-pressed="true"]{background:var(--soft);color:var(--ink)}
 .pwrap{position:relative}
@@ -483,7 +483,18 @@ summary{cursor:pointer;font-weight:500}
 .prow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
 .prow:last-child{margin-bottom:0}
 .prow .seg button{padding:5px 10px;font-size:13px}
-.padscroll{flex:1;min-height:0;overflow:auto;padding:0 24px}
+.padbody{flex:1;min-height:0;display:flex;position:relative}
+.padscroll{flex:1;min-width:0;min-height:0;overflow:auto;padding:0 24px;overflow-anchor:none}
+/* the table of contents: beside the page, and over it on a small screen */
+.padtoc{flex:none;width:290px;display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);transition:opacity .35s;background:var(--panel)}
+.tochead{display:flex;gap:4px;padding:4px 8px 6px 12px}.tochead input{flex:1;min-width:0}.tochead .pbtn{padding:4px 9px;font-size:17px;line-height:1}
+.padtoc .list{flex:1;min-height:0;max-height:none;overflow:auto;padding:0 8px 8px;margin:0;position:relative;overscroll-behavior:contain}
+.padtoc .item{position:relative}.padtoc .grip{flex:none;width:14px;margin:-6px -4px -6px 0;align-self:stretch;display:flex;align-items:center;color:var(--muted);opacity:0;cursor:grab;touch-action:none}
+.padtoc .item:hover .grip,.padtoc .item:focus-visible .grip{opacity:.8}@media (hover:none){.padtoc .grip{opacity:.6}}
+.padtoc .list.moving,.padtoc .list.moving *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}.padtoc .mov{opacity:.4}
+.padtoc .drop{position:absolute;left:10px;right:8px;height:3px;margin-top:-2px;border-radius:2px;background:var(--accent);pointer-events:none;z-index:1}
+.tocmsg{margin:0;padding:7px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}.tocmsg:empty{display:none}.tocmsg button{border:0;background:none;padding:0 0 0 6px;color:var(--focus);text-decoration:underline;cursor:pointer}
+@media (max-width:900px){.padtoc{position:absolute;inset:0 auto 0 0;z-index:4;width:min(310px,88vw);box-shadow:0 14px 40px rgba(0,0,0,.3)}}
 .padcol{max-width:calc(var(--pw,66)*.86ch);margin:0 auto;padding:9vh 0 48vh;font-family:var(--pf);font-size:calc(var(--ps,19)*1px);line-height:1.65}
 .padtitle{display:block;width:100%;border:0!important;outline:0!important;background:none!important;padding:0!important;margin:0 0 .7em;resize:none;overflow:hidden;font-family:inherit;font-size:1.55em;font-weight:650;line-height:1.25;color:var(--ink)}
 .padnum{font:600 13px var(--font);letter-spacing:.04em;color:var(--muted);margin:0 0 6px;display:flex;align-items:center;gap:8px}
@@ -522,19 +533,20 @@ summary{cursor:pointer;font-weight:500}
 .padpic figcaption .itx{margin-right:auto}
 .padpic .pbtn{padding:3px 8px;font-size:12.5px}
 @media (max-width:900px){.padpic{position:relative;inset:auto!important;width:auto!important;max-width:none;margin:0 14px 6px;resize:none;flex:none}.padpic img,.padpic canvas{max-height:24vh}.padpic figcaption{cursor:default}}
-.padhero{position:relative;margin:0 -24px}.pad:not(.onphoto) .padhero,.pad:not(.onphoto) .padname{display:none}.padhero canvas{display:block;width:100%;height:auto;cursor:pointer;background:var(--soft)}
+.padhero{position:relative;margin:0 calc(-1*var(--pr,24px)) 0 -24px}.pad:not(.onphoto) .padhero,.pad:not(.onphoto) .padname{display:none}.padhero canvas{display:block;width:100%;height:auto;cursor:pointer;background:var(--soft)}
 .padhero .pbtn{position:absolute;top:12px;right:14px;background:rgba(20,21,24,.72);color:#fff;opacity:0;transition:opacity .2s}.padhero:hover .pbtn,.padhero .pbtn:focus-visible{opacity:1}@media (hover:none){.padhero .pbtn{opacity:1}}
-#padDown{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);z-index:2;border:0;border-radius:20px;padding:9px 18px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35)}
-.pad.onphoto .padcol{padding-top:30px}.pad.onphoto .padnum{display:none}
-.padname,.pad.onphoto .padtitle{border-radius:5px}.padname:hover,.pad.onphoto .padtitle:hover{box-shadow:0 0 0 5px var(--soft);background:var(--soft)!important}
+#padDown{position:absolute;left:calc(50% + var(--toc,0px)/2);bottom:16px;transform:translateX(-50%);z-index:2;border:0;border-radius:20px;padding:9px 18px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.pad.onphoto #padCol{padding-top:30px}.pad.onphoto #padCol .padnum{display:none}
+/* one continuous page: the section being written is the live editor, the others are drawn the same way and become it when clicked */
+.pad.flow .padhero{display:block}.pad.flow .padcol{padding:34px 0 40px}.pad.flow .padcol .ed{min-height:1.65em}.pad.flow #flowPost{padding-bottom:60vh}.fs{cursor:text}.fs .padname{display:block!important}.fs .padtitle{white-space:pre-wrap;overflow-wrap:break-word}.fs .padtitle.none{color:var(--muted);opacity:.75}
+.padname,.pad.onphoto #padTitle{border-radius:5px}.padname:hover,.pad.onphoto #padTitle:hover{box-shadow:0 0 0 5px var(--soft);background:var(--soft)!important}
 .padname{display:block;width:100%;border:0!important;outline:0!important;background:none!important;padding:0!important;margin:0 0 8px;font:600 13px var(--font);letter-spacing:.04em;color:var(--muted)}.padname:focus{color:var(--ink);box-shadow:0 2px 0 -1px var(--accent)}
-.pad.onphoto .zonly,.pad.onphoto .padpic{display:none!important}
+.pad.atphoto .zonly,.pad.atphoto .padpic{display:none!important}@media (min-width:901px){.pad.flow.atphoto .padpic:not([hidden]){display:block!important;visibility:hidden}}
 @media (max-width:640px){.padbar{flex-wrap:wrap}.padcol{padding-top:3vh}.padfoot .pbtn{max-width:30vw}.ppop{position:fixed;left:14px;top:96px}}
 </style>
 <div class="pad" id="pad" role="dialog" aria-modal="true" aria-label="Writing pad" hidden>
   <div class="padbar" id="padBar">
-    <div class="pwrap"><button type="button" class="pbtn" id="ppSec" aria-expanded="false" aria-controls="popSec">Sections</button>
-      <div class="ppop" id="popSec" hidden><input type="search" id="padQ" placeholder="Find a section" aria-label="Find a section"><ul class="list" id="padList"></ul></div></div>
+    <button type="button" class="pbtn" id="ppSec" aria-expanded="false" aria-controls="padToc" title="Show or fold away the list of sections">Sections</button>
     <div class="pwrap zonly"><button type="button" class="pbtn" id="ppAtt" aria-expanded="false" aria-controls="popAtt">Details</button>
       <div class="ppop" id="popAtt" hidden><div id="padAttrs"></div></div></div>
     <div class="pwrap" id="phWrap"><button type="button" class="pbtn" id="padPhoto" aria-expanded="false" aria-controls="popPhoto">Photo</button>
@@ -555,6 +567,7 @@ summary{cursor:pointer;font-weight:500}
         <label class="prow" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="padRaw"> Always show the Markdown symbols</label>
       </div></div>
     <span class="spacer"></span>
+    <button type="button" class="pbtn" id="padFlow" aria-pressed="false" title="Show every section on one continuous page, or one section at a time">Continuous</button>
     <button type="button" class="pbtn" id="padFmtBtn" aria-pressed="true" aria-controls="padFmt" title="Show or hide the formatting bar (Ctrl+Shift+F)">Format</button>
     <button type="button" class="pbtn" id="padFS" title="Use the whole screen"><span>Full screen</span></button>
     <button type="button" class="pbtn" id="padSave" data-lite>Save</button>
@@ -575,11 +588,14 @@ summary{cursor:pointer;font-weight:500}
   </div>
   <figure class="padpic" id="padAll" data-pic="all" hidden><canvas id="padAllCv" role="img" aria-label="The Big Picture: the photo with this section’s zone lit. Click a zone to go to its section."></canvas><figcaption><span class="itx bigname"></span><button type="button" class="pbtn" data-ph="big" data-pic="all" title="A large view with zoom and navigation">Large</button><button type="button" class="pbtn" data-ph="pin" data-pic="all">Pin</button><button type="button" class="pbtn" data-ph="x" data-pic="all" aria-label="Close The Big Picture">×</button></figcaption></figure>
   <figure class="padpic" id="padPic" data-pic="zone" hidden><img id="padImg" alt=""><figcaption><span class="itx" id="padCap"></span><button type="button" class="pbtn" data-ph="pin" data-pic="zone" title="Keep the picture open while you write and move between sections">Pin</button><button type="button" class="pbtn" data-ph="x" data-pic="zone" aria-label="Close the picture">×</button></figcaption></figure>
-  <div class="padscroll" id="padScroll"><figure class="padhero" id="padHero"><canvas id="padHeroCv" role="img" aria-label="The photo. Click a zone to go to its section."></canvas><button type="button" class="pbtn" data-ph="big" data-pic="all" title="A large view with zoom and navigation">Large</button></figure><div class="padcol">
+  <div class="padbody"><aside class="padtoc" id="padToc" aria-label="Sections" hidden>
+    <div class="tochead"><input type="search" id="padQ" placeholder="Find a section" aria-label="Find a section"><button type="button" class="pbtn" id="tocFold" aria-label="Fold the list of sections away" title="Fold away">«</button></div>
+    <ul class="list" id="padList"></ul><p class="tocmsg" id="tocMsg" role="status"></p></aside>
+  <div class="padscroll" id="padScroll"><figure class="padhero" id="padHero"><canvas id="padHeroCv" role="img" aria-label="The photo. Click a zone to go to its section."></canvas><button type="button" class="pbtn" data-ph="big" data-pic="all" title="A large view with zoom and navigation">Large</button></figure><div id="flowPre"></div><div class="padcol" id="padCol">
     <p class="padnum"><span class="dot" id="padDot"></span><span id="padNum"></span></p><input class="padname" id="padName" type="text" maxlength="80" autocomplete="off" aria-label="Name of this section" title="Click to rename this section">
     <textarea class="padtitle" id="padTitle" rows="1" placeholder="Untitled" aria-label="Section title"></textarea>
-  </div></div>
-  <button type="button" id="padDown" title="The name and the story are under the photo" hidden>Write ↓</button>
+  </div><div id="flowPost"></div></div>
+  <button type="button" id="padDown" title="The name and the story are under the photo" hidden>Write ↓</button></div>
   <div class="padfoot" id="padFoot"><button type="button" class="pbtn" id="padPrev" title="Previous section (Ctrl+Shift+Enter)"></button><span id="padWC" role="status"></span><button type="button" class="pbtn" id="padNext" title="Next section (Ctrl+Enter)"></button></div>
 </div>
 
@@ -667,16 +683,34 @@ function zoneTree(){
   for(const r of S.regions){const p=parentOf(r);if(p){if(!kids.has(p.id))kids.set(p.id,[]);kids.get(p.id).push(r);}else roots.push(r);}
   const out=[];const walk=(l,pre,d)=>l.forEach((r,i)=>{const n=pre+(i+1);out.push({r,n,d});walk(kids.get(r.id)||[],n+'.',d+1);});
   /* groups (optional "group": true) are lettered A, B ... AA when top level and come first; their zones are A.1, A.1.1 */
-  roots.filter(r=>r.group===true).forEach((r,i)=>{const n=letters(i);out.push({r,n,d:0});walk(kids.get(r.id)||[],n+'.',1);});
-  walk(roots.filter(r=>r.group!==true),'',0);return out;
+  /* a group that was dragged below a zone has "placed": true and keeps its place in the list */
+  const top=r=>r.group===true&&!r.placed;let g=0,z=0;
+  for(const r of [...roots.filter(top),...roots.filter(r=>!top(r))]){const n=r.group===true?letters(g++):String(++z);out.push({r,n,d:0});walk(kids.get(r.id)||[],n+'.',1);}
+  return out;
 }
 function letters(i){let t='';i++;while(i>0){const m=(i-1)%26;t=String.fromCharCode(65+m)+t;i=Math.floor((i-1)/26);}return t;}
 const LINK=/\[\[([A-Z]+(?:\.\d+)*|\d+(?:\.\d+)*)\]\]/g;
 /* after zones are renumbered (nesting, groups, deletes), keep [[n]] links in notes pointing at the same zones */
 function relink(before){
   const after=numMap(),map=new Map();for(const [id,n] of before){const m=after.get(id);if(m&&m!==n)map.set(n,m);}
-  if(!map.size)return;for(const r of S.regions)if(r.note)r.note=r.note.replace(LINK,(m,n)=>map.has(n)?`[[${map.get(n)}]]`:m);
+  if(!map.size)return;edRenum(before);for(const r of S.regions)if(r.note)r.note=r.note.replace(LINK,(m,n)=>map.has(n)?`[[${map.get(n)}]]`:m);
   S.photo.note=S.photo.note.replace(LINK,(m,n)=>map.has(n)?`[[${map.get(n)}]]`:m);
+}
+/* the pad's own undo steps hold earlier text of a note: its links follow a renumbering too */
+function edRenum(before){
+  const after=numMap(),map=new Map();for(const [id,n] of before){const m=after.get(id);if(m&&m!==n)map.set(n,m);}
+  if(map.size)for(const h of [ED.un,ED.re])for(const e of h)e[0]=e[0].replace(LINK,(m,n)=>map.has(n)?`[[${map.get(n)}]]`:m);
+}
+/* move a section before another of the same level (null: last). Its subzones go with it, and [[n]] links follow the new numbers */
+const sibsOf=r=>{const p=parentOf(r);return zoneTree().map(t=>t.r).filter(z=>parentOf(z)===p);};
+function moveSec(r,before){
+  const sib=sibsOf(r),to=sib.filter(z=>z!==r),i=before?to.indexOf(before):to.length;if(i<0)return false;to.splice(i,0,r);
+  if(to.every((z,j)=>z===sib[j]))return false;
+  const was=numMap();mutate(()=>{
+    const at=sib.map(z=>S.regions.indexOf(z)).sort((a,b)=>a-b);at.forEach((k,j)=>{S.regions[k]=to[j];});
+    if(!parentOf(r)){let zone=false;for(const z of to)if(z.group!==true)zone=true;else if(zone)z.placed=true;else delete z.placed;}
+    relink(was);});
+  return true;
 }
 function numMap(){const m=new Map();for(const t of zoneTree())m.set(t.r.id,t.n);return m;}
 const numOf=r=>numMap().get(r.id)||'';
@@ -777,8 +811,8 @@ function mutate(fn,key,opts){
   lastKey=key||'';lastT=now;
   changed(opts);
 }
-function undo(){if(!S.hist.length)return;S.fut.push(snap());unsnap(S.hist.pop());if(!byId(S.sel))S.sel=null;lastKey='';changed();}
-function redo(){if(!S.fut.length)return;S.hist.push(snap());unsnap(S.fut.pop());if(!byId(S.sel))S.sel=null;lastKey='';changed();}
+function undo(){if(!S.hist.length)return;const was=numMap();S.fut.push(snap());unsnap(S.hist.pop());edRenum(was);if(!byId(S.sel))S.sel=null;lastKey='';changed();}
+function redo(){if(!S.fut.length)return;const was=numMap();S.hist.push(snap());unsnap(S.fut.pop());edRenum(was);if(!byId(S.sel))S.sel=null;lastKey='';changed();}
 
 /* ---------- markdown ---------- */
 function mdInline(t){
@@ -1449,7 +1483,7 @@ function groupSel(){
   const cls=sel.filter(isCluster),zs=sel.filter(z=>!isCluster(z));if(!zs.length||(cls.length!==1&&zs.length<2))return;
   const ing=new Set(S.regions.filter(isCluster).flatMap(g=>members(g).map(z=>z.id)));let r;
   if(cls.length===1){r=cls[0];mutate(()=>{r.members=[...new Set([...members(r).map(z=>z.id),...zs.map(z=>z.id)])];for(const z of zs)if(!ing.has(z.id))z.color=r.color;syncClusters();});}
-  else{r={id:newId(),label:'',category:'group',tags:[],color:groupColor(zs),note:'',source:'manual',group:true,cluster:true,members:zs.map(z=>z.id),shape:{type:'box',x:0,y:0,w:1,h:1}};
+  else{r={id:newId(),label:'',category:'group',tags:[],color:groupColor(zs),note:'',source:'manual',group:true,cluster:true,...(S.regions.some(g=>g.placed)?{placed:true}:{}),members:zs.map(z=>z.id),shape:{type:'box',x:0,y:0,w:1,h:1}};
     mutate(()=>{S.regions.push(r);for(const z of zs)if(!ing.has(z.id))z.color=r.color;syncClusters();});}
   S.multi=[];S.sel=r.id;S.tool='select';updateTools();renderAll();setTab('notes');
   const ns=sortNums(zs.map(numOf)).join(', ');
@@ -1460,7 +1494,7 @@ $('#groupBtn').onclick=groupSel;$('#multiClear').onclick=()=>{S.multi=[];renderA
 function addSub(){const r=byId(S.sel);if(!r||S.mode!=='edit')return;S.sub=r.id;if(S.tool==='select')S.tool='box';drag=null;updateTools();}
 $('#dupBtn').onclick=dupSel;$('#delBtn').onclick=delSel;$('#subBtn').onclick=addSub;
 $('#fParent').onchange=e=>{const r=byId(S.sel);if(!r)return;const v=e.target.value,was=numMap();mutate(()=>{if(v)r.parent=v;else delete r.parent;relink(was);});};
-$('#fSuper').onchange=e=>{const r=byId(S.sel);if(!r)return;const v=e.target.checked,was=numMap();mutate(()=>{if(v)r.group=true;else delete r.group;relink(was);});};
+$('#fSuper').onchange=e=>{const r=byId(S.sel);if(!r)return;const v=e.target.checked,was=numMap();mutate(()=>{if(v)r.group=true;else{delete r.group;delete r.placed;}relink(was);});};
 $('#fCluster').onchange=e=>{const r=byId(S.sel);if(!r)return;const v=e.target.checked,was=numMap();
   mutate(()=>{if(v){for(const z of S.regions)if(z.parent===r.id)z.color=r.color;r.cluster=true;cleanParents();}
     else{const m=members(r);for(const z of m)if(!m.some(o=>o!==z&&descendants(o).includes(z)))z.parent=r.id;r.cluster=false;delete r.members;relink(was);}});};
@@ -1547,6 +1581,7 @@ function ser(r,mode,forPrompt){
   const o={id:r.id,label:r.label,category:r.category};
   if(parentOf(r))o.parent=r.parent;
   if(r.group===true)o.group=true;
+  if(r.group===true&&r.placed)o.placed=true;
   if(r.group===true&&typeof r.cluster==='boolean')o.cluster=r.cluster;
   if(isCluster(r))o.members=members(r).map(z=>z.id);
   if(r.tags.length)o.tags=r.tags;
@@ -1685,7 +1720,7 @@ function parseAnnotations(text,dims){
     let id=typeof o.id==='string'||isNum(o.id)?String(o.id):'';if(id&&seen.has(id))id='';if(id)seen.add(id);
     out.push({id,label:label.trim(),category:(cat||'area').slice(0,24),tags:tags.map(t=>t.trim()).filter(Boolean),
       color:/^#[0-9a-f]{6}$/i.test(o.color||'')?o.color:'',note:str('note','notes','description','essay','text','comment','body'),
-      confidence:isNum(o.confidence)?o.confidence:undefined,source:'import',shape,key:key.get(o),pkey:pkey.get(o),...(o.group===true||o.group==='true'?{group:true}:{}),...(typeof o.cluster==='boolean'?{cluster:o.cluster}:Array.isArray(o.members)&&(o.group===true||o.group==='true')?{cluster:true}:{}),...(Array.isArray(o.members)?{mkeys:o.members.filter(x=>typeof x==='string'||isNum(x)).map(String)}:{})});
+      confidence:isNum(o.confidence)?o.confidence:undefined,source:'import',shape,key:key.get(o),pkey:pkey.get(o),...(o.group===true||o.group==='true'?{group:true,...(o.placed===true?{placed:true}:{})}:{}),...(typeof o.cluster==='boolean'?{cluster:o.cluster}:Array.isArray(o.members)&&(o.group===true||o.group==='true')?{cluster:true}:{}),...(Array.isArray(o.members)?{mkeys:o.members.filter(x=>typeof x==='string'||isNum(x)).map(String)}:{})});
   });
   if(skipped)warn.push(`${skipped} item${skipped>1?'s':''} had no usable shape and ${skipped>1?'were':'was'} skipped.`);
   return{regions:out,warnings:warn,mode,meta};
@@ -1694,6 +1729,7 @@ function applyImport(parsed,how,geom){
   let added=0,updated=0;const ids=new Map(),links=[],mems=[];
   mutate(()=>{
     if(how==='replace')S.regions=[];
+    const keep=S.regions.some(g=>g.placed);
     const ph=parsed.meta&&parsed.meta.photo;if(ph&&typeof ph==='object'){const f=(k,v)=>{if(typeof v==='string'&&v.trim()&&(how!=='add'||!S.photo[k].trim()))S.photo[k]=v;};f('label',ph.title);f('note',ph.note);f('sec',ph.section);}
     for(const r of parsed.regions){
       const t=how==='update'&&r.id?byId(r.id):null;
@@ -1703,6 +1739,7 @@ function applyImport(parsed,how,geom){
       }
       const n={...r};delete n.confidence;delete n.key;delete n.pkey;delete n.mkeys;if(r.mkeys)mems.push([n,r.mkeys]);if(!n.id||byId(n.id))n.id=newId();
       if(!n.color)n.color=colorFor(n.category,S.regions.length);
+      if(keep&&n.group)n.placed=true; /* after the groups that are there, so their letters stay */
       ids.set(r.key,n.id);if(r.pkey!=null)links.push([n,r.pkey]);
       S.regions.push(n);added++;
     }
@@ -2261,7 +2298,7 @@ $('#readAll').addEventListener('click',e=>{
    The selected zone's note in a full window. The pad edits the same zone data as the notes panel; the Details popover borrows
    the panel's own attribute fields (#attrs) while the pad is open, so there is one set of controls. */
 const pad=$('#pad'),padNote=$('#padNote'),padTitle=$('#padTitle'),padPic=$('#padPic');
-const PAD={paper:'auto',font:'serif',size:19,width:66,type:false,dim:false,raw:false,fmt:true,nav:true,pins:null,pos:null,posAll:null};
+const PAD={paper:'auto',font:'serif',size:19,width:66,type:false,dim:false,raw:false,fmt:true,nav:true,toc:null,flow:false,pins:null,pos:null,posAll:null};
 try{Object.assign(PAD,JSON.parse(localStorage.getItem('tw.pad')||'{}'));}catch(e){}
 if(!PAD.pins)PAD.pins={zone:!!PAD.pin,all:false};delete PAD.pin; /* v0.7 kept one pin */
 const PADFONT={serif:"'Iowan Old Style',Charter,'Palatino Linotype',Georgia,serif",sans:'var(--font)',mono:'var(--mono)'};
@@ -2274,6 +2311,7 @@ function padPrefs(save){
   padNote.classList.toggle('raw',!!PAD.raw);$('#padRaw').checked=!!PAD.raw;$('#padFmt').hidden=!PAD.fmt;$('#padFmtBtn').setAttribute('aria-pressed',String(!!PAD.fmt));
   $$('[data-pref]',pad).forEach(g=>$$('button',g).forEach(b=>b.setAttribute('aria-pressed',String(String(PAD[g.dataset.pref])===b.dataset.v))));
   $('#padSm').disabled=PAD.size<=15;$('#padLg').disabled=PAD.size>=28;
+  pad.classList.toggle('flow',!!PAD.flow);$('#padFlow').setAttribute('aria-pressed',String(!!PAD.flow));tocShow();
   if(padOpen()){padFit();layPics();}
   if(save)try{localStorage.setItem('tw.pad',JSON.stringify(PAD));}catch(e){}
 }
@@ -2288,12 +2326,12 @@ async function openPad(){
   closeMenus();if(fsEl())await exitFS();
   padMode=S.mode;if(S.mode!=='edit')setMode('edit');
   S.multi=[];drag=null;if(!byId(S.sel))S.sel=null;
-  padBack=document.activeElement;$('#padAttrs').append($('#attrs'));$('.padcol').append(padNote);
+  padBack=document.activeElement;$('#padAttrs').append($('#attrs'));padCol.append(padNote);
   pad.hidden=false;pad.classList.remove('quiet');$('#app').inert=true;padSel=null;padPrefs();
   setTab('notes');renderAll();for(const k in PIC)setPic(k,PAD.pins[k],true);edFocus();
 }
 function closePad(){
-  if(!padOpen())return;if(fsEl()===pad)exitFS();
+  if(!padOpen())return;if(fsEl()===pad)exitFS();if(PAD.flow){S.sel=isPhoto(atR())?null:atR().id;tocNarrow=false;}
   padPops();pad.hidden=true;$('#app').inert=false;
   $('#noteField').after($('#attrs'));$('#noteHome').append(padNote); /* back to their places in the panel */
   if(padMode==='view')setMode('view');else renderAll();if(byId(S.sel))reveal(S.sel);
@@ -2306,13 +2344,73 @@ function renderPad(){
   {const here=document.activeElement===padTitle,t=ph&&!r.label&&!(here&&!padTitle.value)?plainTitle():r.label;if(padTitle.value!==t)padTitle.value=t;}
   if(ph&&document.activeElement!==padName&&padName.value!==bigName())padName.value=bigName();
   edLoad(r);
-  $('#padDot').style.background=r.color||'';$('#padNum').textContent=ph?bigName():tr[i].n===String(i)?`${i} of ${tr.length-1}`:`Zone ${tr[i].n} · ${i} of ${tr.length-1}`;
+  $('#padDot').style.background=r.color||'';$('#padNum').textContent=secPos(tr,i);
+  if(fresh||!PAD.flow)flowAt=r.id;flowDraw(tr,i);
+  padFit();padAt();if(fresh)layPics();drawPics();
+  if(fresh){const sc=$('#padScroll');
+    if(!PAD.flow)sc.scrollTop=0;else if(flowTop!==null)sc.scrollTop+=padCol.getBoundingClientRect().top-flowTop;else sc.scrollTop=ph?0:sc.scrollTop+padCol.getBoundingClientRect().top-sc.getBoundingClientRect().top;
+    if(ED.put)padCaret(true);flowHold=sc.scrollTop;}
+  downCue();
+}
+const secPos=(tr,i)=>isPhoto(tr[i].r)?bigName():tr[i].n===String(i)?`${i} of ${tr.length-1}`:`Zone ${tr[i].n} · ${i} of ${tr.length-1}`;
+/* what depends on the section in view: the list, the counts and the buttons at the foot */
+function padAt(){
+  const r=atR(),tr=sections(),i=tr.findIndex(t=>t.r===r);pad.classList.toggle('atphoto',isPhoto(r));
   const w=r.note.trim()?r.note.trim().split(/\s+/).length:0;$('#padWC').textContent=w===1?'1 word':w+' words';
   const nm=(b,t,l,rt)=>{b.disabled=!t;b.style.visibility=t?'':'hidden';if(t)b.textContent=l+(isPhoto(t.r)?bigName():t.n+' '+(t.r.label||'Untitled'))+rt;};
-  nm($('#padPrev'),tr[i-1],'← ','');nm($('#padNext'),tr[i+1],'',' →');
-  padFit();if(fresh)layPics();drawPics();downCue();
-  if(fresh){if(!$('#popSec').hidden)padSections();$('#padScroll').scrollTop=0;if(ED.put)padCaret(true);}
+  nm($('#padPrev'),tr[i-1],'← ','');nm($('#padNext'),tr[i+1],'',' →');if(!$('#padToc').hidden)padSections();
 }
+/* ---------- one continuous page ----------
+   There is still one editor. The sections before and after it are drawn with the same lines; a click on one makes it the editor, in the
+   same spot. Scrolling changes the section in view (flowAt), which the list and the pictures follow; the cursor stays where it was. */
+const padCol=$('#padCol'),FS=new Map();let flowAt=null,flowTop=null,flowHold=-1,flowT=0;
+const atR=()=>PAD.flow&&padOpen()&&flowAt!==PHOTO&&byId(flowAt)||(PAD.flow&&padOpen()&&flowAt===PHOTO?S.photo:cur());
+const flowEl=id=>id===cur().id?padCol:FS.get(id);
+function flowDraw(tr,i){
+  if(!PAD.flow){if(FS.size){FS.clear();$('#flowPre').replaceChildren();$('#flowPost').replaceChildren();}return;}
+  const want=tr.map((t,j)=>{
+    if(j===i)return null;const r=t.r,ph=isPhoto(r),ttl=r.label||(ph?plainTitle():''),key=[secPos(tr,j),ttl,r.color,PAD.raw,/\[\[/.test(r.note)?ED.v:'',r.note].join('\u0001');
+    const old=FS.get(r.id);if(old&&old._key===key)return old;
+    const d=el('section',{class:'padcol fs','data-fs':r.id,'aria-label':ttl||'Untitled'});d._key=key;
+    d.innerHTML=(ph?`<div class="padname">${esc(bigName())}</div>`:`<p class="padnum"><span class="dot" style="background:${esc(r.color)}"></span><span>${esc(secPos(tr,j))}</span></p>`)+`<div class="padtitle${ttl?'':' none'}">${esc(ttl||'Untitled')}</div>`;
+    const n=el('div',{class:'ed'+(r.note?'':' empty')+(PAD.raw?' raw':''),'data-empty':ph?'The story of the photo: the day, the place, the occasion…':'Start writing…'});for(const l of r.note.split('\n'))n.append(edLine(l));d.append(n);return d;
+  });
+  FS.clear();for(const d of want)if(d)FS.set(d.dataset.fs,d);
+  const put=(box,l)=>{const c=box.children;if(c.length!==l.length||l.some((d,k)=>c[k]!==d))box.replaceChildren(...l);};
+  put($('#flowPre'),want.slice(0,i));put($('#flowPost'),want.slice(i+1));
+}
+/* make a section the editor without moving the page; a and b are the cursor */
+function flowTake(id,a,b=a){
+  const q=flowEl(id);if(!q)return;if(q!==padCol){flowTop=q.getBoundingClientRect().top;select(id===PHOTO?null:id,{noReveal:true,noFollow:true});flowTop=null;}else{flowAt=id;padAt();drawPics();}
+  if(a!=null){ED.a=clamp(a,0,ED.t.length);ED.b=clamp(b,0,ED.t.length);ED.put=true;edFocus();}flowHold=$('#padScroll').scrollTop;pad.classList.remove('quiet');
+}
+/* run something that changes the layout, keeping the section in view where it is */
+function flowKeep(fn){const q=PAD.flow&&padOpen()&&flowEl(atR().id);if(!q||!q.isConnected)return fn();const sc=$('#padScroll'),y=sc.scrollTop,t=q.getBoundingClientRect().top;fn();const d=(flowEl(atR().id)||q).getBoundingClientRect().top-t;if(y&&d)sc.scrollTop+=d;flowHold=sc.scrollTop;}
+function flowSeen(){
+  const sc=$('#padScroll');if(!PAD.flow||!padOpen()||Math.abs(sc.scrollTop-flowHold)<3)return;flowHold=-1;
+  const s=sc.getBoundingClientRect(),y=s.top+s.height*.35;let id=PHOTO;
+  for(const t of sections()){const q=flowEl(t.r.id);if(!q)continue;if(q.getBoundingClientRect().top>y)break;id=t.r.id;}
+  if(id===flowAt)return;flowAt=id;padAt();clearTimeout(flowT);flowT=setTimeout(()=>{drawPics();syncViews();},110);
+}
+$('#padScroll').addEventListener('scroll',flowSeen,{passive:true});
+$('#padFlow').onclick=()=>{
+  const id=atR().id,sc=$('#padScroll'),y=id===cur().id?padTitle.getBoundingClientRect().top:null;PAD.flow=!PAD.flow;ED.put=false;padPops();padPrefs(true);S.sel=id===PHOTO?null:id;padSel=null;renderAll();
+  if(y!==null)sc.scrollTop+=padTitle.getBoundingClientRect().top-y;flowHold=sc.scrollTop;edFocus();downCue(); /* what you were reading stays in place */
+};
+$('#padScroll').addEventListener('click',e=>{
+  const d=e.target.closest('.fs');if(!d||e.button)return;const id=d.dataset.fs,q=e.target.closest('.tk.x,.tk.a'),s=getSelection(),n=d.querySelector('.ed');
+  if(q&&(e.ctrlKey||e.metaKey)){e.preventDefault();q._k.url?open(q._k.url,'_blank','noopener'):padGo(ED.nums.get(q._k.n).id);return;}
+  const inN=s.anchorNode&&n.contains(s.anchorNode)&&n.contains(s.focusNode);if(!s.isCollapsed&&!inN)return; /* text is selected across sections, to copy */
+  const f=e.target.closest('.padname')?padName:e.target.closest('.padtitle')?padTitle:null;
+  if(f){const at=s.anchorNode&&d.contains(s.anchorNode)&&s.anchorNode.nodeType===3?s.anchorOffset:f.value.length;flowTake(id);f.focus({preventScroll:true});f.setSelectionRange(at,at);return;}
+  const len=byId(id)?byId(id).note.length:S.photo.note.length,a=inN?posIn(n,s.anchorNode,s.anchorOffset,len):len,b=inN?posIn(n,s.focusNode,s.focusOffset,len):len;flowTake(id,a??len,b??a??len);
+});
+/* the arrow keys go on into the next and the previous section */
+padNote.addEventListener('keydown',e=>{
+  if(!PAD.flow||!padOpen()||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.isComposing||!/^Arrow(Up|Down)$/.test(e.key))return;
+  edRead();const dn=e.key==='ArrowDown';if(ED.a!==ED.b||ED.b!==(dn?ED.t.length:0))return;
+  const t=sections(),n=t[t.findIndex(x=>x.r===cur())+(dn?1:-1)];if(!n)return;e.preventDefault();flowTake(n.r.id,dn?0:n.r.note.length);padCaret();flowHold=$('#padScroll').scrollTop;
+});
 function padFit(){padTitle.style.height='0';padTitle.style.height=padTitle.scrollHeight+'px';}
 function padCaret(jump){
   const m=edRect();if(!m)return;const sc=$('#padScroll'),s=sc.getBoundingClientRect();
@@ -2401,9 +2499,10 @@ function edDraw(all){
   padNote.classList.toggle('empty',!ED.t);
 }
 /* a place on the page -> an offset in the note, and back */
-function edPos(node,off){
-  if(node===padNote){let n=0;for(let i=0;i<off&&i<padNote.childNodes.length;i++)n+=padNote.childNodes[i].textContent.length+1;return Math.min(n,ED.t.length);}
-  let ln=node;while(ln&&ln.parentNode!==padNote)ln=ln.parentNode;if(!ln)return null;
+const edPos=(node,off)=>posIn(padNote,node,off,ED.t.length);
+function posIn(box,node,off,len){
+  if(node===box){let n=0;for(let i=0;i<off&&i<box.childNodes.length;i++)n+=box.childNodes[i].textContent.length+1;return Math.min(n,len);}
+  let ln=node;while(ln&&ln.parentNode!==box)ln=ln.parentNode;if(!ln)return null;
   let n=0;for(let p=ln.previousSibling;p;p=p.previousSibling)n+=p.textContent.length+1;
   const r=document.createRange();r.selectNodeContents(ln);r.setEnd(node,off);return n+r.toString().length;
 }
@@ -2466,7 +2565,7 @@ function edApply(t,a,b=a,key=''){
   ED.t=t;ED.a=a;ED.b=b;edDraw();edPlace();edSaved();
 }
 function edSaved(){
-  padEdit('n',r=>{r.note=ED.t;});fmState();updateWC();if(!padOpen()){edScroll();return;}padCaret();pad.classList.add('quiet');padPops();dropPics();
+  padEdit('n',r=>{r.note=ED.t;});fmState();updateWC();if(!padOpen()){edScroll();return;}if(PAD.flow&&flowAt!==ED.id){flowAt=ED.id;padAt();drawPics();}padCaret();flowHold=$('#padScroll').scrollTop;pad.classList.add('quiet');padPops();dropPics();
 }
 /* in the side panel the note scrolls in its own box */
 function edScroll(){const m=edRect(),b=padNote.getBoundingClientRect();if(!m)return;if(m.bottom>b.bottom-8)padNote.scrollTop+=m.bottom-b.bottom+14;else if(m.top<b.top+8)padNote.scrollTop-=b.top-m.top+14;}
@@ -2594,37 +2693,74 @@ $('#lkQ').oninput=linkList;$('#lkList').onclick=e=>linkPick(e.target.closest('bu
 $('#popLink').onkeydown=e=>{const it=$$('#lkList button'),i=it.indexOf(document.activeElement);
   if(e.key==='ArrowDown'&&it.length){e.preventDefault();it[Math.min(i+1,it.length-1)].focus();}else if(e.key==='ArrowUp'&&i>=0){e.preventDefault();i?it[i-1].focus():$('#lkQ').focus();}
   else if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey&&document.activeElement===$('#lkQ')){e.preventDefault();linkPick(it[0]);}};
-const padStep=d=>{const t=sections(),j=t.findIndex(x=>x.r===cur())+d;if(t[j])padGo(t[j].r.id);};
-function padGo(id){padPops();select(id,{noReveal:true,noFollow:true});pad.classList.remove('quiet');edFocus();}
+const padStep=d=>{const t=sections(),j=t.findIndex(x=>x.r===atR())+d;if(t[j])padGo(t[j].r.id);};
+function padGo(id){padPops();if(tocNarrow){tocNarrow=false;tocShow();}padSel=null;ED.put=false;select(id,{noReveal:true,noFollow:true});pad.classList.remove('quiet');edFocus();}
 $('#padPrev').onclick=()=>padStep(-1);$('#padNext').onclick=()=>padStep(1);$('#padDone').onclick=closePad;$('#padBtn').onclick=openPad;$('#writeBtn').onclick=openPad;$('#vwPad').onclick=openPad;$('#padFS').onclick=()=>toggleFS(pad);
 
 /* popovers in the pad's bar */
-const POPS=[['#ppSec','#popSec'],['#ppAtt','#popAtt'],['#padPhoto','#popPhoto'],['#ppLook','#popLook'],['#fmLink','#popLink']];
+const POPS=[['#ppAtt','#popAtt'],['#padPhoto','#popPhoto'],['#ppLook','#popLook'],['#fmLink','#popLink']];
 function padPops(open){let was=false;for(const [b,p] of POPS){const on=p===open;if(!on&&!$(p).hidden)was=true;$(p).hidden=!on;$(b).setAttribute('aria-expanded',String(on));}return was;}
 POPS.forEach(([b,p])=>$(b).onclick=()=>{const open=$(p).hidden;padPops(open?p:null);if(!open)return;
-  if(p==='#popSec'){$('#padQ').value='';padSections();$('#padQ').focus();}else if(p==='#popLink'){$('#lkQ').value='';linkList();$('#lkQ').focus();}else{const f=$(p).querySelector('input:not([disabled]),button,select');if(f)f.focus();}});
+  if(p==='#popAtt'&&atR()!==cur())flowTake(atR().id);
+  if(p==='#popLink'){$('#lkQ').value='';linkList();$('#lkQ').focus();}else{const f=$(p).querySelector('input:not([disabled]),button,select');if(f)f.focus();}});
 pad.addEventListener('pointerdown',e=>{if(!e.target.closest('.pwrap'))padPops();if(!e.target.closest('.padpic,#phWrap'))dropPics();});
+/* the table of contents. On a small screen it lies over the page and closes when a section is chosen */
+let tocNarrow=false,tocHTML='',tocCur=null,tocDrag=null,tocMove=null;
+const tocOpen=()=>innerWidth>900?PAD.toc??innerWidth>=1200:tocNarrow;
+function tocShow(){const on=tocOpen(),t=$('#padToc'),was=!t.hidden;t.hidden=!on;$('#ppSec').setAttribute('aria-expanded',String(on));pad.style.setProperty('--toc',on&&innerWidth>900?t.offsetWidth+'px':'0px');if(on&&!was){tocCur=null;if(padOpen())padSections();}if(!on&&was){$('#padQ').value='';tocHTML='';}}
+function tocSet(on){flowKeep(()=>{if(innerWidth>900){PAD.toc=on;padPrefs(true);}else{tocNarrow=on;tocShow();}layPics();});if(on)$('#padQ').focus();else edFocus();}
+$('#ppSec').onclick=()=>{padPops();tocSet($('#padToc').hidden);};$('#tocFold').onclick=()=>tocSet(false);
 function padSections(){
-  const q=$('#padQ').value.trim().toLowerCase();
-  const words=r=>r.note.trim()?r.note.trim().split(/\s+/).length:'empty',pl=S.photo.label.trim()||bigName();
-  $('#padList').innerHTML=(!q||(bigName()+' '+pl+' '+S.photo.note).toLowerCase().includes(q)?`<li><button type="button" class="item" data-pz="${PHOTO}"${isPhoto(cur())?' aria-current="true"':''}><span class="itx"><b>${esc(pl)}</b></span>${pl===bigName()?'':`<span class="chip">${esc(bigName())}</span>`}<span class="muted" style="font-size:12px">${words(S.photo)}</span></button></li>`:'')+zoneTree().filter(({r,n})=>!q||(n+' '+r.label+' '+r.category+' '+r.tags.join(' ')+' '+r.note).toLowerCase().includes(q)).map(({r,n,d})=>{
-    return `<li><button type="button" class="item" data-pz="${esc(r.id)}"${r.id===S.sel?' aria-current="true"':''}${d?` style="padding-left:${8+d*18}px"`:''}><span class="dot" style="background:${esc(r.color)}"></span><span class="num">${n}</span><span class="itx">${esc(r.label||'Untitled')}</span><span class="muted" style="font-size:12px">${words(r)}</span></button></li>`;}).join('');
-  if(!$('#padList').children.length)$('#padList').innerHTML='<li class="muted" style="padding:6px 10px">No section matches.</li>';
-  const c=$('#padList [aria-current="true"]');if(c)c.scrollIntoView({block:'nearest'});
+  if(tocDrag)return;const L=$('#padList'),q=$('#padQ').value.trim().toLowerCase(),at=atR();
+  const words=r=>r.note.trim()?r.note.trim().split(/\s+/).length:'empty',pl=S.photo.label.trim()||bigName(),mv=!q?'<span class="grip" aria-hidden="true">⠿</span>':'',tip=q?'':` title="Drag to move it, or press ${/Mac/.test(navigator.platform)?'Option':'Alt'} with the up or down arrow"`;
+  const h=(!q||(bigName()+' '+pl+' '+S.photo.note).toLowerCase().includes(q)?`<li><button type="button" class="item" data-pz="${PHOTO}"${isPhoto(at)?' aria-current="true"':''}><span class="itx"><b>${esc(pl)}</b></span>${pl===bigName()?'':`<span class="chip">${esc(bigName())}</span>`}<span class="muted" style="font-size:12px">${words(S.photo)}</span></button></li>`:'')+zoneTree().filter(({r,n})=>!q||(n+' '+r.label+' '+r.category+' '+r.tags.join(' ')+' '+r.note).toLowerCase().includes(q)).map(({r,n,d})=>
+    `<li><button type="button" class="item" data-pz="${esc(r.id)}"${tip}${r===at?' aria-current="true"':''}${d?` style="padding-left:${8+d*18}px"`:''}><span class="dot" style="background:${esc(r.color)}"></span><span class="num">${n}</span><span class="itx">${esc(r.label||'Untitled')}</span><span class="muted" style="font-size:12px">${words(r)}</span>${mv}</button></li>`).join('')||'<li class="muted" style="padding:6px 10px">No section matches.</li>';
+  if(h!==tocHTML){const f=L.contains(document.activeElement)&&document.activeElement.dataset.pz;tocHTML=h;L.innerHTML=h;if(f)tocRow(f)?.focus({preventScroll:true});}
+  if(tocMove&&S.hist[S.hist.length-1]!==tocMove){tocMove=null;$('#tocMsg').textContent='';}
+  if(tocCur!==at.id){tocCur=at.id;const c=tocRow(at.id);if(c){const a=c.getBoundingClientRect(),b=L.getBoundingClientRect();if(a.top<b.top)L.scrollTop-=b.top-a.top+8;else if(a.bottom>b.bottom)L.scrollTop+=a.bottom-b.bottom+8;}}
 }
+const tocRow=id=>$$('#padList [data-pz]').find(b=>b.dataset.pz===id);
 $('#padQ').oninput=padSections;
 $('#padList').onclick=e=>{const b=e.target.closest('[data-pz]');if(b)padGo(b.dataset.pz);};
-$('#popSec').onkeydown=e=>{
-  const it=$$('#padList [data-pz]'),i=it.indexOf(document.activeElement);
+/* drag a section to another place on its level; a line shows where it will go */
+function tocDone(r){tocMove=S.hist[S.hist.length-1];tocCur=null;padSections();$('#tocMsg').innerHTML=`Moved. ${esc(r.label||'Untitled')} is now ${numOf(r)}.<button type="button" id="tocUndo">Undo</button>`;$('#tocUndo').onclick=()=>{undo();$('#tocMsg').textContent='Moved back.';};}
+const tocShift=(r,before)=>{let ok;flowKeep(()=>{ok=moveSec(r,before);});if(ok)tocDone(r);return ok;};
+$('#padList').addEventListener('pointerdown',e=>{
+  const b=e.target.closest('[data-pz]'),r=b&&byId(b.dataset.pz);if(!r||e.button||$('#padQ').value.trim()||(e.pointerType==='touch'&&!e.target.closest('.grip')))return;
+  tocDrag={r,x:e.clientX,y:e.clientY,on:false,id:e.pointerId};
+});
+function tocOver(){
+  const g=tocDrag,L=$('#padList');if(!g||!g.on)return;const b=L.getBoundingClientRect();
+  const edge=g.y<b.top+28?-1:g.y>b.bottom-28?1:0;if(edge)L.scrollTop+=edge*7;
+  let best=null;for(const [z,y] of g.gaps){const d=Math.abs(b.top+y-L.scrollTop-g.y);if(!best||d<best[2])best=[z,y,d];}
+  g.to=best[0];g.line.style.top=best[1]+'px';if(edge)g.raf=requestAnimationFrame(tocOver);
+}
+function tocEnd(drop){
+  const g=tocDrag;tocDrag=null;if(!g||!g.on)return;cancelAnimationFrame(g.raf);const L=$('#padList');L.classList.remove('moving');g.line.remove();$$('.mov',L).forEach(n=>n.classList.remove('mov'));
+  if(drop)tocShift(g.r,g.to);padSections();edFocus();/* the click that ends a drag opens nothing */const no=e=>{e.stopPropagation();e.preventDefault();};addEventListener('click',no,true);setTimeout(()=>removeEventListener('click',no,true),0);
+}
+addEventListener('pointermove',e=>{
+  const g=tocDrag,L=$('#padList');if(!g||e.pointerId!==g.id)return;
+  if(!g.on){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<5)return;
+    g.on=true;L.classList.add('moving');const y0=L.getBoundingClientRect().top-L.scrollTop,box=id=>tocRow(id).getBoundingClientRect(),sib=sibsOf(g.r);
+    for(const z of [g.r,...descendants(g.r)])tocRow(z.id).classList.add('mov');
+    g.gaps=sib.map(z=>[z,box(z.id).top-y0]);const all=[sib[sib.length-1],...descendants(sib[sib.length-1])];g.gaps.push([null,Math.max(...all.map(z=>box(z.id).bottom))-y0]);
+    g.line=el('li',{class:'drop','aria-hidden':'true'});L.append(g.line);}
+  e.preventDefault();g.x=e.clientX;g.y=e.clientY;cancelAnimationFrame(g.raf);tocOver();
+});
+addEventListener('pointerup',e=>{if(tocDrag&&e.pointerId===tocDrag.id)tocEnd(true);});addEventListener('pointercancel',e=>{if(tocDrag&&e.pointerId===tocDrag.id)tocEnd(false);});
+$('#padToc').onkeydown=e=>{
+  const it=$$('#padList [data-pz]'),f=document.activeElement,i=it.indexOf(f),up=e.key==='ArrowUp';
+  if(e.altKey&&(up||e.key==='ArrowDown')&&i>=0){e.preventDefault();const r=byId(f.dataset.pz);if(!r||$('#padQ').value.trim())return;const s=sibsOf(r),j=s.indexOf(r);if(up?j>0:j<s.length-1)tocShift(r,up?s[j-1]:s[j+2]||null);const n=tocRow(r.id);if(n){n.focus();n.scrollIntoView({block:'nearest'});}return;}
   if(e.key==='ArrowDown'&&it.length){e.preventDefault();it[Math.min(i+1,it.length-1)].focus();}
-  else if(e.key==='ArrowUp'&&i>=0){e.preventDefault();i?it[i-1].focus():$('#padQ').focus();}
-  else if(e.key==='Enter'&&document.activeElement===$('#padQ')&&it.length){e.preventDefault();padGo(it[0].dataset.pz);}
+  else if(up&&i>=0){e.preventDefault();i?it[i-1].focus():$('#padQ').focus();}
+  else if(e.key==='Enter'&&f===$('#padQ')&&it.length&&!e.ctrlKey&&!e.metaKey){e.preventDefault();padGo(it[0].dataset.pz);}
 };
 
 /* Pictures beside the text: the zone's part of the photo, and the whole photo with the zone lit. Each is a popup that closes when
    writing goes on, or is pinned and stays. They sit in the right margin, and the text makes room, until they are dragged. */
 /* The Big Picture has the photo itself at the top of its page, so the pictures beside the text stay away there */
-const picOn=p=>!p.f.hidden&&!isPhoto(cur());
+const picOn=p=>!p.f.hidden&&!isPhoto(atR());
 const PIC={zone:{f:padPic,pos:'pos'},all:{f:$('#padAll'),pos:'posAll'}};
 function setPic(k,on,keep){
   PIC[k].f.hidden=!on;if(!on&&!keep&&PAD.pins[k]){PAD.pins[k]=false;padPrefs(true);}
@@ -2635,27 +2771,29 @@ function syncPics(){$$('[data-ph]',pad).forEach(b=>{const k=b.dataset.pic,p=PAD.
 function dropPics(){let was=false;for(const k in PIC)if(!PAD.pins[k]&&!PIC[k].f.hidden){was=true;setPic(k,false);}return was;}
 $$('[data-ph]',pad).forEach(b=>b.onclick=()=>{const k=b.dataset.pic,a=b.dataset.ph;
   if(a==='pin'){PAD.pins[k]=!PAD.pins[k];padPrefs(true);setPic(k,true);}else if(a==='show')setPic(k,PIC[k].f.hidden);else if(a==='big')openView();else{setPic(k,false);edFocus();}});
-function layPics(){
-  if(!padOpen())return;const sc=$('#padScroll'),top=$('#padFmt').hidden?60:98,room=innerHeight-top-54,wide=innerWidth>900;
-  const dock=wide?Object.values(PIC).filter(p=>picOn(p)&&!PAD[p.pos]):[];
+function layPics(){if(padOpen())flowKeep(layPics1);}
+function layPics1(){
+  const sc=$('#padScroll'),top=$('#padFmt').hidden?60:98,room=innerHeight-top-54,wide=innerWidth>900;
+  const dock=wide?Object.values(PIC).filter(p=>(PAD.flow?!p.f.hidden:picOn(p))&&!PAD[p.pos]):[];
   pad.style.setProperty('--ph',Math.round(Math.max(110,Math.min(innerHeight*.62,room/Math.max(1,dock.length)-46)))+'px');
   let y=top,w=0;for(const p of dock){p.f.style.left='auto';p.f.style.right='28px';p.f.style.top=y+'px';y+=p.f.offsetHeight+10;w=Math.max(w,p.f.offsetWidth);}
   for(const p of Object.values(PIC)){const q=PAD[p.pos];if(!wide||!q||!picOn(p))continue;p.f.style.right='auto';p.f.style.left=clamp(q[0],8,Math.max(8,innerWidth-p.f.offsetWidth-8))+'px';p.f.style.top=clamp(q[1],52,Math.max(52,innerHeight-Math.min(p.f.offsetHeight,200)))+'px';}
   /* the text moves over only when a picture would cover it */
-  const col=$('.padcol'),cw=parseFloat(getComputedStyle(col).maxWidth)||col.offsetWidth,need=w+56;sc.style.paddingRight=w&&(sc.clientWidth-cw)/2<need?need+'px':'';padFit();
+  const col=padCol,cw=parseFloat(getComputedStyle(col).maxWidth)||col.offsetWidth,need=w+56;const pr=w&&(sc.clientWidth-cw)/2<need?need+'px':'';sc.style.paddingRight=pr;sc.style.setProperty('--pr',pr||'24px');padFit();
 }
 if(window.ResizeObserver){const ro=new ResizeObserver(()=>layPics());for(const k in PIC)ro.observe(PIC[k].f);}
 /* the photo as an image element, loaded once; null when another photo was opened meanwhile */
 async function padPhotoIm(){if(padSrc.img!==S.img){const img=S.img,im=await loadHTMLImage(img.url);if(img!==S.img)return null;padSrc={img,im};}return padSrc.im;}
+let padHero=null;
 async function drawPics(){
-  const r=cur(),ph=isPhoto(r),zp=picOn(PIC.zone),all=picOn(PIC.all);if(!S.img||(!zp&&!all&&!ph))return;
-  if(ph){const c=$('#padHeroCv'),k=Math.min(1,3000/Math.max(S.img.w,S.img.h)),w=Math.round(S.img.w*k),h=Math.round(S.img.h*k);if(c.width!==w||c.height!==h){c.width=w;c.height=h;}}
+  const r=atR(),ph=isPhoto(r),hero=ph||PAD.flow&&padOpen(),zp=picOn(PIC.zone),all=picOn(PIC.all);if(!S.img||(!zp&&!all&&!hero))return;
+  if(hero){const c=$('#padHeroCv'),k=Math.min(1,3000/Math.max(S.img.w,S.img.h)),w=Math.round(S.img.w*k),h=Math.round(S.img.h*k);if(c.width!==w||c.height!==h){c.width=w;c.height=h;padHero=null;}}
   if(!ph)$('#padCap').textContent=`${numOf(r)} ${r.label||'Untitled'}`;if(!ph)$('#padImg').alt=`Zone ${numOf(r)}, ${r.label||'Untitled'}, cut from the photo`;
-  const key=[r.id,zp,all,r.color,JSON.stringify(isCluster(r)?members(r).map(z=>z.shape):r.shape)].join();
+  const key=[r.id,zp,all,hero,r.color,JSON.stringify(isCluster(r)?members(r).map(z=>z.shape):r.shape)].join();
   if(padShot===key&&padSrc.img===S.img)return;padShot=key;
   try{if(!await padPhotoIm()||padShot!==key)return;
     if(zp)$('#padImg').src=zoneCrop(padSrc.im,r,900).toDataURL('image/jpeg',.9);
-    if(ph)photoLit($('#padHeroCv'),r,3000);
+    if(hero&&padHero!==S.img){padHero=S.img;photoLit($('#padHeroCv'),S.photo,3000);}
     if(all)photoLit($('#padAllCv'),r,1400);
   }catch(e){padShot='';}
 }
@@ -2676,9 +2814,9 @@ function photoPick(c,e){
   if(hit)padGo(hit.id);
 }
 /* the photo can fill the window: show the way down to the text while the names are out of sight */
-function downCue(){const s=$('#padScroll').getBoundingClientRect();$('#padDown').hidden=!padOpen()||!isPhoto(cur())||padTitle.getBoundingClientRect().bottom<s.bottom;}
+function downCue(){const s=$('#padScroll').getBoundingClientRect();const q=padOpen()&&isPhoto(atR())&&flowEl(PHOTO);$('#padDown').hidden=!q||q.querySelector('.padtitle').getBoundingClientRect().bottom<s.bottom;}
 $('#padScroll').addEventListener('scroll',downCue,{passive:true});if(window.ResizeObserver)new ResizeObserver(downCue).observe($('#padHero'));
-$('#padDown').onclick=()=>{const s=$('#padScroll');s.scrollTop+=padName.getBoundingClientRect().top-s.getBoundingClientRect().top-Math.round(s.clientHeight*.22);edFocus();downCue();};
+$('#padDown').onclick=()=>{const s=$('#padScroll');if(PAD.flow)flowTake(PHOTO);s.scrollTop+=padName.getBoundingClientRect().top-s.getBoundingClientRect().top-Math.round(s.clientHeight*.22);edFocus();downCue();};
 for(const c of ['#padAllCv','#padHeroCv'])$(c).onclick=e=>photoPick($(c),e);
 /* The Big Picture, large: the same viewer in a dialog over three quarters of the page and in a browser tab of its own. It has zoom
    and drag to move. Navigation, which can be turned off, adds the numbers, the zones to click and the list of sections.
@@ -2713,7 +2851,7 @@ function mkView(host,tab){
   host.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return;if(!tab)e.stopPropagation();const k=e.key;
     if(k==='+'||k==='=')vwZoom(v,1.4);else if(k==='-')vwZoom(v,1/1.4);else if(k==='0'){v.z=0;vwLay(v);}else if(k==='n'||k==='N')vwNav();
-    else if(PAD.nav&&!v.z&&(k==='ArrowRight'||k==='ArrowLeft')){const t=sections(),i=t.findIndex(x=>x.r===cur())+(k==='ArrowRight'?1:-1);if(t[i])secGo(t[i].r.id);}
+    else if(PAD.nav&&!v.z&&(k==='ArrowRight'||k==='ArrowLeft')){const t=sections(),i=t.findIndex(x=>x.r===atR())+(k==='ArrowRight'?1:-1);if(t[i])secGo(t[i].r.id);}
     else return;e.preventDefault();
   });
   return v;
@@ -2728,8 +2866,8 @@ function vwZoom(v,f,cx,cy){
   const n=pic.getBoundingClientRect();st.scrollLeft+=n.left+u*n.width-cx;st.scrollTop+=n.top+w*n.height-cy;
 }
 async function drawView(v){
-  if(!S.img)return;const r=cur(),W=S.img.w,H=S.img.h,nav=PAD.nav,shapes=x=>(isCluster(x)?members(x):isPhoto(x)?[]:[x]).map(z=>shapeD(z.shape,W,H));
-  const key=JSON.stringify([nav,r.id,S.photo.label,W,H,S.regions.map(z=>[z.id,z.label,z.shape,z.parent,z.group,z.cluster,z.members])]);
+  if(!S.img)return;const r=atR(),W=S.img.w,H=S.img.h,nav=PAD.nav,shapes=x=>(isCluster(x)?members(x):isPhoto(x)?[]:[x]).map(z=>shapeD(z.shape,W,H));
+  const key=JSON.stringify([nav,r.id,S.photo.label,W,H,S.regions.map(z=>[z.id,z.label,z.shape,z.parent,z.group,z.placed,z.cluster,z.members])]);
   if(key!==v.key){v.key=key;
     v.q('.vwt').textContent=secName(r);if(v.tab)v.host.ownerDocument.title=secName(r)+' · '+docTitle();
     v.q('[data-v=nav]').setAttribute('aria-pressed',String(nav));v.q('.vwlist').hidden=!nav;v.q('.vwlist').style.display=nav?'':'none';
@@ -2764,7 +2902,7 @@ for(const k in PIC){let g=null;const f=PIC[k].f,G=f.querySelector('figcaption'),
   const end=()=>{if(g){g=null;padPrefs(true);}};G.addEventListener('pointerup',end);G.addEventListener('pointercancel',end);
   G.addEventListener('dblclick',()=>{PAD[pos]=null;padPrefs(true);});}
 $('#padImg').onload=()=>layPics();
-addEventListener('resize',()=>{if(padOpen())layPics();});
+addEventListener('resize',()=>{if(padOpen())flowKeep(()=>{tocShow();layPics();});});
 /* a close-up of one zone, with what lies outside its shape toned down */
 function zoneCrop(im,r,size){
   const W=im.naturalWidth||S.img.w,H=im.naturalHeight||S.img.h,b=bbox(r.shape);let x0=b[0]*W,y0=b[1]*H,x1=b[2]*W,y1=b[3]*H;
@@ -2778,9 +2916,9 @@ function zoneCrop(im,r,size){
 /* keys while the pad is open; returns true when the rest of the app should ignore the key */
 function padKeys(e){
   if(!padOpen()||dlg.open)return false;const mod=e.ctrlKey||e.metaKey;
-  if(e.key==='Escape'&&!e.isComposing){e.preventDefault();if(padPops()||dropPics()){edFocus();return true;}if(pseudoFS){exitFS();return true;}closePad();return true;}
+  if(e.key==='Escape'&&!e.isComposing){e.preventDefault();if(tocDrag&&tocDrag.on){tocEnd(false);return true;}if(tocNarrow){tocSet(false);return true;}if($('#padToc').contains(document.activeElement)){$('#padQ').value='';padSections();edFocus();return true;}if(padPops()||dropPics()){edFocus();return true;}if(pseudoFS){exitFS();return true;}closePad();return true;}
   if(mod&&e.key==='Enter'){e.preventDefault();padStep(e.shiftKey?-1:1);return true;}
-  if(mod&&(e.code==='Slash'||e.key==='/'||e.key==='?')){e.preventDefault();if(isPhoto(cur())){openView();return true;}const k=e.shiftKey?'all':'zone';setPic(k,PIC[k].f.hidden);return true;}
+  if(mod&&(e.code==='Slash'||e.key==='/'||e.key==='?')){e.preventDefault();if(isPhoto(atR())){openView();return true;}const k=e.shiftKey?'all':'zone';setPic(k,PIC[k].f.hidden);return true;}
   if(mod&&e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='f'){e.preventDefault();$('#padFmtBtn').click();return true;}
   return !(mod&&!e.altKey&&!e.shiftKey&&/^[sep]$/i.test(e.key)); /* save, export and print still work */
 }
