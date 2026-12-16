@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <script>document.documentElement.className='js'</script>
 <title>A Thousand Words Worth</title>
-<meta name="description" content="A Thousand Words Worth: annotate any photo. Draw boxes, outlines or points on an image and attach a note, paragraph or essay to each zone. Import zones from Claude, ChatGPT or Gemini with built-in prompts. Runs entirely in your browser; your photos never leave your device.">
+<meta name="description" content="A Thousand Words Worth: annotate any photo. Draw boxes, outlines or points on an image and attach a note, paragraph or essay to each detail. Import details from Claude, ChatGPT or Gemini with built-in prompts. Runs entirely in your browser; your photos never leave your device.">
 <meta property="og:title" content="A Thousand Words Worth">
-<meta property="og:description" content="Annotate any photo with notes and essays, by hand or with AI-generated zones. Private, in-browser, free.">
+<meta property="og:description" content="Annotate any photo with notes and essays, by hand or with AI-generated details. Private, in-browser, free.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23c8372d%27/%3E%3Crect x=%277%27 y=%277%27 width=%2718%27 height=%2718%27 rx=%272%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%272.5%27 stroke-dasharray=%274 3%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%273%27 fill=%27%23fff%27/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
@@ -95,6 +95,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <button type="button" role="menuitem" data-cmd="liteSave" data-lite data-edit>Save<kbd>Ctrl+S</kbd></button>
           <button type="button" role="menuitem" data-cmd="liteSaveAs" data-lite data-edit>Save as…</button>
           <button type="button" role="menuitem" data-cmd="liteOpen" data-lite data-edit>Open in the full app</button>
+          <button type="button" role="menuitem" data-cmd="welcome" data-full>Welcome page</button>
           <button type="button" role="menuitem" data-cmd="open" data-full>Open a photo or shared page…<kbd>Ctrl+O</kbd></button>
           <button type="button" role="menuitem" data-cmd="openProject" data-full>Open a project or shared page…</button>
           <button type="button" role="menuitem" data-cmd="save" data-full data-needimg>Save project<kbd>Ctrl+S</kbd></button>
@@ -102,17 +103,17 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <button type="button" role="menuitem" data-cmd="print" data-needimg>Print or save as PDF…<kbd>Ctrl+P</kbd></button>
           <hr data-full>
           <button type="button" role="menuitem" data-cmd="import" data-full data-edit>Import an AI reply…</button>
-          <button type="button" role="menuitem" data-cmd="clear" data-full data-edit class="mdanger">Delete all zones…</button>
+          <button type="button" role="menuitem" data-cmd="clear" data-full data-edit class="mdanger">Delete all details…</button>
         </div></div>
       <div class="menu" data-edit><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">Edit</button>
         <div class="mlist" role="menu" hidden>
           <button type="button" role="menuitem" data-cmd="undo" id="undoBtn">Undo<kbd>Ctrl+Z</kbd></button>
           <button type="button" role="menuitem" data-cmd="redo" id="redoBtn">Redo<kbd>Ctrl+Shift+Z</kbd></button>
           <hr>
-          <button type="button" role="menuitem" data-cmd="dup" data-full data-needsel>Duplicate zone<kbd>Ctrl+D</kbd></button>
-          <button type="button" role="menuitem" data-cmd="del" data-needsel>Delete zone<kbd>Del</kbd></button>
+          <button type="button" role="menuitem" data-cmd="dup" data-full data-needsel>Duplicate detail<kbd>Ctrl+D</kbd></button>
+          <button type="button" role="menuitem" data-cmd="del" data-needsel>Delete detail<kbd>Del</kbd></button>
           <button type="button" role="menuitem" data-cmd="snap" data-full data-needimg>Snap outlines to edges in the photo</button>
-          <button type="button" role="menuitem" data-cmd="group" data-full data-needmulti>Group selected zones<kbd>Ctrl+G</kbd></button>
+          <button type="button" role="menuitem" data-cmd="group" data-full data-needmulti>Group selected details<kbd>Ctrl+G</kbd></button>
         </div></div>
       <div class="menu"><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">View</button>
         <div class="mlist" role="menu" hidden>
@@ -126,12 +127,12 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <button type="button" role="menuitem" data-cmd="panel" id="mPanel">Hide notes panel<kbd>\</kbd></button>
           <button type="button" role="menuitem" data-cmd="wide" data-full>Wider notes panel</button>
           <hr>
-          <button type="button" role="menuitemcheckbox" data-cmd="outlines">Zone outlines</button>
-          <button type="button" role="menuitem" data-cmd="labels">Cycle zone labels</button>
+          <button type="button" role="menuitemcheckbox" data-cmd="outlines">Detail outlines</button>
+          <button type="button" role="menuitem" data-cmd="labels">Cycle detail labels</button>
           <button type="button" role="menuitem" data-cmd="map" data-needimg>Line-drawing map: off, on, only<kbd>M</kbd></button>
-          <button type="button" role="menuitemcheckbox" data-cmd="spot">Spotlight the selected zone</button>
+          <button type="button" role="menuitemcheckbox" data-cmd="spot">Spotlight the selected detail</button>
           <button type="button" role="menuitem" data-cmd="fit">Fit photo to window</button>
-          <button type="button" role="menuitem" data-cmd="fitZone" data-needzone>Fit selected zone to window<kbd>Z</kbd></button>
+          <button type="button" role="menuitem" data-cmd="fitZone" data-needzone>Fit selected detail to window<kbd>Z</kbd></button>
           <hr>
           <button type="button" role="menuitem" data-cmd="look">Appearance: textures and photo corners…</button>
         </div></div>
@@ -161,9 +162,9 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
       <button type="button" id="modeView" aria-pressed="false">View</button>
     </div>
     <button class="btn" id="exportBtn" type="button" data-full>Export…</button>
-    <button class="btn" id="liteOpen" type="button" data-lite data-edit title="Continue in A Thousand Words Worth, with every zone, AI and export tool. Nothing is uploaded">Open in the full app</button>
+    <button class="btn" id="liteOpen" type="button" data-lite data-edit title="Continue in A Thousand Words Worth, with every detail, AI and export tool. Nothing is uploaded">Open in the full app</button>
     <button class="btn" id="liteSave" type="button" data-lite data-edit title="Save the page with your changes in it (Ctrl+S). Send that file to share them">Save</button>
-    <button class="btn primary" id="writeBtn" type="button" data-edit title="Write about the selected zone in the writing pad (W)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10.8 2.2l3 3L5.5 13.5l-3.8.8.8-3.8z"/></svg>Write</button>
+    <button class="btn primary" id="writeBtn" type="button" data-edit title="Write about the selected detail in the writing pad (W)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10.8 2.2l3 3L5.5 13.5l-3.8.8.8-3.8z"/></svg>Write</button>
   </header>
 
   <main class="main" id="main">
@@ -245,12 +246,12 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
       <div class="overlay zoomc" role="toolbar" aria-label="View options">
         <button class="btn" type="button" id="zOut" aria-label="Zoom out">&minus;</button>
         <button class="btn" type="button" id="zFit" title="Fit the photo to the window"><span id="zLbl">Fit</span></button>
-        <button class="btn" type="button" id="zZone" title="Fit the selected zone to the window (Z). Press again to see the whole photo" disabled>Zone</button>
+        <button class="btn" type="button" id="zZone" title="Fit the selected detail to the window (Z). Press again to see the whole photo" disabled>Detail</button>
         <button class="btn" type="button" id="zIn" aria-label="Zoom in">+</button>
-        <button class="btn" type="button" id="tOutline" data-full aria-pressed="true" title="Show zone outlines">Outlines</button>
-        <button class="btn" type="button" id="tLabels" title="Cycle zone labels">Labels: numbers</button>
-        <button class="btn" type="button" id="tMap" data-full title="Numbered line drawing of the zones: over the photo, then only the drawing (M)">Map: off</button>
-        <button class="btn" type="button" id="tSpot" data-full aria-pressed="true" title="Dim everything except the selected zone">Spotlight</button>
+        <button class="btn" type="button" id="tOutline" data-full aria-pressed="true" title="Show detail outlines">Outlines</button>
+        <button class="btn" type="button" id="tLabels" title="Cycle detail labels">Labels: numbers</button>
+        <button class="btn" type="button" id="tMap" data-full title="Numbered line drawing of the details: over the photo, then only the drawing (M)">Map: off</button>
+        <button class="btn" type="button" id="tSpot" data-full aria-pressed="true" title="Dim everything except the selected detail">Spotlight</button>
         <button class="btn fsb" type="button" id="fsPhoto" title="Show the photo full screen (F)"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg><span>Full screen</span></button>
       </div>
       </div>
@@ -367,32 +368,32 @@ summary{cursor:pointer;font-weight:500}
 
       <div class="pane on" id="tab-notes" role="tabpanel" aria-labelledby="tb-notes">
         <div class="listbox">
-          <div class="listhead"><input id="q" type="search" placeholder="Filter zones" aria-label="Filter zones"><span id="count" class="muted"></span></div>
+          <div class="listhead"><input id="q" type="search" placeholder="Filter details" aria-label="Filter details"><span id="count" class="muted"></span></div>
           <div class="photorow"><button type="button" class="item" id="photoRow" title="The Big Picture: read or write about the photo as a whole"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="1" width="14" height="12" rx="1.6"/><path d="M1.5 11l4-4.5 3 3 2-2 4 4"/><circle cx="11" cy="4.3" r="1.1"/></svg><span class="itx" id="photoName"></span><span class="chip" id="photoHas" title="Has a note">note</span><span class="chip bigname" id="photoChip"></span></button></div>
           <ul class="list" id="list"></ul>
         </div>
         <div class="editor" id="editor">
           <div id="multiBar" hidden><p style="margin:4px 0 10px" id="multiTxt"></p>
             <div class="row"><button class="btn sm primary" id="groupBtn" type="button">Group them <kbd>Ctrl+G</kbd></button><button class="btn sm" id="multiClear" type="button">Clear selection</button></div>
-            <p class="muted" style="margin:10px 0 0">Shift-click or Cmd/Ctrl-click zones on the photo or in the list to add or remove them.</p></div>
+            <p class="muted" style="margin:10px 0 0">Shift-click or Cmd/Ctrl-click details on the photo or in the list to add or remove them.</p></div>
           <div id="edForm" hidden>
             <div class="field" id="noteField">
-              <div class="row"><span class="lbl" id="noteLbl">Note</span><span class="muted" id="wc"></span><span class="spacer"></span><button type="button" class="btn sm primary" id="padBtn" title="Open this note in the writing pad (W, or Enter with the zone selected)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10.8 2.2l3 3L5.5 13.5l-3.8.8.8-3.8z"/></svg>Write in full window</button></div>
+              <div class="row"><span class="lbl" id="noteLbl">Note</span><span class="muted" id="wc"></span><span class="spacer"></span><button type="button" class="btn sm primary" id="padBtn" title="Open this note in the writing pad (W, or Enter with the detail selected)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10.8 2.2l3 3L5.5 13.5l-3.8.8.8-3.8z"/></svg>Write in full window</button></div>
               <div id="noteHome"><div class="ed" id="padNote" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note" spellcheck="true" data-empty="Start writing…"></div></div>
             </div>
-            <div class="field"><label for="fLabel" id="labelLbl">Label</label><input type="text" id="fLabel" placeholder="Short name for this zone"></div>
+            <div class="field"><label for="fLabel" id="labelLbl">Label</label><input type="text" id="fLabel" placeholder="Short name for this detail"></div>
             <div id="attrs">
             <div class="row" style="margin-bottom:12px">
               <div class="field" style="flex:1;min-width:130px;margin:0"><label for="fCat">Category</label><input type="text" id="fCat" list="cats" placeholder="person, animal, object..."><datalist id="cats"><option>person</option><option>animal</option><option>object</option><option>text</option><option>area</option><option>other</option></datalist></div>
               <div class="field" style="flex:1.4;min-width:140px;margin:0"><label for="fTags">Tags (comma separated)</label><input type="text" id="fTags" placeholder="front row, family"></div>
             </div>
-            <div class="field full-zone"><label for="fParent">Inside zone</label><select id="fParent"></select><p class="warn" id="outWarn" hidden></p>
-              <div class="row" style="gap:6px;margin-top:8px;flex-wrap:nowrap"><input type="checkbox" id="fSuper"><span><label for="fSuper">Group</label> <span class="muted">(lettered A, B, C when it is not inside another zone)</span></span></div>
-              <div class="row" id="clusterRow" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><input type="checkbox" id="fCluster"><span><label for="fCluster">Show as a cluster</label> <span class="muted">(no box of its own: its zones keep their numbers, show in the group's colour and can be in other groups too)</span></span></div>
+            <div class="field full-zone"><label for="fParent">Inside detail</label><select id="fParent"></select><p class="warn" id="outWarn" hidden></p>
+              <div class="row" style="gap:6px;margin-top:8px;flex-wrap:nowrap"><input type="checkbox" id="fSuper"><span><label for="fSuper">Group</label> <span class="muted">(lettered A, B, C when it is not inside another detail)</span></span></div>
+              <div class="row" id="clusterRow" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><input type="checkbox" id="fCluster"><span><label for="fCluster">Show as a cluster</label> <span class="muted">(no box of its own: its details keep their numbers, show in the group's colour and can be in other groups too)</span></span></div>
               <p class="muted" id="grpInfo" style="margin:8px 0 0" hidden></p></div>
-            <div class="field"><span class="lbl">Colour</span><div class="row" id="swatches" role="group" aria-label="Zone colour"></div></div>
+            <div class="field"><span class="lbl">Colour</span><div class="row" id="swatches" role="group" aria-label="Detail colour"></div></div>
             </div>
-            <div class="row" id="zoneBtns"><button class="btn sm" data-full id="subBtn" type="button" title="Draw a zone inside this one, numbered under it">Add subzone</button><button class="btn sm" data-full id="dupBtn" type="button">Duplicate <kbd>Ctrl+D</kbd></button><button class="btn sm danger" id="delBtn" type="button">Delete <kbd>Del</kbd></button><span class="mono muted" data-full id="geo"></span></div>
+            <div class="row" id="zoneBtns"><button class="btn sm" data-full id="subBtn" type="button" title="Draw a detail inside this one, numbered under it">Add a detail inside</button><button class="btn sm" data-full id="dupBtn" type="button">Duplicate <kbd>Ctrl+D</kbd></button><button class="btn sm danger" id="delBtn" type="button">Delete <kbd>Del</kbd></button><span class="mono muted" data-full id="geo"></span></div>
           </div>
           <div id="vwForm" hidden>
             <h2 class="vh" id="vLabel"></h2>
@@ -413,16 +414,16 @@ summary{cursor:pointer;font-weight:500}
       <div class="pane" id="tab-data" role="tabpanel" aria-labelledby="tb-data">
         <div class="scroll">
           <section class="sec">
-            <h3>Import zones from an AI reply</h3>
+            <h3>Import details from an AI reply</h3>
             <p class="muted" style="margin:0 0 8px">Paste the model's whole reply or just its JSON. Prose around the JSON, code fences and trailing commas are handled.</p>
             <textarea id="impText" rows="7" class="out" placeholder='{"schema":"photo-annotations/1","regions":[ ... ]}'></textarea>
             <div class="row" style="margin-top:8px">
               <select id="impMode" style="width:auto" aria-label="How to merge">
-                <option value="add">Add to existing zones</option>
-                <option value="update">Update existing zones by id (notes, labels)</option>
-                <option value="replace">Replace all zones</option>
+                <option value="add">Add to existing details</option>
+                <option value="update">Update existing details by id (notes, labels)</option>
+                <option value="replace">Replace all details</option>
               </select>
-              <label class="row" style="gap:4px"><input type="checkbox" id="impGeo"> also move/reshape matched zones</label>
+              <label class="row" style="gap:4px"><input type="checkbox" id="impGeo"> also move/reshape matched details</label>
             </div>
             <div class="row" style="margin-top:8px"><button class="btn primary" id="impBtn" type="button">Import</button><button class="btn" id="impFileBtn" type="button">Load a .json file</button><input type="file" id="impFile" accept=".json,application/json,text/plain" hidden></div>
             <div class="status" id="impStatus" role="status" aria-live="polite"></div>
@@ -432,7 +433,7 @@ summary{cursor:pointer;font-weight:500}
             <p style="margin:0 0 8px"><button class="btn primary" id="exDlgBtn" type="button" style="white-space:normal;text-align:left">Export… shareable page, PDF, Word, map, picture, Markdown</button></p>
             <p class="muted" style="margin:0 0 8px">Or produce a file here to copy or download:</p>
             <div class="grid2">
-              <button class="btn" id="exJson" type="button">Zones as JSON</button>
+              <button class="btn" id="exJson" type="button">Details as JSON</button>
               <button class="btn" id="exProject" type="button">Project JSON with image</button>
               <button class="btn" id="exHtml" type="button">Standalone page .html</button>
               <button class="btn" id="exMd" type="button">All notes as Markdown</button>
@@ -443,7 +444,7 @@ summary{cursor:pointer;font-weight:500}
           </section>
           <section class="sec">
             <h3>Clear</h3>
-            <button class="btn danger" id="clearBtn" type="button">Delete all zones</button>
+            <button class="btn danger" id="clearBtn" type="button">Delete all details</button>
             <p class="muted" style="margin:8px 0 0">Your work is saved automatically in this browser only. Export to keep a copy elsewhere.</p>
           </section>
         </div>
@@ -461,17 +462,17 @@ summary{cursor:pointer;font-weight:500}
             <select id="pTask">
               <option value="people">Every person</option><option value="silhouettes">Silhouettes of people and pets (line-drawing map)</option><option value="animals">Every animal</option><option value="objects">Objects</option>
               <option value="text">Text, signs and labels</option><option value="scene">Areas of interest in the scene</option>
-              <option value="custom">Something else (describe below)</option><option value="update">Write notes for the zones I already drew</option>
+              <option value="custom">Something else (describe below)</option><option value="update">Write notes for the details I already drew</option>
               <option value="spec">Format spec only, for custom instructions</option>
             </select></div>
           <div class="field"><label for="pFocus" id="pFocusLbl">Narrow it down (optional)</label><input type="text" id="pFocus" placeholder="e.g. back row only, or chairs and windows"></div>
-          <label class="row" id="pKeepRow" style="gap:6px;margin-bottom:12px;flex-wrap:nowrap" hidden><input type="checkbox" id="pKeep" checked><span>Trace the zones I already have <span class="muted">(keeps their numbers, labels and notes)</span></span></label>
+          <label class="row" id="pKeepRow" style="gap:6px;margin-bottom:12px;flex-wrap:nowrap" hidden><input type="checkbox" id="pKeep" checked><span>Trace the details I already have <span class="muted">(keeps their numbers, labels and notes)</span></span></label>
           <div class="row" id="pShapeRow">
             <div class="field" style="flex:1;min-width:120px"><label for="pShape">Outlines</label><select id="pShape"><option value="box">Boxes</option><option value="both">Boxes and polygons</option></select></div>
             <div class="field" style="flex:1;min-width:120px"><label for="pNote">Notes</label><select id="pNote"><option value="none">No notes</option><option value="line" selected>One line</option><option value="para">A paragraph</option><option value="essay">An essay</option></select></div>
           </div>
           <div class="field"><label for="pCtx">Context for the model (optional)</label><textarea id="pCtx" rows="3" placeholder="Occasion, place, date, names you know. Example: Family reunion, Florida, November 2010. Front row left to right: ..."></textarea></div>
-          <label class="row" style="gap:6px;margin-bottom:6px;flex-wrap:nowrap"><input type="checkbox" id="pVerify" checked><span>Ask it to draw and check its own zones if it can run code</span></label>
+          <label class="row" style="gap:6px;margin-bottom:6px;flex-wrap:nowrap"><input type="checkbox" id="pVerify" checked><span>Ask it to draw and check its own details if it can run code</span></label>
           <label class="row" style="gap:6px;margin-bottom:12px;flex-wrap:nowrap"><input type="checkbox" id="pGrid"><span>I will also attach the grid copy of the photo (more precise)</span></label>
           <textarea id="pOut" class="out" rows="12" readonly aria-label="Generated prompt"></textarea>
           <div class="row" style="margin-top:8px"><button class="btn primary" id="pCopy" type="button">Copy prompt, then photo</button><button class="btn" id="pGridBtn" type="button">Make grid copy of photo</button><button class="btn" id="pToImport" type="button">Go to Import</button></div>
@@ -575,8 +576,8 @@ summary{cursor:pointer;font-weight:500}
     <button type="button" class="pbtn" id="ppSec" aria-expanded="false" aria-controls="padToc" title="Show or fold away the list of sections">Sections</button>
     <div class="pwrap" id="phWrap"><button type="button" class="pbtn menu-v" id="padPhoto" aria-expanded="false" aria-controls="popPhoto">Photo</button>
       <div class="ppop" id="popPhoto" hidden>
-        <div class="phrow zonly"><span>This zone</span><button type="button" class="btn sm" data-ph="show" data-pic="zone" title="Show this zone’s part of the photo (Ctrl+/)">Show</button><button type="button" class="btn sm" data-ph="pin" data-pic="zone" title="Show it and keep it open while you write and move between sections">Pin</button></div>
-        <div class="phrow zonly"><span class="bigname"></span><button type="button" class="btn sm" data-ph="show" data-pic="all" title="Show the whole photo with this zone lit (Ctrl+Shift+/)">Show</button><button type="button" class="btn sm" data-ph="pin" data-pic="all" title="Show it and keep it open while you write and move between sections">Pin</button></div>
+        <div class="phrow zonly"><span>This detail</span><button type="button" class="btn sm" data-ph="show" data-pic="zone" title="Show this detail’s part of the photo (Ctrl+/)">Show</button><button type="button" class="btn sm" data-ph="pin" data-pic="zone" title="Show it and keep it open while you write and move between sections">Pin</button></div>
+        <div class="phrow zonly"><span class="bigname"></span><button type="button" class="btn sm" data-ph="show" data-pic="all" title="Show the whole photo with this detail lit (Ctrl+Shift+/)">Show</button><button type="button" class="btn sm" data-ph="pin" data-pic="all" title="Show it and keep it open while you write and move between sections">Pin</button></div>
         <div class="row" style="gap:6px"><button type="button" class="btn sm" id="vwBig" title="A large view over the page, with zoom and navigation">Open large</button><button type="button" class="btn sm" id="phWin" title="The same view in a browser tab of its own, for a second screen. It follows the section you are writing">Open in a new tab</button></div>
         <p class="muted zonly" style="margin:10px 0 0;font-size:12.5px">Pinned pictures stay open while you write. On the whole picture, click anyone to go to their section.</p>
       </div></div>
@@ -601,7 +602,7 @@ summary{cursor:pointer;font-weight:500}
     <i class="bar wr" aria-hidden="true"></i>
     <div class="padend"><div class="pwrap"><button type="button" class="pbtn menu-v" id="ppEx" aria-expanded="false" aria-controls="popEx">Export</button>
       <div class="ppop exmenu" id="popEx" hidden>
-        <button type="button" data-lite data-ex="open"><b>Open in the full app</b><span>With every zone, AI and export tool. Nothing is uploaded</span></button>
+        <button type="button" data-lite data-ex="open"><b>Open in the full app</b><span>With every detail, AI and export tool. Nothing is uploaded</span></button>
         <button type="button" data-lite data-ex="saveas"><b>Save as…</b><span>A copy of this page with your changes in it</span></button>
         <button type="button" data-full data-ex="html"><b>Shareable page</b><span>Anyone can read it, and write in it if you allow that</span></button>
         <button type="button" data-full data-ex="doc"><b>Clickable document</b><span>A web page: click a number to go to its section</span></button>
@@ -626,12 +627,12 @@ summary{cursor:pointer;font-weight:500}
     <button type="button" class="pbtn" data-fm="hr" title="Dividing line">Divider</button><i class="bar"></i>
     <button type="button" class="pbtn" id="fmUndo" title="Undo (Ctrl+Z)">Undo</button><button type="button" class="pbtn" id="fmRedo" title="Redo (Ctrl+Shift+Z)">Redo</button>
   </div>
-  <figure class="padpic" id="padAll" data-pic="all" hidden><canvas id="padAllCv" role="img" aria-label="The Big Picture: the photo with this section’s zone lit. Click a zone to go to its section."></canvas><figcaption><span class="itx bigname"></span><button type="button" class="pbtn" data-ph="big" data-pic="all" title="A large view with zoom and navigation">Large</button><button type="button" class="pbtn" data-ph="pin" data-pic="all">Pin</button><button type="button" class="pbtn" data-ph="x" data-pic="all" aria-label="Close The Big Picture">×</button></figcaption></figure>
+  <figure class="padpic" id="padAll" data-pic="all" hidden><canvas id="padAllCv" role="img" aria-label="The Big Picture: the photo with this section’s detail lit. Click a detail to go to its section."></canvas><figcaption><span class="itx bigname"></span><button type="button" class="pbtn" data-ph="big" data-pic="all" title="A large view with zoom and navigation">Large</button><button type="button" class="pbtn" data-ph="pin" data-pic="all">Pin</button><button type="button" class="pbtn" data-ph="x" data-pic="all" aria-label="Close The Big Picture">×</button></figcaption></figure>
   <figure class="padpic" id="padPic" data-pic="zone" hidden><img id="padImg" alt=""><figcaption><span class="itx" id="padCap"></span><button type="button" class="pbtn" data-ph="pin" data-pic="zone" title="Keep the picture open while you write and move between sections">Pin</button><button type="button" class="pbtn" data-ph="x" data-pic="zone" aria-label="Close the picture">×</button></figcaption></figure>
   <div class="padbody"><aside class="padtoc" id="padToc" aria-label="Sections" hidden>
     <div class="tochead"><input type="search" id="padQ" placeholder="Find a section" aria-label="Find a section"><button type="button" class="pbtn" id="tocFold" aria-label="Fold the list of sections away" title="Fold away">«</button></div>
     <ul class="list" id="padList"></ul><p class="tocmsg" id="tocMsg" role="status"></p></aside>
-  <div class="padscroll" id="padScroll"><figure class="padhero" id="padHero"><canvas id="padHeroCv" role="img" aria-label="The photo. Click a zone to go to its section."></canvas><button type="button" class="pbtn" data-ph="big" data-pic="all" title="A large view with zoom and navigation">Large</button></figure><div id="flowPre"></div><div class="padcol" id="padCol">
+  <div class="padscroll" id="padScroll"><figure class="padhero" id="padHero"><canvas id="padHeroCv" role="img" aria-label="The photo. Click a detail to go to its section."></canvas><button type="button" class="pbtn" data-ph="big" data-pic="all" title="A large view with zoom and navigation">Large</button></figure><div id="flowPre"></div><div class="padcol" id="padCol">
     <p class="padnum"><span class="dot" id="padDot"></span><span id="padNum"></span></p><input class="padname" id="padName" type="text" maxlength="80" autocomplete="off" aria-label="Name of this section" title="Click to rename this section">
     <textarea class="padtitle" id="padTitle" rows="1" placeholder="Untitled" aria-label="Section title"></textarea>
   </div><div id="flowPost"></div></div>
@@ -671,6 +672,44 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   .hint{display:none}
 }
 </style>
+
+<style>
+/* Welcome: the front door. A question, one big button, the privacy promise, and what is already on this device. */
+.welcome{position:fixed;inset:0;z-index:45;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--panel);background-image:var(--ptex,none);color:var(--ink)}
+.welcome .wl{display:flex;flex-direction:column;justify-content:center;gap:22px;padding:clamp(28px,6vw,96px)}
+.welcome .wbrand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:17px}
+.welcome h1{font-family:var(--serif);font-weight:600;font-size:clamp(34px,4.6vw,60px);line-height:1.04;margin:0;max-width:13ch;letter-spacing:-.01em}
+.welcome .wsub{font-size:18px;color:var(--muted);margin:0;max-width:34ch;font-family:var(--serif);line-height:1.5}
+.wdrop{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:22px;border:2px dashed var(--line);border-radius:16px;background:var(--bg);max-width:520px}
+.wdrop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--bg))}
+.wdrop .btn.primary{font-size:17px;padding:12px 24px;border-radius:999px}
+.wlinks{display:flex;flex-wrap:wrap;gap:6px 22px}
+.wlinks button{border:0;background:none;padding:6px 0;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;cursor:pointer;font-size:15px}
+.wlinks button:hover{text-decoration-color:var(--accent)}
+.wpriv{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;margin:0}
+.welcome .wr{background:var(--stage);background-image:var(--dtex,none);color:#ece5db;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:clamp(28px,5vw,72px)}
+.wr .whead{color:#b3aa9f;font-size:14px;margin:0}
+.wshelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px}
+.wcard{display:flex;flex-direction:column;text-align:left;border:0;padding:0;border-radius:12px;overflow:hidden;background:#221e1b;color:#ece5db;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.wcard img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#2a2521}
+.wcard span{padding:12px 14px;font-size:13px;color:#a79f95}
+.wcard b{display:block;font-family:var(--serif);font-size:17px;font-weight:600;color:#f6f1ea;margin-bottom:2px}
+.wcard.new{background:none;border:2px dashed #4a423c;box-shadow:none;align-items:center;justify-content:center;min-height:180px;color:#b3aa9f;font-size:15px}
+.wcard:hover{outline:2px solid var(--accent);outline-offset:2px}
+.wcard:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (max-width:820px){.welcome{grid-template-columns:minmax(0,1fr);overflow:auto}.welcome .wr{padding-bottom:40px}}
+</style>
+<section class="welcome" id="welcome" aria-label="Welcome" hidden>
+  <div class="wl">
+    <div class="wbrand"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#c8372d"/><rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="#fff" stroke-width="2.4"/></svg>A Thousand Words Worth</div>
+    <h1>What is your photo trying to tell you?</h1>
+    <p class="wsub">Mark the people, places and things in a picture, and write down what each one brings back.</p>
+    <div class="wdrop" id="wDrop"><button type="button" class="btn primary" id="wOpen">Choose a photo</button><span class="muted">or drop one here</span></div>
+    <div class="wlinks"><button type="button" id="wProj">Open a saved story or shared page</button><button type="button" id="wSample">Try it with a sample</button><button type="button" id="wHelp">How it works</button></div>
+    <p class="wpriv"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>Your photos and words stay on this device. Nothing is uploaded.</p>
+  </div>
+  <div class="wr"><p class="whead">On this device</p><div class="wshelf" id="wShelf"></div></div>
+</section>
 <dialog id="vwDlg" aria-label="The Big Picture"></dialog>
 <dialog id="dlg" aria-labelledby="dlgT"><h2 class="dh" id="dlgT"></h2><div class="db" id="dlgB"></div><div class="df" id="dlgF"></div></dialog>
 <div class="tip" id="tip" hidden></div>
@@ -709,7 +748,7 @@ const secDefault='The Big Picture',bigName=()=>S.photo.sec.trim()||secDefault;
 function setPhoto(p){const t=v=>typeof v==='string'?v:'';p=p&&typeof p==='object'?p:{};S.photo.label=t(p.label)||t(p.title);S.photo.note=t(p.note);S.photo.sec=t(p.sec)||t(p.section);ED.id=null;}
 const sections=()=>[{r:S.photo,n:'',d:0},...zoneTree()];
 const hasWork=()=>!S.sample&&(S.regions.length>0||photoSaid());
-const zoneCount=()=>S.regions.length+(S.regions.length===1?' zone':' zones');
+const zoneCount=()=>S.regions.length+(S.regions.length===1?' detail':' details');
 
 /* ---------- subzones ----------
    A zone may name another zone as its parent (optional "parent" key, any depth; older files have none).
@@ -780,7 +819,7 @@ const isCluster=r=>!!r&&r.group===true&&r.cluster===true;
 const members=r=>isCluster(r)&&Array.isArray(r.members)?r.members.map(byId).filter(z=>z&&!isCluster(z)):[];
 const groupsOf=z=>S.regions.filter(g=>isCluster(g)&&members(g).includes(z));
 const sortNums=a=>a.sort((x,y)=>x.localeCompare(y,undefined,{numeric:true}));
-const chipsOf=r=>[r.category,...r.tags,...(isCluster(r)&&members(r).length?['zones '+sortNums(members(r).map(numOf)).join(', ')]:[])].filter(Boolean);
+const chipsOf=r=>[r.category,...r.tags,...(isCluster(r)&&members(r).length?['details '+sortNums(members(r).map(numOf)).join(', ')]:[])].filter(Boolean);
 function syncClusters(){
   for(const r of S.regions)if(isCluster(r)){const m=members(r);if(!m.length)continue;const b=groupBox(m.map(z=>z.shape)),pd=0.01;
     const x=Math.max(0,b[0]-pd),y=Math.max(0,b[1]-pd);r.shape={type:'box',x:rd(x,4),y:rd(y,4),w:rd(Math.min(1,b[2]+pd)-x,4),h:rd(Math.min(1,b[3]+pd)-y,4)};}
@@ -895,7 +934,7 @@ const TEX=(()=>{
   return {
     dark:{none:['Plain',''],grain:['Film grain',u(sv(200,nz('a','.9',2,1,LT+'0 0 0 .55 -.27')))],
       cloth:['Book cloth',u(sv(480,nz('a','0.0125 .9',2,3,LT+'0 0 0 .28 -.11')+nz('b','.9 0.0125',2,7,LT+'0 0 0 .28 -.11')))],
-      album:['Album page',u(sv(400,nz('a','.0075',3,4,'0 0 0 0 1 0 0 0 0 .94 0 0 0 0 .86 0 0 0 .3 -.1')+nz('b','.75',1,1,'0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .3 -.14')))]},
+      album:['Album page',u(sv(200,nz('b','.75',1,1,'0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .3 -.14')))+','+u(sv(1200,nz('a','.0075',3,4,'0 0 0 0 1 0 0 0 0 .94 0 0 0 0 .86 0 0 0 .22 -.07')))]},
     paper:{none:['Plain',''],fine:['Fine paper',u(sv(200,nz('a','.8',2,1,DK+'0 0 0 .5 -.16')))],
       rag:['Cotton rag',u(sv(400,nz('a','.02',4,9,'0 0 0 0 .55 0 0 0 0 .47 0 0 0 0 .36 0 0 0 .3 -.09')+nz('b','.06 .5',2,2,'0 0 0 0 .5 0 0 0 0 .42 0 0 0 0 .32 0 0 0 .22 -.07','turbulence')))],
       laid:['Laid paper',u(sv(240,nz('a','.7',2,1,DK+'0 0 0 .45 -.15')+`<g stroke='#a08f78' stroke-opacity='.2'>${lines}</g><g stroke='#a08f78' stroke-opacity='.22'><path d='M60 0V240M180 0V240'/></g>`))]}
@@ -940,7 +979,7 @@ async function setImage(url,name,blob,sample){
   const im=await loadHTMLImage(url);
   if(S.img&&S.img.blobUrl)URL.revokeObjectURL(S.img.blobUrl);
   S.img={url,name:name||'image',w:im.naturalWidth,h:im.naturalHeight,blob:blob||null,blobUrl:blob?url:null};
-  S.sample=!!sample;photo.src=url;ED.id=null;
+  S.sample=!!sample;photo.src=url;ED.id=null;if(!sample)hideWelcome();
   canvas.hidden=false;fitView();renderAll();updatePromptUI();
 }
 async function openFile(file){
@@ -951,7 +990,7 @@ async function openFile(file){
   const url=URL.createObjectURL(file);
   try{await loadHTMLImage(url);}catch(e){URL.revokeObjectURL(url);await modal({title:'Could not open that photo',html:'<p style="margin:0">This browser cannot read the file. Try a JPEG or PNG copy. What you had open is unchanged.</p>',buttons:[{label:'OK',value:true,primary:true}]});return;}
   if(hasWork()){
-    const keep=await modal({title:'Open a new image?',html:'<p style="margin:0">You have zones or notes on the current photo. Zones use positions relative to the image, so you can keep everything for a new version of the same photo, or start fresh.</p>',buttons:[{label:'Cancel',value:null},{label:'Start fresh',value:'fresh'},{label:'Keep my work',value:'keep',primary:true}]});
+    const keep=await modal({title:'Open a new image?',html:'<p style="margin:0">You have details or notes on the current photo. Details use positions relative to the image, so you can keep everything for a new version of the same photo, or start fresh.</p>',buttons:[{label:'Cancel',value:null},{label:'Start fresh',value:'fresh'},{label:'Keep my work',value:'keep',primary:true}]});
     if(!keep){URL.revokeObjectURL(url);return;}
     if(keep==='fresh'){setPhoto();S.regions=[];S.sel=null;S.hist=[];S.fut=[];}
   }else{setPhoto();S.regions=[];S.sel=null;S.hist=[];S.fut=[];}
@@ -1132,7 +1171,7 @@ function mapBadges(W,H,k,pick){
   return out;
 }
 function setMap(v){S.map=v;const n=['off','on','only'][v];$('#tMap').textContent='Map: '+n;$('#tMap').setAttribute('aria-pressed',String(!!v));render();
-  if(v&&S.regions.length){const bx=S.regions.filter(r=>!isCluster(r)&&r.shape.type==='box').length;if(bx&&S.mode==='edit')$('#hint').textContent=`${bx===1?'1 zone is':bx+' zones are'} still a plain box (dashed). For real silhouettes, trace with Outline or Lasso, or use the Silhouettes prompt in the Prompts tab.`;}else if(!v)updateTools();}
+  if(v&&S.regions.length){const bx=S.regions.filter(r=>!isCluster(r)&&r.shape.type==='box').length;if(bx&&S.mode==='edit')$('#hint').textContent=`${bx===1?'1 detail is':bx+' details are'} still a plain box (dashed). For real silhouettes, trace with Outline or Lasso, or use the Silhouettes prompt in the Prompts tab.`;}else if(!v)updateTools();}
 $('#tMap').onclick=()=>setMap((S.map+1)%3);
 
 /* Snap outlines to the photo: pull each point of a traced outline to the strongest edge close by, then follow the edges between them.
@@ -1425,9 +1464,9 @@ function addRegion(shape,extra={}){
     for(const z of kids)z.parent=r.id;relink(was);});
   S.tool='select';S.sel=r.id;updateTools();renderAll();setTab('notes');
   const msg=[];
-  if(par&&!forced)msg.push(`Drawn inside ${numOf(par)} ${par.label||'Untitled'}, so this is subzone ${numOf(r)}.`);
-  if(kids.length)msg.push(`It surrounds ${kids.length===1?'1 zone':kids.length+' zones'}, so ${r.group?'it is group '+numOf(r)+' and ':''}${kids.length===1?'that zone is':'they are'} now ${kids.map(numOf).join(', ')}.`);
-  if(msg.length)$('#hint').textContent=msg.join(' ')+' To change that, use Inside zone in the notes panel.';
+  if(par&&!forced)msg.push(`Drawn inside ${numOf(par)} ${par.label||'Untitled'}, so it is numbered ${numOf(r)}, under it.`);
+  if(kids.length)msg.push(`It surrounds ${kids.length===1?'1 detail':kids.length+' details'}, so ${r.group?'it is group '+numOf(r)+' and ':''}${kids.length===1?'that detail is':'they are'} now ${kids.map(numOf).join(', ')}.`);
+  if(msg.length)$('#hint').textContent=msg.join(' ')+' To change that, use Inside detail in the notes panel.';
   /* story first: the cursor goes to the note, so typing (or W) never lands in the name */
   setTimeout(()=>{const f=$('#padNote');if(f&&f.isConnected&&f.offsetParent){f.focus();}else{const l=$('#fLabel');if(l)l.focus();}},30);
 }
@@ -1446,10 +1485,10 @@ function tipHide(){tip.hidden=true;}
 /* ---------- tools / mode ---------- */
 function updateTools(){
   $$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===S.tool)));
-  const hints={select:'Click a zone to select it. Drag to move, drag handles to resize. Double-click an outline edge to add a point.',box:'Drag on the photo to draw a box.',ellipse:'Drag on the photo to draw an ellipse.',polygon:'Click to place points. Click the first point, press Enter or double-click to finish. Backspace removes the last point, Esc cancels.',lasso:'Click on an edge, then trace around the subject: the line snaps to edges and drops anchors as you go. Click to add an anchor, hold Alt for a straight line. Click the first point, press Enter or double-click to finish. Backspace undoes the last anchor, Esc cancels.',point:'Click to drop a point.'};
+  const hints={select:'Click a detail to select it. Drag to move, drag handles to resize. Double-click an outline edge to add a point.',box:'Drag on the photo to draw a box.',ellipse:'Drag on the photo to draw an ellipse.',polygon:'Click to place points. Click the first point, press Enter or double-click to finish. Backspace removes the last point, Esc cancels.',lasso:'Click on an edge, then trace around the subject: the line snaps to edges and drops anchors as you go. Click to add an anchor, hold Alt for a straight line. Click the first point, press Enter or double-click to finish. Backspace undoes the last anchor, Esc cancels.',point:'Click to drop a point.'};
   if(S.sub&&(!byId(S.sub)||S.tool==='select'||S.mode!=='edit'))S.sub=null;
   const sp=byId(S.sub);
-  $('#hint').textContent=S.mode==='view'?'Click a zone to read its note. Left and right arrow keys step through zones.':(sp?`Drawing a subzone of ${numOf(sp)} ${sp.label||'Untitled'}. Esc cancels. `:'')+hints[S.tool];
+  $('#hint').textContent=S.mode==='view'?'Click a detail to read its note. Left and right arrow keys step through details.':(sp?`Drawing a detail inside ${numOf(sp)} ${sp.label||'Untitled'}. Esc cancels. `:'')+hints[S.tool];
   if(S.tool==='lasso'&&S.img&&S.mode==='edit')setTimeout(()=>{edgeMap();if(S.tool==='lasso'&&!EM.cost)$('#hint').textContent='This photo\u2019s pixels cannot be read here, so the lasso draws straight lines like Outline.';},0);
   render();
 }
@@ -1485,7 +1524,7 @@ function renderList(){
   $('#count').textContent=zoneCount();
   $('.photorow').hidden=!S.img||(isRO()&&!photoSaid());$('#photoName').textContent=S.photo.label.trim()||bigName();$('#photoChip').hidden=!S.photo.label.trim();$('#photoHas').hidden=!S.photo.note.trim();
   if(byId(S.sel)||S.multi.length)$('#photoRow').removeAttribute('aria-current');else $('#photoRow').setAttribute('aria-current','true');
-  $('#list').innerHTML=items.map(({r,n,d})=>`<li><button type="button" class="item${S.multi.includes(r.id)?' msel':''}" data-id="${esc(r.id)}" ${r.id===S.sel?'aria-current="true"':''}${d?` style="padding-left:${8+d*18}px"`:''}><span class="dot" style="background:${esc(r.color)}"></span><span class="num">${n}</span><span class="itx">${esc(r.label||'Untitled')}</span>${r.note.trim()?'<span class="chip" title="Has a note">note</span>':''}<span class="chip">${esc(r.category)}</span></button></li>`).join('')||'<li class="muted" style="padding:6px 10px">No zones yet.</li>';
+  $('#list').innerHTML=items.map(({r,n,d})=>`<li><button type="button" class="item${S.multi.includes(r.id)?' msel':''}" data-id="${esc(r.id)}" ${r.id===S.sel?'aria-current="true"':''}${d?` style="padding-left:${8+d*18}px"`:''}><span class="dot" style="background:${esc(r.color)}"></span><span class="num">${n}</span><span class="itx">${esc(r.label||'Untitled')}</span>${r.note.trim()?'<span class="chip" title="Has a note">note</span>':''}<span class="chip">${esc(r.category)}</span></button></li>`).join('')||'<li class="muted" style="padding:6px 10px">No details yet.</li>';
   /* keep the list in step with the photo: when the selection changes, bring its row into view */
   if(S.sel!==listSel&&$('#list').clientHeight){listSel=S.sel;const c=$('#list [aria-current="true"]'),L=$('#list');if(c){const cr=c.getBoundingClientRect(),lr=L.getBoundingClientRect();if(cr.top<lr.top||cr.bottom>lr.bottom)L.scrollTop+=cr.top-lr.top-(L.clientHeight-cr.height)/2;}}
 }
@@ -1505,9 +1544,9 @@ function renderEditor(){
     const cl=S.multi.map(byId).filter(isCluster);$('#groupBtn').firstChild.textContent=cl.length===1?`Add to group ${numOf(cl[0])} `:'Group them ';return;}
   const r=byId(S.sel),view=S.mode==='view',ph=!r&&!!S.img,none=isRO()&&!photoSaid();
   $('#edForm').hidden=view||!(r||ph);$('#vwForm').hidden=!view||!(r||(ph&&!none));$('#edEmpty').hidden=!!r;
-  $('#attrs').hidden=$('#zoneBtns').hidden=!r;$('#labelLbl').textContent=r?'Label':'Name of the photo';$('#fLabel').placeholder=r?'Short name for this zone':plainTitle();
+  $('#attrs').hidden=$('#zoneBtns').hidden=!r;$('#labelLbl').textContent=r?'Label':'Name of the photo';$('#fLabel').placeholder=r?'Short name for this detail':plainTitle();
   $('#noteLbl').textContent=r?'What do you remember?':bigName();padNote.dataset.empty=r?'Who or what is this? What happened here? How does it make you feel?':'The story of the photo: the day, the place, the occasion…';
-  $('#edEmpty').textContent=!S.regions.length&&LITE&&!isRO()?(view?'There are no zones yet. To write about someone or something in the photo, choose Edit at the top and draw a zone on it.':'To write about someone or something in the photo, draw a zone on it with Box, Outline or Point.'):view?(S.regions.length?'Click a zone on the photo, or pick one from the list, to read its note.':''):LITE?'Select a zone to edit it, or draw a new one with Box, Outline or Point.':'Select a zone to edit it, or draw a new one with the Box, Ellipse, Outline, Lasso or Point tool. You can also import zones from an AI model in the Data tab.';
+  $('#edEmpty').textContent=!S.regions.length&&LITE&&!isRO()?(view?'There are no details yet. To write about someone or something in the photo, choose Edit at the top and draw a detail on it.':'To write about someone or something in the photo, draw a detail on it with Box, Outline or Point.'):view?(S.regions.length?'Click a detail on the photo, or pick one from the list, to read its note.':''):LITE?'Select a detail to edit it, or draw a new one with Box, Outline or Point.':'Select a detail to edit it, or draw a new one with the Box, Ellipse, Outline, Lasso or Point tool. You can also import details from an AI model in the Data tab.';
   if(!r){if(!ph)return;
     if(view){$('#vLabel').textContent=docTitle();$('#vChips').innerHTML=`<span class="chip">${esc(bigName())}</span>`;$('#vNote').innerHTML=S.photo.note.trim()?md(S.photo.note):'<p class="muted">Nothing written about the photo yet.</p>';$('#vPos').textContent=bigName();}
     else{if($('#fLabel')!==document.activeElement)$('#fLabel').value=S.photo.label||plainTitle();edLoad(S.photo);updateWC();}
@@ -1516,7 +1555,7 @@ function renderEditor(){
   if(view){
     $('#vLabel').textContent=`${n}. ${r.label||'Untitled'}`;
     $('#vChips').innerHTML=`<span class="chip">${esc(r.category)}</span>`+r.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join('');
-    $('#vNote').innerHTML=r.note.trim()?md(r.note):'<p class="muted">No note on this zone yet.</p>';
+    $('#vNote').innerHTML=r.note.trim()?md(r.note):'<p class="muted">No note on this detail yet.</p>';
     $('#vPos').textContent=`${i+1} of ${tr.length}`;
   }else{
     if($('#fLabel')!==document.activeElement)$('#fLabel').value=r.label;
@@ -1525,12 +1564,12 @@ function renderEditor(){
     edLoad(r);
     updateSwatches();updateWC();geoText(r);
     const no=new Set([r,...descendants(r)]),par=parentOf(r);
-    $('#fParent').innerHTML='<option value="">None (a top-level zone)</option>'+tr.filter(t=>!no.has(t.r)&&!isCluster(t.r)).map(t=>`<option value="${esc(t.r.id)}"${par===t.r?' selected':''}>${'\u2003'.repeat(t.d)}${esc(t.n+' '+(t.r.label||'Untitled'))}</option>`).join('');
+    $('#fParent').innerHTML='<option value="">None (a top-level detail)</option>'+tr.filter(t=>!no.has(t.r)&&!isCluster(t.r)).map(t=>`<option value="${esc(t.r.id)}"${par===t.r?' selected':''}>${'\u2003'.repeat(t.d)}${esc(t.n+' '+(t.r.label||'Untitled'))}</option>`).join('');
     $('#fSuper').checked=r.group===true;$('#clusterRow').hidden=r.group!==true;$('#fCluster').checked=isCluster(r);$('#fParent').disabled=isCluster(r);
     const gi=$('#grpInfo'),gs=groupsOf(r),zl=z=>`<a href="#" data-goto="${esc(z.id)}">${esc(numOf(z))}${z.label?' '+esc(z.label):''}</a>`;
-    if(isCluster(r)){const m=members(r).sort((x,y)=>numOf(x).localeCompare(numOf(y),undefined,{numeric:true}));gi.innerHTML=m.length?`Zones in this group: ${m.map(z=>`<span class="nowrap">${zl(z)} <button type="button" class="unmem" data-unmem="${esc(z.id)}" aria-label="Take zone ${esc(numOf(z))} out of this group" title="Take it out of this group">×</button></span>`).join(', ')}. To add zones, Shift-click this group and the zones, then Add to group.`:'This group has no zones yet. Shift-click it and some zones, then Add to group.';gi.hidden=false;}
+    if(isCluster(r)){const m=members(r).sort((x,y)=>numOf(x).localeCompare(numOf(y),undefined,{numeric:true}));gi.innerHTML=m.length?`Details in this group: ${m.map(z=>`<span class="nowrap">${zl(z)} <button type="button" class="unmem" data-unmem="${esc(z.id)}" aria-label="Take detail ${esc(numOf(z))} out of this group" title="Take it out of this group">×</button></span>`).join(', ')}. To add details, Shift-click this group and the details, then Add to group.`:'This group has no details yet. Shift-click it and some details, then Add to group.';gi.hidden=false;}
     else if(gs.length){gi.innerHTML=`In group${gs.length>1?'s':''} ${gs.map(zl).join(', ')}.`;gi.hidden=false;}else gi.hidden=true;
-    const out=par&&!inside(r.shape,par.shape);$('#outWarn').hidden=!out;if(out)$('#outWarn').textContent=`This subzone reaches outside zone ${numOf(par)}. That is allowed; move or resize it if it should sit inside.`;
+    const out=par&&!inside(r.shape,par.shape);$('#outWarn').hidden=!out;if(out)$('#outWarn').textContent=`This detail reaches outside detail ${numOf(par)}. That is allowed; move or resize it if it should sit inside.`;
   }
 }
 function geoText(r){
@@ -1564,7 +1603,7 @@ function groupSel(){
     mutate(()=>{S.regions.push(r);for(const z of zs)if(!ing.has(z.id))z.color=r.color;syncClusters();});}
   S.multi=[];S.sel=r.id;S.tool='select';updateTools();renderAll();setTab('notes');
   const ns=sortNums(zs.map(numOf)).join(', ');
-  $('#hint').textContent=cls.length===1?`Added zone${zs.length>1?'s':''} ${ns} to group ${numOf(r)}.`:`Made group ${numOf(r)} from zones ${ns}. They keep their numbers. Give the group a label in the notes panel.`;
+  $('#hint').textContent=cls.length===1?`Added detail${zs.length>1?'s':''} ${ns} to group ${numOf(r)}.`:`Made group ${numOf(r)} from details ${ns}. They keep their numbers. Give the group a label in the notes panel.`;
   if(cls.length!==1)setTimeout(()=>{const f=$('#fLabel');if(f)f.focus();},30);
 }
 $('#padLook').onclick=()=>lookDialog();
@@ -1590,6 +1629,7 @@ function changed(opts){renderAll(opts);scheduleSave();updatePromptUI();}
 
 /* ---------- keyboard ---------- */
 document.addEventListener('keydown',e=>{
+  if(!document.getElementById('welcome').hidden&&!e.ctrlKey&&!e.metaKey)return; /* the welcome page is up: the photo's shortcuts wait */
   if(padKeys(e))return;
   const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&!dlg.open){
@@ -1835,7 +1875,7 @@ async function doImport(text){
     const parsed=parseAnnotations(text,S.img?{w:S.img.w,h:S.img.h}:null);
     if(!parsed.regions.length&&!(parsed.meta.photo&&typeof parsed.meta.photo==='object'&&(parsed.meta.photo.title||parsed.meta.photo.note)))throw new Error('No usable regions in that JSON.');
     const how=$('#impMode').value;
-    if(how==='replace'&&S.regions.length&&!(await confirmBox('Replace all zones?',`This removes your ${S.regions.length} existing zone${S.regions.length>1?'s':''} (you can undo).`,'Replace')))return;
+    if(how==='replace'&&S.regions.length&&!(await confirmBox('Replace all details?',`This removes your ${S.regions.length} existing detail${S.regions.length>1?'s':''} (you can undo).`,'Replace')))return;
     const res=applyImport(parsed,how,$('#impGeo').checked);
     setStatus('#impStatus',`Imported: ${res.added} added, ${res.updated} updated. Coordinates read as ${parsed.mode}.`+(parsed.warnings.length?' '+parsed.warnings.join(' '):'')+(parsed.regions.some(r=>r.shape.type==='polygon')&&!S.map?' Use the Map button over the photo (M) to see the outlines as a line drawing.':''),'ok');
     $('#impText').value='';
@@ -1872,7 +1912,7 @@ $('#outDl').onclick=()=>{download(S.out.name,S.out.mime,S.out.text);$('#outInfo'
 const fileName=()=>(S.img?S.img.name:'photo').replace(/\.[^.]+$/,'');
 /* what downloads are called: the photo's name as the writer has it, without characters that file systems refuse */
 const baseName=()=>(S.photo.label.trim()||fileName()).replace(/[^\p{L}\p{N}\p{M}_\- ]+/gu,'').replace(/\s+/g,' ').trim().slice(0,80)||'photo';
-$('#exJson').onclick=()=>showOut(baseName()+'-zones.json','application/json',JSON.stringify(docFor('normalized'),null,2),S.regions.length+' zones');
+$('#exJson').onclick=()=>showOut(baseName()+'-details.json','application/json',JSON.stringify(docFor('normalized'),null,2),S.regions.length+' details');
 async function imageDataUrl(maxDim){
   if(!S.img.blob)return S.img.url;
   const b=S.img.blob;
@@ -1883,7 +1923,7 @@ async function imageDataUrl(maxDim){
 }
 $('#exProject').onclick=async()=>{
   if(!S.img)return;const d=docFor('normalized');d.image.dataUrl=await imageDataUrl(2600);
-  showOut(baseName()+'-project.json','application/json',JSON.stringify(d),'Re-import this file in the Import box to restore the photo and zones.');
+  showOut(baseName()+'-project.json','application/json',JSON.stringify(d),'Re-import this file in the Import box to restore the photo and details.');
 };
 $('#exHtml').onclick=async()=>{
   if(!S.img)return;
@@ -1891,7 +1931,7 @@ $('#exHtml').onclick=async()=>{
   showOut(baseName()+'-annotated.html','text/html',html,'Open the saved file in any browser.');
 };
 $('#exMd').onclick=async()=>showOut(baseName()+'-notes.md','text/markdown',await notesMarkdown(),'');
-$('#clearBtn').onclick=async()=>{if(!S.regions.length)return;if(await confirmBox('Delete all zones?',`This removes ${S.regions.length} zone${S.regions.length>1?'s':''}. You can undo it right after.`,'Delete all')){mutate(()=>{S.regions=[];});S.sel=null;renderAll();}};
+$('#clearBtn').onclick=async()=>{if(!S.regions.length)return;if(await confirmBox('Delete all details?',`This removes ${S.regions.length} detail${S.regions.length>1?'s':''}. You can undo it right after.`,'Delete all')){mutate(()=>{S.regions=[];});S.sel=null;renderAll();}};
 
 /* ---------- annotated picture (canvas) ---------- */
 const canvasBlob=(c,type,q)=>new Promise((ok,no)=>{try{c.toBlob(b=>b?ok(b):no(new Error('The browser could not make the picture.')),type,q);}catch(e){no(new Error('This photo cannot be copied into a picture in this browser.'));}});
@@ -1953,7 +1993,7 @@ function mapSVG(opt={}){
   const k=1600/Math.max(S.img.w,S.img.h),W=Math.round(S.img.w*k),H=Math.round(S.img.h*k),u=1.6,TR=zoneTree(),NM=numMap(),fs=Math.round(16*u),lh=Math.round(fs*1.7);
   const keyH=opt.key&&TR.length?fs*2.2+TR.length*lh:0,font=`font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"`,zs=mapOrder();
   const t=r=>esc(NM.get(r.id)+' '+(r.label||'Untitled'));
-  let o=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H+keyH}" viewBox="0 0 ${W} ${H+keyH}"><title>${esc(docTitle())}: map of zones</title><rect width="100%" height="100%" fill="#fff"/>`;
+  let o=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H+keyH}" viewBox="0 0 ${W} ${H+keyH}"><title>${esc(docTitle())}: map of details</title><rect width="100%" height="100%" fill="#fff"/>`;
   zs.forEach(r=>{const d=shapeD(r.shape,W,H),box=r.shape.type==='box';o+=`<g id="${zAnchor(NM.get(r.id))}"><title>${t(r)}</title><path d="${d}" fill="#fff" stroke="${box?'#8a8279':INK}" stroke-width="${box?2.2:3.2}" stroke-linejoin="round"${box?' stroke-dasharray="10 8"':''}/></g>`;});
   if(opt.numbers!==false)for(const r of zs){const p=labelPoint(r.shape),n=NM.get(r.id),rad=Math.max(fs*.95,n.length*fs*.3+fs*.45);o+=`<g><title>${t(r)}</title><circle cx="${rd(p[0]*W,1)}" cy="${rd(p[1]*H,1)}" r="${rd(rad,1)}" fill="#fff" stroke="${esc(r.color)}" stroke-width="4"/><text x="${rd(p[0]*W,1)}" y="${rd(p[1]*H+fs*.36,1)}" text-anchor="middle" font-size="${fs}" font-weight="600" fill="${INK}" ${font}>${esc(n)}</text></g>`;}
   if(keyH)TR.forEach(({r,n},i)=>{const y=H+fs*1.1+i*lh+lh/2;o+=`<circle cx="${fs*1.6}" cy="${y}" r="${rd(fs*.45,1)}" fill="${esc(r.color)}"/><text x="${fs*2.5}" y="${rd(y+fs*.36,1)}" font-size="${fs}" fill="${INK}" ${font}><tspan font-weight="600">${esc(n)}.</tspan> ${esc(r.label||'Untitled')}</text>`;});
@@ -1982,7 +2022,7 @@ async function docHTML(o){
   const front=covers.map(({base,c},i)=>{
     const H=c.height,shapes=links&&o.file?`<svg class="shapes" viewBox="0 0 ${c.width} ${H}" aria-hidden="true">${(base==='map'?mapOrder():S.regions.filter(r=>!isCluster(r)).sort((a,b)=>area(b.shape)-area(a.shape))).map(r=>`<a href="${at(r.id)}" tabindex="-1"><title>${esc(NM.get(r.id)+' '+(r.label||'Untitled'))}</title><path d="${shapeD(r.shape,c.width,H)}"/></a>`).join('')}</svg>`:'';
     const hot=links?c.marks.map(m=>`<a class="hot" href="${at(m.r.id)}" title="${esc(NM.get(m.r.id)+' '+(m.r.label||'Untitled'))}" aria-label="Go to ${esc(NM.get(m.r.id)+' '+(m.r.label||'Untitled'))}" style="left:${pct(m.x-m.w/2)};top:${pct(m.y-m.h/2)};width:${pct(m.w)};height:${pct(m.h)}"></a>`).join(''):'';
-    return `<div class="map"${i===covers.length-1?' id="map"':''} style="width:min(100%,${rd(225*c.width/c.height,1)}mm)"><img class="photo" alt="${base==='map'?'Line drawing of the numbered zones':'The photo with numbered zones'}" src="${base==='map'?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.9)}">${shapes}${hot}</div>`;}).join('');
+    return `<div class="map"${i===covers.length-1?' id="map"':''} style="width:min(100%,${rd(225*c.width/c.height,1)}mm)"><img class="photo" alt="${base==='map'?'Line drawing of the numbered details':'The photo with numbered details'}" src="${base==='map'?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.9)}">${shapes}${hot}</div>`;}).join('');
   const toc=links&&TR.length>1?`<nav class="toc" aria-label="Contents"><ul>${TR.map(({r,n,d})=>`<li${d?` style="padding-left:${Math.min(d,3)*12}px"`:''}><a href="#${zAnchor(n)}"><b>${n}</b> ${esc(r.label||'Untitled')}</a></li>`).join('')}</ul></nav>`:'';
   const secs=TR.map(({r,n,d})=>{
     const crop=o.crops?`<img class="crop" alt="" src="${cropCanvas(clean,r,480).toDataURL('image/jpeg',.88)}">`:'';
@@ -2154,9 +2194,9 @@ const SIZES={original:Infinity,large:2400,small:1200};
 function projectDoc(dataUrl,extra){const d=docFor('normalized');d.image.dataUrl=dataUrl;return Object.assign(d,extra||{});}
 async function notesMarkdown(o){
   let t='';
-  if(o&&o.embed)for(const base of coversOf(o)){const c=await annotatedCanvas(o.maxDim===Infinity?1600:Math.min(o.maxDim,1600),{...o,base,key:false});t+=`![${base==='map'?'Line drawing of the numbered zones':'The photo with numbered zones'}](${c.toDataURL('image/jpeg',.85)})\n\n`;}
+  if(o&&o.embed)for(const base of coversOf(o)){const c=await annotatedCanvas(o.maxDim===Infinity?1600:Math.min(o.maxDim,1600),{...o,base,key:false});t+=`![${base==='map'?'Line drawing of the numbered details':'The photo with numbered details'}](${c.toDataURL('image/jpeg',.85)})\n\n`;}
   t+=`# ${docTitle()}\n\n`;if(S.photo.note.trim())t+=`## ${bigName()}\n\n${S.photo.note.trim()}\n\n`;
-  if(S.regions.length)t+=`${S.regions.length} annotated ${S.regions.length===1?'zone':'zones'}.\n\n`;
+  if(S.regions.length)t+=`${S.regions.length} annotated ${S.regions.length===1?'detail':'details'}.\n\n`;
   zoneTree().forEach(({r,n,d})=>{t+=`${'#'.repeat(2+Math.min(d,3))} ${n}. ${r.label||'Untitled'}\n\n*${chipsOf(r).join(' · ')}*\n\n${r.note.trim()||'(no note)'}\n\n`;});
   return t;
 }
@@ -2184,17 +2224,17 @@ const FORMATS=[
   {id:'pdf',name:'PDF or print',desc:'The picture, then one section per number. Choose “Save as PDF” in the print dialog. Made in Chrome or Edge, the numbers are links to their sections.',opts:['cover','size','numbers','outlines','crops','links'],go:'Print…'},
   {id:'docx',name:'Word document (.docx)',desc:'The same document for Word, Pages or Google Docs, with headings you can edit. In Word the numbers on the picture are links; a linked contents list works everywhere.',opts:['cover','size','numbers','outlines','crops','links'],go:'Download'},
   {id:'md',name:'Markdown (.md)',desc:'Every note under its marker’s heading, for notes apps and websites.',opts:['embed','cover','numbers','outlines'],go:'Download'},
-  {id:'map',name:'People and object map (.svg or .png)',desc:'Only the outlines: each zone as a numbered silhouette, like the key beside a group portrait.',opts:['maptype','size','key'],go:'Download'},
-  {id:'img',name:'Annotated picture (.png or .jpg)',desc:'The photo with the marker numbers drawn in, and the zone outlines if you want them.',opts:['size','imgtype','numbers','outlines','key'],go:'Download'},
-  {id:'project',name:'Project file (.json)',desc:'Photo, zones and notes, to open again later with File › Open a project.',opts:['size'],go:'Download'},
-  {id:'zones',name:'Zones only (.json)',desc:'No photo: the zones and notes in the photo-annotations/1 format, for AI tools and scripts.',opts:[],go:'Download'},
+  {id:'map',name:'People and object map (.svg or .png)',desc:'Only the outlines: each detail as a numbered silhouette, like the key beside a group portrait.',opts:['maptype','size','key'],go:'Download'},
+  {id:'img',name:'Annotated picture (.png or .jpg)',desc:'The photo with the marker numbers drawn in, and the detail outlines if you want them.',opts:['size','imgtype','numbers','outlines','key'],go:'Download'},
+  {id:'project',name:'Project file (.json)',desc:'Photo, details and notes, to open again later with File › Open a project.',opts:['size'],go:'Download'},
+  {id:'zones',name:'Details only (.json)',desc:'No photo: the details and notes in the photo-annotations/1 format, for AI tools and scripts.',opts:[],go:'Download'},
   {id:'aipdf',name:'AI packet (PDF)',desc:'The prompt from the Prompts tab on page 1 and the photo on page 2: one file to upload to Claude, ChatGPT or Gemini. Choose “Save as PDF”.',opts:[],go:'Print…'},
   {id:'api',name:'API request (.json)',desc:'A ready-to-send request for a model’s API with the photo inside, for developers. Its response imports straight back.',opts:[],go:'Next…'}
 ];
 function exportForm(){
   let pref={};try{pref=JSON.parse(localStorage.getItem('tw.export')||'{}');}catch(e){}
   const f=el('form',{class:'exf'});f.onsubmit=e=>e.preventDefault();
-  f.innerHTML=`<p class="muted" style="margin:0 0 10px">Made in your browser; nothing is uploaded. The photo goes inside every file except “Zones only”.</p><div class="exlist">${FORMATS.map(x=>`<label class="exopt"><input type="radio" name="fmt" value="${x.id}"><span><b>${esc(x.name)}</b><br><span class="muted">${esc(x.desc)}</span></span></label>`).join('')}</div>
+  f.innerHTML=`<p class="muted" style="margin:0 0 10px">Made in your browser; nothing is uploaded. The photo goes inside every file except “Details only”.</p><div class="exlist">${FORMATS.map(x=>`<label class="exopt"><input type="radio" name="fmt" value="${x.id}"><span><b>${esc(x.name)}</b><br><span class="muted">${esc(x.desc)}</span></span></label>`).join('')}</div>
 <div class="row exrow">
 <label class="row" data-o="cover" style="gap:6px">Picture at the top <select name="cover" style="width:auto"><option value="photo">Photo</option><option value="map">Line-drawing map</option><option value="both">Photo, then map</option></select></label>
 <label class="row" data-o="maptype" style="gap:6px">Type <select name="maptype" style="width:auto"><option value="svg">SVG (sharp at any size)</option><option value="png">PNG</option></select></label>
@@ -2202,9 +2242,9 @@ function exportForm(){
 <label class="row" data-o="imgtype" style="gap:6px">Type <select name="imgtype" style="width:auto"><option value="png">PNG</option><option value="jpg">JPEG</option></select></label>
 <label class="row" data-o="editable" style="gap:6px"><input type="checkbox" name="editable"> Let people edit it</label>
 <label class="row" data-o="numbers" style="gap:6px"><input type="checkbox" name="numbers"> Marker numbers on the picture</label>
-<label class="row" data-o="outlines" style="gap:6px"><input type="checkbox" name="outlines"> Zone outlines on the photo</label>
+<label class="row" data-o="outlines" style="gap:6px"><input type="checkbox" name="outlines"> Detail outlines on the photo</label>
 <label class="row" data-o="links" style="gap:6px"><input type="checkbox" name="links"> Numbers link to their sections</label>
-<label class="row" data-o="crops" style="gap:6px"><input type="checkbox" name="crops"> Add a close-up of each zone</label>
+<label class="row" data-o="crops" style="gap:6px"><input type="checkbox" name="crops"> Add a close-up of each detail</label>
 <label class="row" data-o="embed" style="gap:6px"><input type="checkbox" name="embed"> Include the annotated picture</label>
 <label class="row" data-o="key" style="gap:6px"><input type="checkbox" name="key"> Add a numbered key below</label>
 </div><div class="status" id="exStatus" role="status" aria-live="polite"></div>`;
@@ -2241,7 +2281,7 @@ async function runExport(o){
     case 'md':return download(b+'-notes.md','text/markdown',await notesMarkdown({...o,maxDim:mx}));
     case 'img':{const c=await annotatedCanvas(mx,o),jpg=o.imgtype==='jpg';return download(b+'-annotated.'+(jpg?'jpg':'png'),'',await canvasBlob(c,jpg?'image/jpeg':'image/png',.92));}
     case 'project':return download(b+'-project.json','application/json',JSON.stringify(projectDoc(await imageDataUrl(mx))));
-    case 'zones':return download(b+'-zones.json','application/json',JSON.stringify(docFor('normalized'),null,2));
+    case 'zones':return download(b+'-details.json','application/json',JSON.stringify(docFor('normalized'),null,2));
     case 'aipdf':return printHTML(await aiPacketHTML());
     case 'api':return apiDialog();
   }
@@ -2257,7 +2297,7 @@ $('#exportBtn').onclick=exportDialog;$('#exDlgBtn').onclick=exportDialog;$('#rea
 /* ---------- open a project or shared page ---------- */
 async function openDoc(obj){
   if(hasWork()){
-    const v=await modal({title:'Open this project?',html:`<p style="margin:0">It replaces the photo, zones and notes you have open now (${esc(S.img.name)}, ${zoneCount()}).</p>`,buttons:[{label:'Cancel',value:null},{label:'Save mine first, then open',value:'save'},{label:'Open',value:'open',primary:true}]});
+    const v=await modal({title:'Open this project?',html:`<p style="margin:0">It replaces the photo, details and notes you have open now (${esc(S.img.name)}, ${zoneCount()}).</p>`,buttons:[{label:'Cancel',value:null},{label:'Save mine first, then open',value:'save'},{label:'Open',value:'open',primary:true}]});
     if(!v)return false;if(v==='save')await saveProject();
   }
   await loadProject(obj);S.mode='edit';applyMode();scheduleSave();return true;
@@ -2282,7 +2322,7 @@ async function openProjFile(f){
   try{
     let obj=null;const m=text.match(/<script type="application\/json" id="embedded-data">([\s\S]*?)<\/script>/);
     if(m&&m[1].trim())obj=JSON.parse(m[1]);else if(!m)obj=extractJSON(text);
-    if(!obj||!obj.image||typeof obj.image.dataUrl!=='string')throw new Error('That file has no photo in it. Open a project file or a shared page saved from this app, or import zones in the Data tab.');
+    if(!obj||!obj.image||typeof obj.image.dataUrl!=='string')throw new Error('That file has no photo in it. Open a project file or a shared page saved from this app, or import details in the Data tab.');
     return await openDoc(obj);
   }catch(err){await modal({title:'Could not open that file',html:`<p style="margin:0">${esc(err.message)}</p>`,buttons:[{label:'OK',value:true,primary:true}]});return false;}
 }
@@ -2395,7 +2435,7 @@ function renderRead(){
   $('#readCount').textContent=n?`${zoneCount()}, in marker order`:'';
   $('#readPrint').disabled=!S.img;
   const ph=S.img&&(edit||photoSaid())?`<section class="rsec rphoto" data-rid="${PHOTO}"><img class="rhero" alt="The photo" src="${esc(S.img.url)}"><div class="rsub">${esc(bigName())}</div><h3><span>${esc(docTitle())}</span>${edit?`<button type="button" class="btn sm redit" data-redit="${PHOTO}">Write</button>`:''}</h3><div class="body">${S.photo.note.trim()?md(S.photo.note):edit?'<p class="muted">Nothing written about the photo yet.</p>':''}</div></section>`:'';
-  if(!n){box.innerHTML=ph+'<p class="empty">No zones yet.'+(LITE?'':' Draw one on the photo, or import zones from an AI model.')+'</p>';return;}
+  if(!n){box.innerHTML=ph+'<p class="empty">No details yet.'+(LITE?'':' Draw one on the photo, or import details from an AI model.')+'</p>';return;}
   box.innerHTML=ph+zoneTree().map(({r,n:zn,d})=>{const chips=chipsOf(r).map(t=>`<span class="chip">${esc(t)}</span>`).join('');
     return `<section class="rsec${r.id===S.sel?' on':''}" data-rid="${esc(r.id)}"${d?` style="padding-left:${12+Math.min(d,3)*22}px"`:''}><h3><span class="rnum" style="background:${esc(r.color)}">${zn}</span><span>${esc(r.label||'Untitled')}</span>${edit?`<button type="button" class="btn sm redit" data-redit="${esc(r.id)}">Write</button>`:''}</h3>${chips?`<div class="row" style="gap:4px;margin-bottom:4px">${chips}</div>`:''}<div class="body">${r.note.trim()?md(r.note):'<p class="muted">No note yet.</p>'}</div></section>`;}).join('');
   const on=box.querySelector('.rsec.on');if(on)on.scrollIntoView({block:'nearest'});
@@ -2464,7 +2504,7 @@ function renderPad(){
     if(ED.put)padCaret(true);flowHold=sc.scrollTop;}
   downCue();padMark();
 }
-const secPos=(tr,i)=>isPhoto(tr[i].r)?bigName():tr[i].n===String(i)?`${i} of ${tr.length-1}`:`Zone ${tr[i].n} · ${i} of ${tr.length-1}`;
+const secPos=(tr,i)=>isPhoto(tr[i].r)?bigName():tr[i].n===String(i)?`${i} of ${tr.length-1}`:`Detail ${tr[i].n} · ${i} of ${tr.length-1}`;
 /* what depends on the section in view: the list, the counts and the buttons at the foot */
 function padAt(){
   const r=atR(),tr=sections(),i=tr.findIndex(t=>t.r===r);pad.classList.toggle('atphoto',isPhoto(r));padMark();
@@ -2908,7 +2948,7 @@ let padHero=null;
 async function drawPics(){
   const r=atR(),ph=isPhoto(r),hero=ph||PAD.flow&&padOpen(),zp=picOn(PIC.zone),all=picOn(PIC.all);if(!S.img||(!zp&&!all&&!hero))return;
   if(hero){const c=$('#padHeroCv'),k=Math.min(1,3000/Math.max(S.img.w,S.img.h)),w=Math.round(S.img.w*k),h=Math.round(S.img.h*k);if(c.width!==w||c.height!==h){c.width=w;c.height=h;padHero=null;}}
-  if(!ph)$('#padCap').textContent=`${numOf(r)} ${r.label||'Untitled'}`;if(!ph)$('#padImg').alt=`Zone ${numOf(r)}, ${r.label||'Untitled'}, cut from the photo`;
+  if(!ph)$('#padCap').textContent=`${numOf(r)} ${r.label||'Untitled'}`;if(!ph)$('#padImg').alt=`Detail ${numOf(r)}, ${r.label||'Untitled'}, cut from the photo`;
   const key=[r.id,zp,all,hero,r.color,JSON.stringify(isCluster(r)?members(r).map(z=>z.shape):r.shape)].join();
   if(padShot===key&&padSrc.img===S.img)return;padShot=key;
   try{if(!await padPhotoIm()||padShot!==key)return;
@@ -3080,7 +3120,7 @@ const CMD={
   fsPhoto:()=>toggleFS($('#stage')),fsSide:()=>{showSide(true);toggleFS($('#side'));},panel:()=>showSide(!sideOpen()),wide:()=>{showSide(true);$('#wideBtn').click();},
   outlines:()=>$('#tOutline').click(),map:()=>$('#tMap').click(),snap:()=>snapOutlines(),silhouettes:()=>{showSide(true);setTab('prompts');$('#pTask').value='silhouettes';updatePromptUI();$('#pFocus').focus();},labels:()=>$('#tLabels').click(),spot:()=>$('#tSpot').click(),fit:()=>fitView(),fitZone:()=>fitZone(),
   prompts:()=>{showSide(true);setTab('prompts');},
-  copyPacket:()=>{showSide(true);setTab('prompts');setCopyStep(0);copyStepRun();},pdfPacket:()=>aiPacketPDF(),apiPacket:()=>apiDialog(),help:()=>showHelp(),privacy:()=>showPrivacy(),look:()=>lookDialog()
+  copyPacket:()=>{showSide(true);setTab('prompts');setCopyStep(0);copyStepRun();},pdfPacket:()=>aiPacketPDF(),apiPacket:()=>apiDialog(),help:()=>showHelp(),privacy:()=>showPrivacy(),look:()=>lookDialog(),welcome:()=>showWelcome()
 };
 function run(c){const f=CMD[c];if(f)f();}
 const showPrivacy=()=>modal({title:'Privacy',html:LITE?`<p style="margin:0 0 8px">This page is one file. The photo and notes are inside it, nothing is uploaded, and it makes no requests to any site.</p><p style="margin:0">Changes you have not saved are also kept in this browser on this device until you save. “Open in the full app” opens 1000wordsworth.com in a new tab and passes the photo and notes to it inside your browser; they are not uploaded there either.</p>`:`<p style="margin:0 0 8px">A Thousand Words Worth runs entirely in your browser. Your photos and notes are never uploaded: there is no server, no account and no tracking, and the page makes no requests to other sites.</p><p style="margin:0 0 8px">Your work is kept in this browser's storage on this device until you open another photo. Exported files are made on your device and go wherever you save or send them.</p><p class="muted" style="margin:0">The prompts, AI packets and API request files are for you to take to an AI tool yourself, together with your photo; the app never contacts one. Whatever you send there is covered by that tool's own privacy terms.</p>`,buttons:[{label:'OK',value:true,primary:true}]});
@@ -3089,9 +3129,9 @@ const showPrivacy=()=>modal({title:'Privacy',html:LITE?`<p style="margin:0 0 8px
 const TARGETS={
   claude:{name:'Claude',mode:'normalized',steps:['Open claude.ai (or the app) and start a new chat. A Claude Project works well if you annotate many photos.','Attach your photo'+'. If you ticked the grid option, attach the grid copy as well.','Paste the prompt and send it.','Copy the whole reply, then use Go to Import.'],tips:['Turn on code execution or analysis if your plan has it. With the self-check ticked, Claude can draw its boxes over your photo and correct them before answering.','Claude writes strong notes but its boxes are approximate. Expect to nudge some in Edit mode.','For crowded photos, work in passes using the narrowing field: front row, middle row, back row. Import each with Add.']},
   chatgpt:{name:'ChatGPT',mode:'normalized',steps:['Start a new chat with a vision-capable model.','Attach your photo (and the grid copy if you ticked that option).','Paste the prompt and send it.','Copy the reply, then use Go to Import.'],tips:['If Python or data analysis is available, the self-check lets it plot its boxes on your photo and fix them before replying.','If boxes drift, use the grid copy. Reading coordinates off labelled lines is much more reliable for these models than guessing.','Long JSON can be cut off. If it stops mid-way, say "continue the JSON from where it stopped" and paste both parts into the import box.']},
-  gemini:{name:'Gemini',mode:'permille',steps:['Open Gemini or Google AI Studio and attach your photo.','Paste the prompt and send it.','Copy the reply, then use Go to Import.'],tips:['This prompt uses Gemini’s own box format (box_2d, 0 to 1000, y first), which these models are trained to produce. Boxes tend to be tighter than from general chat models.','Gemini can also return segmentation masks as images; those are not imported here. The prompt asks for polygons instead.','A good pairing: get boxes from Gemini, then send the same photo and your zones to Claude or ChatGPT with the "Write notes for the zones I already drew" task.']},
+  gemini:{name:'Gemini',mode:'permille',steps:['Open Gemini or Google AI Studio and attach your photo.','Paste the prompt and send it.','Copy the reply, then use Go to Import.'],tips:['This prompt uses Gemini’s own box format (box_2d, 0 to 1000, y first), which these models are trained to produce. Boxes tend to be tighter than from general chat models.','Gemini can also return segmentation masks as images; those are not imported here. The prompt asks for polygons instead.','A good pairing: get boxes from Gemini, then send the same photo and your details to Claude or ChatGPT with the "Write notes for the details I already drew" task.']},
   qwen:{name:'Qwen-VL and other open models',mode:'pixels',steps:['Run the model (for example in Ollama, LM Studio or Hugging Face) and attach your photo.','Paste the prompt and send it.','Copy the reply, then use Go to Import.'],tips:['Open grounding models such as Qwen-VL usually work in absolute pixels, so this prompt asks for box_xyxy in pixels.','Some runtimes resize the image first. The prompt asks the model to report the width and height its coordinates refer to; the app scales to match.','Smaller models may ignore the JSON rules. If the import fails, paste the reply into a stronger model and ask it to reformat it to the schema.']},
-  other:{name:'any model',mode:'normalized',steps:['Attach your photo to the model.','Paste the prompt and send it.','Copy the reply, then use Go to Import.'],tips:['Normalized 0 to 1 coordinates are the most portable format, so this prompt uses them.','If the model cannot return coordinates reliably, ask for notes only, then draw the zones yourself and add its notes.']}
+  other:{name:'any model',mode:'normalized',steps:['Attach your photo to the model.','Paste the prompt and send it.','Copy the reply, then use Go to Import.'],tips:['Normalized 0 to 1 coordinates are the most portable format, so this prompt uses them.','If the model cannot return coordinates reliably, ask for notes only, then draw the details yourself and add its notes.']}
 };
 const TASKS={
   people:'Find every person visible in the photo, including partly hidden people and children. Make one region per person.',
@@ -3316,7 +3356,7 @@ async function apiDialog(){
   const st=el('div',{class:'status',role:'status'});
   const cp=el('button',{class:'btn sm',type:'button'},'Copy command');cp.onclick=async()=>{const ok=await copyText(cmd);st.textContent=ok?'Copied.':'Copy was blocked; select the text and copy it by hand.';};
   const node=el('div',{},el('p',{style:'margin:0 0 8px'},`Saved ${file}. In a terminal, in the folder where it was saved, run:`),ta,el('div',{class:'row',style:'margin-top:6px'},cp,st),
-    el('p',{class:'muted',style:'margin:10px 0 0'},(API[prov].key?`The command reads your key from the ${API[prov].key} environment variable, so the key never goes into the file. `:'Start your local server first and pull a vision model. ')+'Then import response.json with Data › Load a .json file: the zones in the reply come straight in.'));
+    el('p',{class:'muted',style:'margin:10px 0 0'},(API[prov].key?`The command reads your key from the ${API[prov].key} environment variable, so the key never goes into the file. `:'Start your local server first and pull a vision model. ')+'Then import response.json with Data › Load a .json file: the details in the reply come straight in.'));
   await modal({title:'Send it yourself',node,buttons:[{label:'Done',value:true,primary:true}]});
 }
 $('#pCopy').onclick=copyStepRun;
@@ -3336,8 +3376,8 @@ const LITEHELP=()=>isRO()?`<p style="margin:0 0 8px">Click a number on the photo
 <p style="margin:0 0 8px"><strong>Write.</strong> The page opens in the writing pad, at The Big Picture: the photo as a whole. <strong>Label</strong> goes to the photo, where you can mark and name people and things; Write (<kbd>W</kbd>) comes back.</p>
 <p style="margin:0 0 8px"><strong>Read.</strong> Beside the photo, click a number or a name in the list to read its note. Read all shows every note in order. Choose View at the top to read without changing anything.</p>
 <p style="margin:0 0 8px"><strong>Save and share.</strong> Save puts your changes into the file itself. In Chrome and Edge it asks once where to save, and after that keeps that file up to date; other browsers put a new copy in your downloads. Send the saved file to anyone: it opens in any browser on any computer.</p>
-<p style="margin:0 0 8px"><strong>Do more.</strong> Open in the full app takes everything here to A Thousand Words Worth, which has the detailed zone tools, AI prompts and Word, PDF and map exports.</p>
-<table><tr><td><kbd>W</kbd></td><td>Writing pad</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save</td></tr><tr><td><kbd>Arrows</kbd></td><td>When reading, step between zones</td></tr><tr><td><kbd>V</kbd> <kbd>B</kbd> <kbd>P</kbd> <kbd>O</kbd></td><td>When editing: select, box, outline, point</td></tr><tr><td><kbd>Z</kbd> / <kbd>F</kbd> / <kbd>M</kbd></td><td>Fit the zone / photo full screen / line-drawing map</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo (Shift to redo)</td></tr></table>`;
+<p style="margin:0 0 8px"><strong>Do more.</strong> Open in the full app takes everything here to A Thousand Words Worth, which has the full tools for details, AI prompts and Word, PDF and map exports.</p>
+<table><tr><td><kbd>W</kbd></td><td>Writing pad</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save</td></tr><tr><td><kbd>Arrows</kbd></td><td>When reading, step between details</td></tr><tr><td><kbd>V</kbd> <kbd>B</kbd> <kbd>P</kbd> <kbd>O</kbd></td><td>When editing: select, box, outline, point</td></tr><tr><td><kbd>Z</kbd> / <kbd>F</kbd> / <kbd>M</kbd></td><td>Fit the detail / photo full screen / line-drawing map</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo (Shift to redo)</td></tr></table>`;
 const showHelp=()=>modal({title:'How it works',html:LITE?LITEHELP():`
 <p style="margin:0 0 8px"><strong>Annotate by hand.</strong> Open a photo, pick Box, Ellipse, Outline, Lasso or Point, draw on it, then press Write (<kbd>W</kbd> or <kbd>Enter</kbd>). A zone can hold a sentence or a full essay. Use [[3]] in a note to link to zone 3. A zone you draw inside another one becomes its subzone, numbered under it as 3.1, 3.2 (inside several, it goes under the smallest). Draw a zone around others, or Shift-click several and press Group them, and they form a group, lettered A, B, with those zones as A.1, A.2. Change any of this with Inside zone and the Group tick box, or use Add subzone to put a zone under one it does not fit inside.</p>
 <p style="margin:0 0 8px"><strong>Annotate with an AI.</strong> In the Prompts tab choose a tool and what to find, copy the prompt into that tool with your photo, then paste the reply into Data &rarr; Import. Fix any rough outlines by dragging. To get notes written for zones you drew yourself, choose "Write notes for the zones I already drew" and import with "Update existing zones by id".</p>
@@ -3350,17 +3390,17 @@ const showHelp=()=>modal({title:'How it works',html:LITE?LITEHELP():`
 <tr><td><kbd>Del</kbd></td><td>Delete selected zone (its subzones move up a level)</td></tr>
 <tr><td><kbd>F</kbd> / <kbd>\\</kbd></td><td>Photo full screen / hide or show the notes panel</td></tr>
 <tr><td><kbd>W</kbd> / <kbd>M</kbd></td><td>Writing pad / line-drawing map (on, only, off)</td></tr>
-<tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>/</kbd></td><td>In the writing pad: next section (Shift for previous), show the zone’s part of the photo (Shift for The Big Picture)</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>/</kbd></td><td>In the writing pad: next section (Shift for previous), show the detail’s part of the photo (Shift for The Big Picture)</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>I</kbd> / <kbd>K</kbd></td><td>In the writing pad: bold, italic, link. Ctrl+Alt+1 to 3 makes a heading, Ctrl+Shift+F hides the formatting bar</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>E</kbd> / <kbd>P</kbd> / <kbd>O</kbd></td><td>Save project, export, print or save as PDF, open a photo or shared page</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo and redo</td></tr>
-<tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate zone</td></tr>
-<tr><td><kbd>Shift</kbd>+click, <kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Select several zones, then group them (lettered A, B)</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate detail</td></tr>
+<tr><td><kbd>Shift</kbd>+click, <kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Select several details, then group them (lettered A, B)</td></tr>
 <tr><td><kbd>Ctrl</kbd>+scroll</td><td>Zoom at the pointer</td></tr>
-<tr><td><kbd>Z</kbd></td><td>Fit the selected zone to the window (again for the whole photo). Double-clicking a zone in the list or, in View mode, on the photo does the same</td></tr>
+<tr><td><kbd>Z</kbd></td><td>Fit the selected detail to the window (again for the whole photo). Double-clicking a detail in the list or, in View mode, on the photo does the same</td></tr>
 <tr><td><kbd>Enter</kbd> / <kbd>Esc</kbd></td><td>Finish or cancel an outline or lasso</td></tr>
 <tr><td><kbd>Alt</kbd></td><td>While using the lasso, draw a straight segment instead of following edges</td></tr></table>
-<p class="muted" style="margin:10px 0 0">Zones are stored as fractions of the image size, so they stay in place if you swap in a smaller or larger copy of the same photo. Work is saved in this browser automatically.</p>`,buttons:[{label:'Got it',value:true,primary:true}]});
+<p class="muted" style="margin:10px 0 0">Details are stored as fractions of the image size, so they stay in place if you swap in a smaller or larger copy of the same photo. Work is saved in this browser automatically.</p>`,buttons:[{label:'Got it',value:true,primary:true}]});
 
 /* ---------- sample ---------- */
 function sampleSVG(){
@@ -3374,15 +3414,37 @@ async function loadSample(){
     {id:'r1',label:'Red barn',category:'object',tags:['building'],color:'#e5484d',source:'sample',shape:{type:'box',x:rd(620/1200),y:rd(230/800),w:rd(340/1200),h:rd(340/800)},
       note:'## The barn\nA tall red barn with a darker roof, two small windows and a pale door. It anchors the right side of the picture.\n\nThe dog in [[3]] is placed so it looks toward the barn, which leads the eye across the lawn. The tree in [[2]] balances it on the left.'},
     {id:'r2',label:'Oak tree',category:'object',tags:['nature'],color:'#30a46c',source:'sample',shape:{type:'ellipse',cx:0.19,cy:0.49,rx:0.125,ry:0.22},
-      note:'A round, full canopy on a short trunk. This zone is an **ellipse**, which suits rounded subjects.'},
+      note:'A round, full canopy on a short trunk. This detail is an **ellipse**, which suits rounded subjects.'},
     {id:'r3',label:'Brown dog',category:'animal',tags:['pet'],color:'#3e63dd',source:'sample',shape:{type:'polygon',pts:P([[404,586],[420,640],[418,672],[438,696],[452,696],[455,670],[510,670],[512,696],[528,696],[538,668],[556,652],[580,640],[594,614],[586,588],[566,600],[555,592],[528,605],[470,615],[430,622],[418,590]])},
       note:'This one is an **outline** traced point by point. Select it in Edit mode and double-click an edge to add a point, or double-click a corner handle to remove it.'},
     {id:'r4',label:'Sun',category:'area',tags:['sky'],color:'#f76b15',source:'sample',shape:{type:'point',x:rd(1000/1200),y:rd(140/800)},
-      note:'A **point** zone: useful for marking a spot rather than an area.'}
+      note:'A **point** detail: useful for marking a spot rather than an area.'}
   ];
-  setPhoto({note:'This section is **The Big Picture**, about the photo as a whole: the day, the place, the occasion. It comes first in Read all and in every document you export.\n\nNotes about one part of the picture go in its zone, like [[1]] or [[3]].'});
+  setPhoto({note:'This section is **The Big Picture**, about the photo as a whole: the day, the place, the occasion. It comes first in Read all and in every document you export.\n\nNotes about one part of the picture go in their own detail, like [[1]] or [[3]].'});
   S.sel=null;S.hist=[];S.fut=[];uid=10;renderAll();
 }
+
+/* ---------- welcome ---------- */
+const welcome=$('#welcome');
+function hideWelcome(){if(!welcome.hidden){welcome.hidden=true;}}
+function showWelcome(){
+  const sh=$('#wShelf');sh.replaceChildren();
+  if(S.img&&!S.sample){const n=S.regions.length,w=S.regions.reduce((a,r)=>a+(r.note.trim()?r.note.trim().split(/\s+/).length:0),S.photo.note.trim()?S.photo.note.trim().split(/\s+/).length:0);
+    const c=el('button',{type:'button',class:'wcard'});c.innerHTML=`<img alt="" src="${esc(S.img.url)}"><span><b>${esc(docTitle())}</b>${n} ${n===1?'detail':'details'} · ${w.toLocaleString()} ${w===1?'word':'words'}</span>`;
+    c.onclick=hideWelcome;sh.append(c);}
+  const nw=el('button',{type:'button',class:'wcard new'},S.img&&!S.sample?'+ Another photo':'+ Your first photo');nw.onclick=()=>$('#fileIn').click();sh.append(nw);
+  welcome.hidden=false;setTimeout(()=>$('#wOpen').focus(),30);
+}
+$('#wOpen').onclick=()=>$('#fileIn').click();
+$('#wProj').onclick=()=>$('#projIn').click();
+$('#wSample').onclick=async()=>{if(!S.sample){if(!(await confirmBox('Open the sample?','The sample drawing replaces the photo you have open. Save it first if you want to keep it (File › Save project).','Open the sample')))return;await loadSample();}hideWelcome();};
+$('#wHelp').onclick=()=>{hideWelcome();showHelp();};
+{const d=$('#wDrop');let n=0;
+  welcome.addEventListener('dragenter',e=>{e.preventDefault();n++;d.classList.add('over');});
+  welcome.addEventListener('dragleave',()=>{if(--n<=0){n=0;d.classList.remove('over');}});
+  welcome.addEventListener('dragover',e=>e.preventDefault());
+  welcome.addEventListener('drop',e=>{e.preventDefault();n=0;d.classList.remove('over');const f=e.dataTransfer.files[0];if(f)openFile(f);});}
+welcome.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.img){e.stopPropagation();hideWelcome();}});
 
 /* ---------- init ---------- */
 async function init(){
@@ -3403,6 +3465,7 @@ async function init(){
     }
   }catch(e){}
   await loadSample();receiveProject();askEdit();
+  if(location.hash!=='#edit')showWelcome();
 }
 init();
 })();
