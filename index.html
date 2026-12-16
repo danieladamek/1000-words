@@ -161,7 +161,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
       <button type="button" id="modeEdit" aria-pressed="true">Edit</button>
       <button type="button" id="modeView" aria-pressed="false">View</button>
     </div>
-    <button class="btn" id="exportBtn" type="button" data-full>Export…</button>
+    <button class="btn" id="exportBtn" type="button" data-full title="Send a page, print or PDF, or keep a backup (Ctrl+E for every format)">Share</button>
     <button class="btn" id="liteOpen" type="button" data-lite data-edit title="Continue in A Thousand Words Worth, with every detail, AI and export tool. Nothing is uploaded">Open in the full app</button>
     <button class="btn" id="liteSave" type="button" data-lite data-edit title="Save the page with your changes in it (Ctrl+S). Send that file to share them">Save</button>
     <button class="btn primary" id="writeBtn" type="button" data-edit title="Write about the selected detail in the writing pad (W)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10.8 2.2l3 3L5.5 13.5l-3.8.8.8-3.8z"/></svg>Write</button>
@@ -182,6 +182,15 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .overlay .btn:hover{background:rgba(255,255,255,.12)}
 .overlay .btn[aria-pressed="true"]{background:#f6f1ea;color:#171412;border-color:#f6f1ea}
 .overlay kbd{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#d3cabe}
+/* the Share sheet */
+.shopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.shopt{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer;color:var(--muted);font-size:13.5px;line-height:1.45}
+.shopt svg{color:var(--accent)}
+.shopt b{font-family:var(--serif);font-size:18px;color:var(--ink);font-weight:600}
+.shopt:hover,.shopt:focus-visible{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 5%,var(--panel))}
+.linkbtn{border:0;background:none;padding:0;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;cursor:pointer;text-align:left}
+.linkbtn:hover{text-decoration-color:var(--accent)}
+#dlg:has(.share){width:min(720px,calc(100vw - 24px))}
 /* One dock at the foot of the photo: add a detail, zoom, view options and full screen */
 .dock{left:50%;bottom:14px;transform:translateX(-50%);flex-wrap:nowrap;align-items:center;gap:4px;padding:6px;border-radius:999px;background:rgba(30,26,23,.9);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 30px rgba(0,0,0,.45);max-width:calc(100% - 24px);overflow-x:auto;scrollbar-width:none;white-space:nowrap}
 .dock::-webkit-scrollbar{display:none}
@@ -2310,7 +2319,22 @@ $('#popEx').onclick=async e=>{
   const x=$('#ppEx'),was=x.textContent;if(x.disabled)return;x.disabled=true;x.textContent='Preparing…';
   try{await exportNow({...exportOpts(exportForm().elements),fmt:b.dataset.ex});}finally{x.disabled=false;x.textContent=was;if(padOpen())edFocus();}
 };
-$('#exportBtn').onclick=exportDialog;$('#exDlgBtn').onclick=exportDialog;$('#readPrint').onclick=()=>printDoc({});
+/* Share: three choices people understand; every format is one click further */
+async function shareDialog(){
+  if(!S.img)return;closeMenus();
+  const ic={send:'<path d="M4 12l16-8-6 16-2-6z"/>',print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>',keep:'<path d="M12 3v12M7 10l5 5 5-5M4 19h16"/>'};
+  const opts=[['html','send','Send a page','One file with the photo and the story. It opens in any browser, even offline, and they can add their own memories.'],
+              ['pdf','print','Print or PDF','The photo with its numbers, then each detail’s story, laid out like a book. Choose “Save as PDF” in the print window.'],
+              ['project','keep','Keep a backup','Everything, to open again here or on another computer with File › Open a project.']];
+  const node=el('div',{class:'share'});
+  node.innerHTML=`<p class="muted" style="margin:0 0 14px">Made on this device. Nothing is uploaded.</p><div class="shopts">${opts.map(([f,k,t,d])=>`<button type="button" class="shopt" data-f="${f}"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${ic[k]}</svg><b>${t}</b><span>${d}</span></button>`).join('')}</div><p style="margin:16px 0 0"><button type="button" class="linkbtn" id="shAll">All formats: Word, Markdown, the line drawing, an annotated picture, data for AI tools…</button></p>`;
+  let pick=null;
+  node.addEventListener('click',e=>{const b=e.target.closest('.shopt');if(b){pick=b.dataset.f;dlg.close();}else if(e.target.id==='shAll'){pick='all';dlg.close();}});
+  await modal({title:'Share this story',node,buttons:[{label:'Cancel',value:false}]});
+  if(pick==='all')return exportDialog();
+  if(pick)return exportNow({...exportOpts(exportForm().elements),fmt:pick});
+}
+$('#exportBtn').onclick=shareDialog;$('#exDlgBtn').onclick=exportDialog;$('#readPrint').onclick=()=>printDoc({});
 
 /* ---------- open a project or shared page ---------- */
 async function openDoc(obj){
