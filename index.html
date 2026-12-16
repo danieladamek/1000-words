@@ -119,7 +119,8 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
         <div class="mlist" role="menu" hidden>
           <button type="button" role="menuitemradio" data-cmd="modeEdit" data-edit>Edit mode</button>
           <button type="button" role="menuitemradio" data-cmd="modeView" data-edit>View mode</button>
-          <button type="button" role="menuitem" data-cmd="read">Read all notes</button>
+          <button type="button" role="menuitem" data-cmd="story" data-needimg>Story: read it all beside the photo<kbd>R</kbd></button>
+          <button type="button" role="menuitem" data-cmd="read">Read all notes in the panel</button>
           <button type="button" role="menuitem" data-cmd="pad" data-edit data-needimg>Write in the writing pad<kbd>W</kbd></button>
           <hr>
           <button type="button" role="menuitem" data-cmd="fsPhoto">Photo full screen<kbd>F</kbd></button>
@@ -161,6 +162,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
       <button type="button" id="modeEdit" aria-pressed="true">Edit</button>
       <button type="button" id="modeView" aria-pressed="false">View</button>
     </div>
+    <button class="btn" id="storyBtn" type="button" title="Read the whole story beside the photo (R)">Story</button>
     <button class="btn" id="exportBtn" type="button" data-full title="Send a page, print or PDF, or keep a backup (Ctrl+E for every format)">Share</button>
     <button class="btn" id="liteOpen" type="button" data-lite data-edit title="Continue in A Thousand Words Worth, with every detail, AI and export tool. Nothing is uploaded">Open in the full app</button>
     <button class="btn" id="liteSave" type="button" data-lite data-edit title="Save the page with your changes in it (Ctrl+S). Send that file to share them">Save</button>
@@ -731,6 +733,45 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     <p class="wpriv"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>Your photos and words stay on this device. Nothing is uploaded.</p>
   </div>
   <div class="wr"><p class="whead">On this device</p><div class="wshelf" id="wShelf"></div></div>
+</section>
+
+<style>
+/* Story: reading it back, full width. The words on paper at the left; the photo at the right, where the light follows the section you are reading. */
+.story{position:fixed;inset:0;z-index:48;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--panel);background-image:var(--ptex,none);color:var(--ink)}
+.stbar{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);min-width:0}
+.story .xref{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+@media (max-width:600px){.stbar{padding:8px 10px}.stbar .long{display:none}#stShare{display:none}}
+.stbar .sttl{font-family:var(--serif);font-weight:600;font-size:17px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stmain{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);min-height:0}
+.sttext{overflow:auto;padding:clamp(24px,5vw,72px) clamp(20px,5vw,72px) 40vh;scroll-behavior:smooth}
+.sttext h1{font-family:var(--serif);font-weight:600;font-size:clamp(30px,3.6vw,46px);line-height:1.06;margin:0 0 8px;max-width:20ch}
+.stby{color:var(--muted);font-size:14px;margin:0 0 28px}
+.stsec{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px 14px;padding:22px 0;border-top:1px solid var(--line);transition:opacity .3s;max-width:68ch;cursor:pointer}
+.stsec.dim{opacity:.5}
+.stsec .stn{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 12.5px var(--font);background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line);margin-top:3px}
+.stsec.on .stn{background:var(--accent);color:#fff;box-shadow:none}
+.stsec.big .stn{border-radius:5px}
+.stsec h2{font-family:var(--serif);font-weight:600;font-size:22px;line-height:1.2;margin:0}
+.stsec .stbody{grid-column:2;font-family:var(--serif);font-size:18px;line-height:1.65}
+.stsec .stbody p{margin:.4em 0 .8em}
+.stsec .stbody .muted{font-style:italic}
+.stpic{background:var(--stage);background-image:var(--dtex,none);display:grid;place-items:center;padding:clamp(16px,3vw,48px);min-height:0;position:relative}
+.stpic svg{max-width:100%;max-height:100%;display:block;box-shadow:0 16px 50px rgba(0,0,0,.5);border-radius:3px}
+.stpic .stz{fill:#fff;fill-opacity:0;stroke:none;cursor:pointer}
+.stpic .stz:hover{fill-opacity:.12}
+.stpic .stpin circle{fill:#fff;fill-opacity:.94;stroke:rgba(23,20,18,.3)}
+.stpic .stpin text{fill:#221e1a;font-family:var(--font);font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.stpic .stpin{cursor:pointer}
+.stpic .stpin.on circle{fill:var(--accent);stroke:#fff}
+.stpic .stpin.on text{fill:#fff}
+.stpic .stdim{transition:opacity .35s}
+.stpic .sthl{fill:none;stroke:#fff;stroke-opacity:.85;stroke-dasharray:8 6;vector-effect:non-scaling-stroke;stroke-width:2}
+@media (max-width:820px){.stmain{grid-template-columns:minmax(0,1fr);grid-template-rows:38vh minmax(0,1fr)}.stpic{order:-1;padding:10px}}
+@media print{.story{position:static}}
+</style>
+<section class="story" id="story" aria-label="Story" hidden>
+  <div class="stbar"><span class="sttl" id="stTitle"></span><button type="button" class="btn" id="stWrite" data-edit>Write</button><button type="button" class="btn" id="stShare" data-full>Share</button><button type="button" class="btn primary" id="stClose" title="Back to the photo (Esc)">Back<span class="long"> to the photo</span></button></div>
+  <div class="stmain"><div class="sttext" id="stText"></div><div class="stpic" id="stPic"></div></div>
 </section>
 <dialog id="vwDlg" aria-label="The Big Picture"></dialog>
 <dialog id="dlg" aria-labelledby="dlgT"><h2 class="dh" id="dlgT"></h2><div class="db" id="dlgB"></div><div class="df" id="dlgF"></div></dialog>
@@ -1657,6 +1698,7 @@ function changed(opts){renderAll(opts);scheduleSave();updatePromptUI();}
 /* ---------- keyboard ---------- */
 document.addEventListener('keydown',e=>{
   if(!document.getElementById('welcome').hidden&&!e.ctrlKey&&!e.metaKey)return; /* the welcome page is up: the photo's shortcuts wait */
+  if(!document.getElementById('story').hidden){if(e.key==='Escape'){e.preventDefault();closeStory();}return;}
   if(padKeys(e))return;
   const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&!dlg.open){
@@ -1694,6 +1736,7 @@ document.addEventListener('keydown',e=>{
     if(k==='\\'){e.preventDefault();showSide(!sideOpen());return;}
     if((k==='m'||k==='M')&&S.img){e.preventDefault();$('#tMap').click();return;}
     if((k==='w'||k==='W')&&S.img&&!document.body.classList.contains('ro')){e.preventDefault();openPad();return;}
+    if((k==='r'||k==='R')&&S.img){e.preventDefault();openStory();return;}
     if((k==='z'||k==='Z')&&S.img&&byId(S.sel)){e.preventDefault();fitZone();return;}
   }
   if(S.mode==='view'||!S.sel){
@@ -3162,7 +3205,7 @@ const CMD={
   fsPhoto:()=>toggleFS($('#stage')),fsSide:()=>{showSide(true);toggleFS($('#side'));},panel:()=>showSide(!sideOpen()),wide:()=>{showSide(true);$('#wideBtn').click();},
   outlines:()=>$('#tOutline').click(),map:()=>$('#tMap').click(),snap:()=>snapOutlines(),silhouettes:()=>{showSide(true);setTab('prompts');$('#pTask').value='silhouettes';updatePromptUI();$('#pFocus').focus();},labels:()=>$('#tLabels').click(),spot:()=>$('#tSpot').click(),fit:()=>fitView(),fitZone:()=>fitZone(),
   prompts:()=>{showSide(true);setTab('prompts');},
-  copyPacket:()=>{showSide(true);setTab('prompts');setCopyStep(0);copyStepRun();},pdfPacket:()=>aiPacketPDF(),apiPacket:()=>apiDialog(),help:()=>showHelp(),privacy:()=>showPrivacy(),look:()=>lookDialog(),welcome:()=>showWelcome()
+  copyPacket:()=>{showSide(true);setTab('prompts');setCopyStep(0);copyStepRun();},pdfPacket:()=>aiPacketPDF(),apiPacket:()=>apiDialog(),help:()=>showHelp(),privacy:()=>showPrivacy(),look:()=>lookDialog(),welcome:()=>showWelcome(),story:()=>openStory()
 };
 function run(c){const f=CMD[c];if(f)f();}
 const showPrivacy=()=>modal({title:'Privacy',html:LITE?`<p style="margin:0 0 8px">This page is one file. The photo and notes are inside it, nothing is uploaded, and it makes no requests to any site.</p><p style="margin:0">Changes you have not saved are also kept in this browser on this device until you save. “Open in the full app” opens 1000wordsworth.com in a new tab and passes the photo and notes to it inside your browser; they are not uploaded there either.</p>`:`<p style="margin:0 0 8px">A Thousand Words Worth runs entirely in your browser. Your photos and notes are never uploaded: there is no server, no account and no tracking, and the page makes no requests to other sites.</p><p style="margin:0 0 8px">Your work is kept in this browser's storage on this device until you open another photo. Exported files are made on your device and go wherever you save or send them.</p><p class="muted" style="margin:0">The prompts, AI packets and API request files are for you to take to an AI tool yourself, together with your photo; the app never contacts one. Whatever you send there is covered by that tool's own privacy terms.</p>`,buttons:[{label:'OK',value:true,primary:true}]});
@@ -3465,6 +3508,42 @@ async function loadSample(){
   setPhoto({note:'This section is **The Big Picture**, about the photo as a whole: the day, the place, the occasion. It comes first in Read all and in every document you export.\n\nNotes about one part of the picture go in their own detail, like [[1]] or [[3]].'});
   S.sel=null;S.hist=[];S.fut=[];uid=10;renderAll();
 }
+
+/* ---------- story: full-width reading with the light following the text ---------- */
+const story=$('#story');let stObs=null,stCur=null;
+const words=t=>t.trim()?t.trim().split(/\s+/).length:0;
+function openStory(){
+  if(!S.img)return;closeMenus();
+  const tr=zoneTree().filter(({r})=>!isCluster(r)||r.note.trim()),W=S.img.w,H=S.img.h,k=Math.max(W,H)/1000;
+  const total=tr.reduce((a,{r})=>a+words(r.note),words(S.photo.note));
+  $('#stTitle').textContent=docTitle();
+  const sec=(id,n,title,note,big)=>`<section class="stsec${big?' big':''}" data-sid="${esc(id)}"><span class="stn">${esc(n)}</span><h2>${esc(title)}</h2><div class="stbody">${note.trim()?md(note):'<p class="muted">Nothing written yet.</p>'}</div></section>`;
+  $('#stText').innerHTML=`<h1>${esc(docTitle())}</h1><p class="stby">${tr.length} ${tr.length===1?'detail':'details'} · ${total.toLocaleString()} ${total===1?'word':'words'}</p>`
+    +sec('',' ',bigName(),S.photo.note,true)+tr.map(({r,n})=>sec(r.id,n,r.label||'Untitled',r.note)).join('');
+  const shapes=tr.map(({r})=>`<path class="stz" data-sid="${esc(r.id)}" d="${shapeD(r.shape,W,H)}"/>`).join('');
+  const pins=tr.map(({r,n})=>{const b=bbox(r.shape),x=(b[0]+b[2])/2*W,y=(b[1]+b[3])/2*H,rr=20*k*(n.length>2?1.3:1);return`<g class="stpin" data-sid="${esc(r.id)}"><circle cx="${x}" cy="${y}" r="${rr}" stroke-width="${1.5*k}"/><text x="${x}" y="${y}" font-size="${17*k}">${esc(n)}</text></g>`;}).join('');
+  $('#stPic').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The photo. Click a number to read about it."><defs><mask id="stMask"><rect width="${W}" height="${H}" fill="#fff"/><path id="stHole" d="" fill="#000"/></mask></defs><image href="${esc(S.img.url)}" width="${W}" height="${H}"/><rect class="stdim" width="${W}" height="${H}" fill="#171412" opacity="0" mask="url(#stMask)"/><path class="sthl" id="stHl" d=""/>${shapes}${pins}</svg>`;
+  story.hidden=false;stCur=null;stLight('');
+  const box=$('#stText');box.scrollTop=0;
+  if(stObs)stObs.disconnect();
+  stObs=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)stLight(e.target.dataset.sid);},{root:box,rootMargin:'-30% 0px -60% 0px'});
+  box.querySelectorAll('.stsec').forEach(x=>stObs.observe(x));
+  setTimeout(()=>$('#stClose').focus(),30);
+}
+function stLight(id){
+  if(stCur===id)return;stCur=id;const r=id&&byId(id);
+  $('#stText').querySelectorAll('.stsec').forEach(x=>{x.classList.toggle('on',x.dataset.sid===id);x.classList.toggle('dim',x.dataset.sid!==id);});
+  $('#stPic').querySelectorAll('.stpin').forEach(x=>x.classList.toggle('on',x.dataset.sid===id));
+  const d=r?shapeD(r.shape,S.img.w,S.img.h):'';$('#stHole').setAttribute('d',d);$('#stHl').setAttribute('d',d);
+  $('#stPic .stdim').setAttribute('opacity',r?'.5':'0');
+}
+function stGo(id){const t=$('#stText').querySelector(`.stsec[data-sid="${CSS.escape(id)}"]`);if(t){t.scrollIntoView({block:'start'});stLight(id);}}
+function closeStory(){if(story.hidden)return;story.hidden=true;if(stObs){stObs.disconnect();stObs=null;}if(stCur)select(stCur);$('#storyBtn').focus();}
+$('#storyBtn').onclick=openStory;$('#stClose').onclick=closeStory;
+$('#stShare').onclick=()=>{closeStory();shareDialog();};
+$('#stWrite').onclick=()=>{const id=stCur;closeStory();if(id)select(id);openPad();};
+$('#stPic').addEventListener('click',e=>{const t=e.target.closest('[data-sid]');if(t)stGo(t.dataset.sid);});
+$('#stText').addEventListener('click',e=>{const a=e.target.closest('.xref');if(a){e.preventDefault();stGo(a.dataset.goto);return;}const x=e.target.closest('.stsec');if(x&&!e.target.closest('a'))stLight(x.dataset.sid);});
 
 /* ---------- welcome ---------- */
 const welcome=$('#welcome');
