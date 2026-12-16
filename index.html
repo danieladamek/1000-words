@@ -283,6 +283,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .shbar{top:58px;flex-wrap:wrap;justify-content:flex-end;max-width:min(620px,calc(100% - 24px))}.shbar[hidden]{display:none!important}
 .edbar #ebErase[aria-pressed="true"]{background:#f6f1ea;color:#171412}
 .h.on{fill:var(--accent);stroke:#fff}
+.edgehit{fill:none;stroke:transparent;pointer-events:stroke;vector-effect:non-scaling-stroke;cursor:copy}
 .brush{fill:rgba(255,255,255,.12);stroke:#fff;stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}
 .mq{fill:rgba(255,255,255,.08);stroke:#fff;stroke-width:1;stroke-dasharray:5 4;vector-effect:non-scaling-stroke;pointer-events:none}
 .canvas.erasing svg{cursor:crosshair}
@@ -1246,6 +1247,8 @@ function render(){
       if(sides)out+=hd(mx,b[1],'n',0,-1)+hd(b[2],my,'e',1,0)+hd(mx,b[3],'s',0,1)+hd(b[0],my,'w',-1,0);
     }else if(s.type==='polygon'){
       /* a finger needs a larger target than the dot; a dense traced outline keeps small ones so they do not cover each other */
+      /* a wide invisible band along the line, so a double-click or double tap near it adds a point instead of missing */
+      if(!sel.template&&!S.erasing)out+=`<path class="edgehit" data-id="${esc(sel.id)}" d="${shapeD(s,W,H)}" stroke-width="${COARSE.matches?30:16}"/>`;
       if(S.ptFor!==sel.id)S.ptSel=[];S.ptFor=sel.id;S.ptSel=S.ptSel.filter(i=>i<s.pts.length);const on=new Set(S.ptSel);
       const few=s.pts.length<=60&&!S.erasing;s.pts.forEach((p,i)=>{out+=(few?hit(p[0],p[1],'v'+i,'move'):'')+`<circle class="h${on.has(i)?' on':''}" data-h="v${i}" cx="${p[0]*W}" cy="${p[1]*H}" r="${(COARSE.matches?8:6)/k}" style="cursor:move"/>`;});
     }
@@ -1499,7 +1502,7 @@ ov.addEventListener('pointerdown',e=>{
     const rs=S.mode==='edit'?reshaping():null;
     if(rs&&touch&&S.rsKind==='points'){ /* a double tap on an outline adds or removes a point; the browser's own dblclick is not reliable for fingers */
       const t=performance.now();
-      if(rsTap&&t-rsTap.t<350&&Math.hypot(e.clientX-rsTap.x,e.clientY-rsTap.y)<24){rsTap=null;rsDblT=t;reshapeDbl(p,hEl);return;}
+      if(rsTap&&t-rsTap.t<350&&Math.hypot(e.clientX-rsTap.x,e.clientY-rsTap.y)<24){rsTap=null;rsDblT=t;reshapeDbl(p,hEl,e.target.closest('.edgehit'));return;}
       rsTap={t,x:e.clientX,y:e.clientY};
     }
     if(rs&&S.erasing&&ptEditable()){
@@ -1639,10 +1642,10 @@ ov.addEventListener('dblclick',e=>{
     if(d.pts.length>=3)finishPolygon();return;
   }
   if(performance.now()-rsDblT<800)return; /* a finger's double tap was already handled */
-  if(reshaping()&&S.rsKind==='points')reshapeDbl(p,e.target.closest('[data-h]'));
+  if(reshaping()&&S.rsKind==='points')reshapeDbl(p,e.target.closest('[data-h]'),e.target.closest('.edgehit'));
 });
 /* while reshaping an outline: on a point, remove it; on an edge, add one */
-function reshapeDbl(p,hEl){
+function reshapeDbl(p,hEl,edge){
   const sel=reshaping();if(!sel||sel.shape.type!=='polygon'||sel.template)return;
   if(hEl&&hEl.dataset.h[0]==='v'){
     if(sel.shape.pts.length>3)mutate(()=>{sel.shape.pts.splice(+hEl.dataset.h.slice(1),1);refit(sel);});return;
@@ -1653,7 +1656,8 @@ function reshapeDbl(p,hEl){
     const t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/((dx*dx+dy*dy)||1e-9));
     const q=[a[0]+t*dx,a[1]+t*dy],dd=pxDist(p,q);if(dd<bd){bd=dd;best=i;bp=q;}
   }
-  if(best>=0&&bd<(COARSE.matches?24:14))mutate(()=>{sel.shape.pts.splice(best+1,0,bp);refit(sel);});
+  /* on the line itself the new point goes exactly where you clicked, so the curve keeps its shape */
+  if(best>=0&&(edge||bd<(COARSE.matches?24:14))){const q=edge?[rd(p[0]),rd(p[1])]:bp;mutate(()=>{sel.shape.pts.splice(best+1,0,q);refit(sel);});S.ptSel=[best+1];render();}
 }
 /* Pinch and pan with fingers, in every mode. Handled here, before the photo sees the touches. */
 const TP=new Map();let pinch=null,pinchRAF=0,vpPan=null;
