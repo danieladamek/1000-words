@@ -44,6 +44,7 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 ## Versions
 
+- **v0.21** (2026-12-16): phones. The header is one row that scrolls sideways, with Write always at the right edge; menus open full width under it; the photo area is taller; dock buttons are finger-sized on touch screens.
 - **v0.20** (2026-12-16): Story. The Story button in the header (or `R`, or View › Story) shows the whole story full width: the words on paper at the left, the photo at the right, and as you scroll the light moves to the detail you are reading. Click a number on the photo, or a [[n]] link, to go to its section; Write opens the writing pad there; `Esc` goes back to the photo. On a phone the photo sits on top. Read all stays in the panel.
 - **v0.19** (2026-12-16): Share. The header's Export button is now Share, with three choices: send a page (the standalone page), print or PDF, or keep a backup (the project file), using the options last chosen. "All formats" and `Ctrl+E` still open the full Export dialog with every format and option.
 - **v0.18** (2026-12-16): one dock. The drawing tools, zoom and full screen sit in a single dock at the foot of the photo ("Add a detail: Box, Ellipse, Outline, Lasso, Point"), and Outlines, Labels, Map and Spotlight move into its View menu, so nothing covers the top of the photo. On a phone the dock scrolls sideways. Shortcuts are unchanged; hints now show at the top left.

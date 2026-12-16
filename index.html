@@ -695,6 +695,19 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   .main.collapsed .side{display:flex}
   .hint{display:none}
 }
+/* phones: one header row that scrolls sideways, a taller photo area, finger-sized dock buttons */
+@media (max-width:600px){
+  .top{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:6px 0 6px 8px;scrollbar-width:none}
+  .top::-webkit-scrollbar{display:none}
+  .top>*{flex:none}
+  .brand{font-size:0;gap:0;margin-right:0}
+  .mbtn{padding:6px 7px}
+  #openBtn{display:none}
+  .top #writeBtn{position:sticky;right:0;z-index:1;box-shadow:-10px 0 12px #171412}
+  .top .mlist{position:fixed;top:52px;left:8px;right:8px;min-width:0;max-height:calc(100vh - 70px);overflow:auto}
+  .stage{height:58vh}
+}
+@media (pointer:coarse){.dock .btn{padding:10px 14px;font-size:14.5px}.dock{bottom:10px}}
 </style>
 
 <style>
