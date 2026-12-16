@@ -218,7 +218,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .dock .btn,.dpop .btn{border-color:transparent;border-radius:999px;padding:6px 12px;font-size:13.5px}
 .dock .btn:hover{background:rgba(255,255,255,.1)}
 .dlbl{color:#b3aa9f;font-size:12.5px;padding:0 4px 0 8px;align-self:center}
-@media (max-width:700px){.dlbl{display:none}}
+@media (max-width:1599px){.dlbl{display:none}}
 .dgroup{display:flex;gap:2px;flex:none}
 .dsep{flex:none;width:1px;height:22px;background:rgba(255,255,255,.16);margin:0 4px}
 .tools[hidden]+.dsep{display:none}
@@ -272,46 +272,57 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .bdg.cur .badge{fill:var(--accent);fill-opacity:1;stroke:#fff;stroke-opacity:1;stroke-width:2}
 .bdg.grp .badget,.bdg.on .badget,.bdg.cur .badget{fill:#fff}
 .z{touch-action:none}
-/* top right of the photo: View or Edit, Undo, and Reshape for the selected detail */
-.edbar{right:12px;top:10px;flex-wrap:nowrap;align-items:center;gap:4px;padding:5px;border-radius:999px;border:1px solid rgba(255,255,255,.08);box-shadow:0 8px 24px rgba(0,0,0,.4)}
-.edbar .btn{border-color:transparent;border-radius:999px;padding:5px 12px;font-size:13.5px}
-.edbar .btn[hidden]{display:none}
-.edbar .mseg{border-color:rgba(255,255,255,.18);display:none}
-.edbar .mseg button{background:transparent;color:#d3cabe;padding:4px 12px;font-size:13.5px}
-.edbar .mseg button[aria-pressed="true"]{background:#f6f1ea;color:#171412}
-.edbar #ebMove[aria-pressed="true"],.edbar #ebPoints[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
-.shbar{top:58px;flex-wrap:wrap;justify-content:flex-end;max-width:min(620px,calc(100% - 24px))}.shbar[hidden]{display:none!important}
-.edbar #ebErase[aria-pressed="true"]{background:#f6f1ea;color:#171412}
+/* The detail bar: what can be done to the selected detail, in a pill just above the dock and in the same style.
+   Move and Points unlock it (pressed, they read Done, in safelight red); the rest act on it at once. */
+.dock.detbar{bottom:68px}
+@media (pointer:coarse){.dock.detbar{bottom:80px}}
+/* phones: the name shrinks to its number, and the bar may run to a second row rather than hide tools off the edge */
+#dbMore{display:none}
+/* phones: one row (the name shrinks to its number); Fit, Simplify and the rest open from More as a second row */
+@media (max-width:600px){#dbMore:not([hidden]){display:inline-flex}.dbmore{display:none!important}
+  .dock.detbar.open{flex-wrap:wrap;justify-content:center;border-radius:22px;width:max-content}
+  .dock.detbar.open .dbmore{display:flex!important;flex-basis:100%;justify-content:center;flex-wrap:wrap}
+  .dbname{padding:0 4px 0 8px}.dbname span{display:none}.detbar .dsep{display:none}}
+.detbar[hidden]{display:none!important}
+.dock .btn[hidden],.dock .dgroup[hidden],.dock .dsep[hidden]{display:none}
+.dbname{display:inline-flex;align-items:center;gap:7px;padding:0 8px 0 10px;color:#ece5db;font-size:13px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
+.dbname i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c)}
+.dbname b{font-weight:650}
+.dbname:empty{display:none}
+.dock #ebMove[aria-pressed="true"],.dock #ebPoints[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.dock #ebErase[aria-pressed="true"]{background:#f6f1ea;color:#171412}
+.dock .mseg{display:none;flex:none;border-color:rgba(255,255,255,.18);margin-right:4px}
+.dock .mseg button{background:transparent;color:#d3cabe}
+.dock .mseg button[aria-pressed="true"]{background:#f6f1ea;color:#171412}
+#undoGrp[hidden]+.dsep{display:none}
+#ebUndo{padding-left:11px;padding-right:11px}
 .h.on{fill:var(--accent);stroke:#fff}
 .edgehit{fill:none;stroke:transparent;pointer-events:stroke;vector-effect:non-scaling-stroke;cursor:copy}
 .brush{fill:rgba(255,255,255,.12);stroke:#fff;stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}
 .mq{fill:rgba(255,255,255,.08);stroke:#fff;stroke-width:1;stroke-dasharray:5 4;vector-effect:non-scaling-stroke;pointer-events:none}
 .canvas.erasing svg{cursor:crosshair}
 .canvas.spacepan svg,.canvas.spacepan .z{cursor:grab!important}
-.edbar #ebJoinGo{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}.edbar #ebJoinGo:disabled{opacity:.55}
+.dock #ebJoinGo{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}.dock #ebJoinGo:disabled{opacity:.55}
 .shpop{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;min-width:0;width:min(400px,calc(100vw - 16px))}
 .shpop[hidden]{display:none}
 .shpop .btn{flex-direction:column;justify-content:center;gap:3px;padding:8px 2px 6px;border-radius:10px;font-size:12px;min-height:72px}
 .shpop svg{width:40px;height:40px;fill:rgba(246,241,234,.14);stroke:#f6f1ea;stroke-width:1.6;stroke-linejoin:round}
 .shpop .btn[aria-pressed="true"]{background:var(--accent);color:#fff}
-.edbar:not(:has(> :not([hidden]):not(.mseg))){display:none}
-.hint{max-width:calc(100% - 330px)}
 /* while a detail is being reshaped, a safelight frame around the photo says its shape is unlocked */
 .stage.reshaping::after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--accent);pointer-events:none;z-index:2}
 .canvas.reshape .z.sel{cursor:move}
 .hh{fill:transparent;stroke:none;touch-action:none}
 @media (max-width:600px){
   .top .seg[aria-label="Mode"]{display:none}
-  .edbar{display:flex!important;right:8px;top:8px}.shbar{top:56px}
-  .edbar .mseg{display:inline-flex}
-  .edbar .btn{padding:7px 12px;font-size:14px}
-  .edbar .mseg button{padding:7px 14px;font-size:14px}
+  .dock .mseg{display:inline-flex}
 }
 </style>
     <section class="stage" id="stage" aria-label="Photo">
       <div class="overlay dock" id="dock" role="toolbar" aria-label="Photo tools">
+        <div class="seg mseg" role="group" aria-label="Mode"><button type="button" data-mode="view" aria-pressed="true">View</button><button type="button" data-mode="edit" aria-pressed="false">Edit</button></div>
+        <span class="dgroup" id="undoGrp" data-edit hidden><button class="btn" type="button" id="ebUndo" aria-label="Undo" title="Undo the last change (Ctrl+Z)"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3 2.5 6l3 3"/><path d="M2.5 6h7a4 4 0 0 1 0 8H7"/></svg><span class="vh-only">Undo</span></button></span><i class="dsep" aria-hidden="true"></i>
         <div class="dgroup tools" id="tools" role="group" aria-label="Add a detail">
-          <button class="btn" type="button" data-tool="select" aria-pressed="true" title="Select and move (V)">Select <kbd>V</kbd></button>
+          <button class="btn" type="button" data-tool="select" aria-pressed="true" title="Select a detail (V). Drag the photo to look around">Select <kbd>V</kbd></button>
           <span class="dlbl" aria-hidden="true">Add a detail:</span>
           <button class="btn" type="button" data-tool="box" aria-pressed="false" title="Draw a box (B)">Box <kbd>B</kbd></button>
           <button class="btn" type="button" data-tool="ellipse" data-full aria-pressed="false" title="Draw an ellipse (E)">Ellipse <kbd>E</kbd></button>
@@ -335,24 +346,16 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <button class="btn" type="button" id="tMapSave" hidden title="Save the numbered line drawing as a picture (.png) or a vector file (.svg)">Save drawing…</button>
           <button class="btn" type="button" id="tSpot" data-full aria-pressed="true" title="Dim everything except the selected detail">Spotlight</button>
       </div>
+      <div class="overlay dock detbar" id="shbar" role="toolbar" aria-label="The selected detail" data-edit hidden>
+        <span class="dbname" id="dbName"></span>
+        <span class="dgroup" id="dbLock"><button class="btn" type="button" id="ebMove" aria-pressed="false" title="Unlock the selected detail to move it as a whole (G)" hidden>Move</button><button class="btn" type="button" id="ebPoints" aria-pressed="false" title="Show the selected detail's points to drag, add or remove (S)" hidden>Points</button></span>
+        <i class="dsep" id="dbSep" aria-hidden="true"></i>
+        <span class="dgroup" id="dbPts"><button class="btn" type="button" id="ebErase" aria-pressed="false" title="Erase points: drag over the outline to remove the points you touch; the ends join up (E)" hidden>Erase</button><button class="btn" type="button" id="ebDelPts" title="Delete the selected points; the ends join up (Delete)" hidden>Delete points</button></span>
+        <button class="btn" type="button" id="dbMore" aria-expanded="false" title="More for this detail">More ▾</button>
+        <span class="dgroup dbmore" id="dbMoreG"><button class="btn" type="button" id="ebFit" title="Fit the outline to the clear edges in the photo. A box or an ellipse becomes a smooth traced outline. Undo puts it back">Fit to edges</button><button class="btn" type="button" id="ebSimp" title="Fewer points, a smoother line. Press again for fewer still. Undo puts them back">Simplify</button><button class="btn" type="button" id="ebHome" title="Put the detail back where it was before it was moved">Back to place</button><button class="btn" type="button" id="ebFlip" title="Mirror the shape, left to right">Flip</button><button class="btn" type="button" id="ebJoin" title="Join this detail with others that touch or overlap it into one outline (J)">Join…</button></span>
+        <span class="dgroup"><button class="btn primary" type="button" id="ebJoinGo" title="Join the chosen details into one outline (J or Enter)" hidden>Join</button><button class="btn" type="button" id="ebJoinX" title="Stop joining (Esc)" hidden>Cancel</button></span>
+      </div>
       <div class="overlay dpop shpop" id="shapePop" role="group" aria-label="Shapes to place" hidden></div>
-      <div class="overlay edbar" id="edbar" role="toolbar" aria-label="Mode and changes" data-edit>
-        <div class="seg mseg" role="group" aria-label="Mode"><button type="button" data-mode="view" aria-pressed="true">View</button><button type="button" data-mode="edit" aria-pressed="false">Edit</button></div>
-        <button class="btn" type="button" id="ebUndo" title="Undo the last change (Ctrl+Z)" hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3 2.5 6l3 3"/><path d="M2.5 6h7a4 4 0 0 1 0 8H7"/></svg>Undo</button>
-        <button class="btn" type="button" id="ebMove" aria-pressed="false" title="Unlock the selected detail to move it as a whole (G)" hidden>Move</button>
-        <button class="btn" type="button" id="ebPoints" aria-pressed="false" title="Show the selected detail's points to drag, add or remove (S)" hidden>Points</button>
-      </div>
-      <div class="overlay edbar shbar" id="shbar" role="toolbar" aria-label="Fit the selected detail" data-edit hidden>
-        <button class="btn" type="button" id="ebErase" aria-pressed="false" title="Erase points: drag over the outline to remove the points you touch; the ends join up (E)" hidden>Erase</button>
-        <button class="btn" type="button" id="ebDelPts" title="Delete the selected points; the ends join up (Delete)" hidden>Delete points</button>
-        <button class="btn" type="button" id="ebFit" title="Fit the outline to the clear edges in the photo. A box or an ellipse becomes a smooth traced outline. Undo puts it back">Fit to edges</button>
-        <button class="btn" type="button" id="ebSimp" title="Fewer points, a smoother line. Press again for fewer still. Undo puts them back">Simplify</button>
-        <button class="btn" type="button" id="ebHome" title="Put the detail back where it was before it was moved">Back to place</button>
-        <button class="btn" type="button" id="ebFlip" title="Mirror the shape, left to right">Flip</button>
-        <button class="btn" type="button" id="ebJoin" title="Join this detail with others that touch or overlap it into one outline (J)">Join…</button>
-        <button class="btn primary" type="button" id="ebJoinGo" title="Join the chosen details into one outline (J or Enter)" hidden>Join</button>
-        <button class="btn" type="button" id="ebJoinX" title="Stop joining (Esc)" hidden>Cancel</button>
-      </div>
       <button class="panetab" type="button" id="paneTab" aria-controls="side" aria-expanded="true" title="Hide the notes panel (\)"><span aria-hidden="true">›</span><span class="vh-only">Hide the notes panel</span></button>
       <div class="viewport" id="viewport">
         <div class="canvas" id="canvas">
@@ -1461,23 +1464,29 @@ function simplifySel(){
   mutate(()=>{r.shape={type:'polygon',pts:out.map(p=>[rd(p[0]/W),rd(p[1]/H)])};refit(r);delete r.template;});
   shSay(b,`${n} → ${out.length} points`,`Simplified from ${n} to ${out.length} points. Press again for fewer, Undo to put them back.`,'Simplify');
 }
-let rsWas=null;
+let rsWas=null,dbWas=null;
+$('#dbMore').onclick=()=>{const o=$('#shbar').classList.toggle('open');$('#dbMore').setAttribute('aria-expanded',String(o));$('#dbMore').textContent=o?'Less ▴':'More ▾';};
 function edbarSync(){
   const ed=S.mode==='edit',rs=reshaping(),can=canReshape(),u=$('#ebUndo'),sel=byId(S.sel);
   $$('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.mode===S.mode)));
-  u.hidden=!ed;u.disabled=!S.hist.length;
+  $('#undoGrp').hidden=!ed;u.disabled=!S.hist.length;
   for(const [b,k,lab,key] of [[$('#ebMove'),'move','Move','G'],[$('#ebPoints'),'points','Points','S']]){
-    const on=!!rs&&S.rsKind===k;b.hidden=!can||(k==='points'&&sel.shape.type==='point');b.setAttribute('aria-pressed',String(on));b.textContent=on?'Done':lab;
+    const on=!!rs&&S.rsKind===k;b.hidden=!can||!!S.joining||(k==='points'&&sel.shape.type==='point');b.setAttribute('aria-pressed',String(on));b.textContent=on?'Done':lab;
     b.title=on?`Lock the detail again (${key} or Esc)`:k==='move'?'Unlock the selected detail to move it as a whole (G)':'Show the selected detail\u2019s points to drag, add or remove (S)';}
   if(S.joining&&(!ed||!byId(S.joining)||!S.multi.includes(S.joining)))S.joining=null;
   const sh=$('#shbar'),jn=!!S.joining,go=$('#ebJoinGo');$('#ebJoinX').hidden=go.hidden=!jn;
+  $('#dbName').innerHTML=can&&!jn?`<i style="--c:${esc(sel.color||'#c8372d')}"></i><b>${esc(numOf(sel))}</b><span>${esc((sel.label||'Untitled').slice(0,24))}</span>`:jn?'Tap the details to join':'';
   if(jn){sh.hidden=false;for(const id of ['#ebErase','#ebDelPts','#ebFit','#ebSimp','#ebHome','#ebFlip','#ebJoin'])$(id).hidden=true;const n=S.multi.length;go.disabled=n<2;go.textContent=n<2?'Join':`Join ${n} details`;}
-  else{sh.hidden=!can||sel.shape.type==='point';
+  else{sh.hidden=!can;
   const pe=!!rs&&S.rsKind==='points'&&sel.shape.type==='polygon'&&!sel.template;if(!pe)S.erasing=false;
   $('#ebErase').hidden=!pe;$('#ebErase').setAttribute('aria-pressed',String(S.erasing));$('#ebErase').textContent=S.erasing?'Erasing':'Erase';
   const dp=$('#ebDelPts');dp.hidden=!pe||!S.ptSel.length;dp.textContent=S.ptSel.length===1?'Delete point':`Delete ${S.ptSel.length} points`;
   canvas.classList.toggle('erasing',pe&&S.erasing);
-  if(!sh.hidden){$('#ebFit').hidden=LITE;$('#ebSimp').hidden=sel.shape.type!=='polygon';$('#ebHome').hidden=![sel,...descendants(sel)].some(z=>z.moved);$('#ebFlip').hidden=!sel.template;$('#ebJoin').hidden=LITE;if(['#ebErase','#ebDelPts','#ebFit','#ebSimp','#ebHome','#ebFlip','#ebJoin'].every(id=>$(id).hidden))sh.hidden=true;}}
+  if(!sh.hidden){$('#ebFit').hidden=LITE||sel.shape.type==='point';$('#ebSimp').hidden=sel.shape.type!=='polygon';$('#ebHome').hidden=![sel,...descendants(sel)].some(z=>z.moved);$('#ebFlip').hidden=!sel.template;$('#ebJoin').hidden=LITE||sel.shape.type==='point';}
+    sh.hidden=!can;}
+  {const mb=$('#dbMore'),none=jn||['#ebFit','#ebSimp','#ebHome','#ebFlip','#ebJoin'].every(id=>$(id).hidden);mb.hidden=none;
+   if(none||S.sel!==dbWas){sh.classList.remove('open');mb.setAttribute('aria-expanded','false');mb.textContent='More ▾';}dbWas=S.sel;}
+  $('#dbSep').hidden=jn||['#ebErase','#ebDelPts','#ebFit','#ebSimp','#ebHome','#ebFlip','#ebJoin'].every(id=>$(id).hidden)||($('#ebMove').hidden&&$('#ebPoints').hidden);
   $('#stage').classList.toggle('reshaping',!!rs);canvas.classList.toggle('reshape',!!rs);
   const id=rs?rs.id+S.rsKind+S.erasing:null;if(id!==rsWas){rsWas=id;updateHint();}
 }
