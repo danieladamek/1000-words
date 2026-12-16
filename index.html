@@ -265,7 +265,8 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .edbar .mseg{border-color:rgba(255,255,255,.18);display:none}
 .edbar .mseg button{background:transparent;color:#d3cabe;padding:4px 12px;font-size:13.5px}
 .edbar .mseg button[aria-pressed="true"]{background:#f6f1ea;color:#171412}
-.edbar #ebReshape[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.edbar #ebMove[aria-pressed="true"],.edbar #ebPoints[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.shbar{top:58px}.shbar[hidden]{display:none!important}
 .edbar:not(:has(> :not([hidden]):not(.mseg))){display:none}
 .hint{max-width:calc(100% - 330px)}
 /* while a detail is being reshaped, a safelight frame around the photo says its shape is unlocked */
@@ -274,7 +275,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .hh{fill:transparent;stroke:none;touch-action:none}
 @media (max-width:600px){
   .top .seg[aria-label="Mode"]{display:none}
-  .edbar{display:flex!important;right:8px;top:8px}
+  .edbar{display:flex!important;right:8px;top:8px}.shbar{top:56px}
   .edbar .mseg{display:inline-flex}
   .edbar .btn{padding:7px 12px;font-size:14px}
   .edbar .mseg button{padding:7px 14px;font-size:14px}
@@ -309,8 +310,13 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
       <div class="overlay edbar" id="edbar" role="toolbar" aria-label="Mode and changes" data-edit>
         <div class="seg mseg" role="group" aria-label="Mode"><button type="button" data-mode="view" aria-pressed="true">View</button><button type="button" data-mode="edit" aria-pressed="false">Edit</button></div>
         <button class="btn" type="button" id="ebUndo" title="Undo the last change (Ctrl+Z)" hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3 2.5 6l3 3"/><path d="M2.5 6h7a4 4 0 0 1 0 8H7"/></svg>Undo</button>
-        <button class="btn" type="button" id="ebSnap" title="Pull the outline onto the nearest clear edges in the photo. Undo puts it back" hidden>Snap to edges</button>
-        <button class="btn" type="button" id="ebReshape" aria-pressed="false" title="Unlock the selected detail to move it or drag its points (S)" hidden>Reshape</button>
+        <button class="btn" type="button" id="ebMove" aria-pressed="false" title="Unlock the selected detail to move it as a whole (G)" hidden>Move</button>
+        <button class="btn" type="button" id="ebPoints" aria-pressed="false" title="Show the selected detail's points to drag, add or remove (S)" hidden>Points</button>
+      </div>
+      <div class="overlay edbar shbar" id="shbar" role="toolbar" aria-label="Fit the selected detail" data-edit hidden>
+        <button class="btn" type="button" id="ebFit" title="Fit the outline to the clear edges in the photo. A box or an ellipse becomes a smooth traced outline. Undo puts it back">Fit to edges</button>
+        <button class="btn" type="button" id="ebSimp" title="Fewer points, a smoother line. Press again for fewer still. Undo puts them back">Simplify</button>
+        <button class="btn" type="button" id="ebHome" title="Put the detail back where it was before it was moved">Back to place</button>
       </div>
       <button class="panetab" type="button" id="paneTab" aria-controls="side" aria-expanded="true" title="Hide the notes panel (\)"><span aria-hidden="true">›</span><span class="vh-only">Hide the notes panel</span></button>
       <div class="viewport" id="viewport">
@@ -846,7 +852,7 @@ const FENCE='```';
 const SCHEMA='photo-annotations/1';
 
 /* ---------- state ---------- */
-const S={img:null,regions:[],sel:null,reshape:null,mode:'view',tool:'select',zoom:1,fit:true,outlines:true,labels:1,spot:true,map:0,hist:[],fut:[],filter:'',sample:false,out:null,tab:'notes',multi:[],photo:{id:'@photo',label:'',note:'',sec:''}};
+const S={img:null,regions:[],sel:null,reshape:null,rsKind:'points',mode:'view',tool:'select',zoom:1,fit:true,outlines:true,labels:1,spot:true,map:0,hist:[],fut:[],filter:'',sample:false,out:null,tab:'notes',multi:[],photo:{id:'@photo',label:'',note:'',sec:''}};
 let uid=1;
 const newId=()=>{let id;do{id='r'+(uid++)}while(S.regions.some(r=>r.id===id));return id;};
 const byId=id=>S.regions.find(r=>r.id===id);
@@ -1194,7 +1200,7 @@ function render(){
       draw(r,x,y,t,bw,true);
     });
   }
-  if(reshaping()){
+  if(reshaping()&&S.rsKind==='points'){
     const fat=COARSE.matches,hs=(fat?13:10)/k,s=sel.shape,hit=(x,y,n,cur)=>fat?`<circle class="hh" data-h="${n}" cx="${x*W}" cy="${y*H}" r="${20/k}" style="cursor:${cur}"/>`:'';
     const hnd=(x,y,n,cur)=>hit(x,y,n,cur)+`<rect class="h" data-h="${n}" x="${x*W-hs/2}" y="${y*H-hs/2}" width="${hs}" height="${hs}" style="cursor:${cur}"/>`;
     if(s.type==='box'||s.type==='ellipse'){
@@ -1303,14 +1309,14 @@ $('#tMapSave').onclick=saveDrawing;
 
 /* Snap outlines to the photo: pull each point of a traced outline to the strongest edge close by, then follow the edges between them.
    Uses the lasso's edge map. An outline that would change size a lot is left alone, since that means it caught the wrong edge. */
-function snapShape(s){
+function snapShape(s,o={}){
   const E=edgeMap();if(!E.cost||s.type!=='polygon')return null;
-  const b=bbox(s),R=Math.round(clamp(Math.min((b[2]-b[0])*E.w,(b[3]-b[1])*E.h)*.07,2,14)),G=s.pts.map(toG),D=[];
+  const b=bbox(s),R=Math.round(clamp(Math.min((b[2]-b[0])*E.w,(b[3]-b[1])*E.h)*(o.R||.07),2,o.R?40:14)),G=s.pts.map(toG),D=[];
   G.forEach((p,i)=>{const q=G[(i+1)%G.length],n=Math.max(1,Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/22));for(let j=0;j<n;j++)D.push([Math.round(p[0]+(q[0]-p[0])*j/n),Math.round(p[1]+(q[1]-p[1])*j/n)]);});
   const A=D.map(p=>snapG(p,R)).filter((p,i,a)=>{const q=a[(i+1)%a.length];return p[0]!==q[0]||p[1]!==q[1];});if(A.length<3)return null;
   const out=[];A.forEach((p,i)=>{const w=wirePath(p,A[(i+1)%A.length]);for(let j=0;j<w.length-1;j++)out.push(w[j]);});
   let tol=1.1,pts=simplifyPts([...out,out[0]],tol);while(pts.length>141&&tol<40){tol*=1.35;pts=simplifyPts([...out,out[0]],tol);}pts.pop();if(pts.length<3)return null;
-  const r={type:'polygon',pts:pts.map(q=>{const f=fromG(q);return[rd(f[0]),rd(f[1])];})},k=area(r)/(area(s)||1e-9);return k>.75&&k<1.33?r:null;
+  const r={type:'polygon',pts:pts.map(q=>{const f=fromG(q);return[rd(f[0]),rd(f[1])];})},k=area(r)/(area(s)||1e-9);return k>(o.lo||.75)&&k<(o.hi||1.33)?r:null;
 }
 function snapOutlines(){
   if(!S.img||S.mode!=='edit')return;
@@ -1334,21 +1340,73 @@ function reshaping(){
   if(!ok)S.reshape=null;return ok?r:null;
 }
 function canReshape(){const r=byId(S.sel);return !!r&&S.mode==='edit'&&!S.multi.length&&!isCluster(r)&&!isRO();}
-function toggleReshape(on){
-  if(on==null)on=!reshaping();
+/* two ways to unlock the selected detail: Move (the whole detail, outline only) and Points (drag, add or remove points) */
+function toggleReshape(on,kind){
+  kind=kind||S.rsKind;
+  if(on==null)on=!(reshaping()&&S.rsKind===kind);
   if(on&&!canReshape())return;
   if(on&&S.tool!=='select'){S.tool='select';drag=null;}
-  S.reshape=on?S.sel:null;if(on)updateTools();else renderAll();
+  S.reshape=on?S.sel:null;if(on)S.rsKind=kind;if(on)updateTools();else renderAll();
+}
+/* How far a detail has been moved since it was last drawn or fitted, so Back to place can return it. Saved as "moved". */
+function noteMove(z,dx,dy){if(!dx&&!dy)return;const m=z.moved||[0,0];m[0]+=dx;m[1]+=dy;if(Math.abs(m[0])<1e-6&&Math.abs(m[1])<1e-6)delete z.moved;else z.moved=m;}
+function refit(z){delete z.moved;} /* a new shape is the new place */
+function backToPlace(){
+  const r=byId(S.sel);if(!r)return;const g=[r,...descendants(r)].filter(z=>z.moved);if(!g.length)return;
+  mutate(()=>{for(const z of g){z.shape=translate(z.shape,-z.moved[0],-z.moved[1]);delete z.moved;}});
+}
+function boxPts(s,n){const o=[],P=[[s.x,s.y],[s.x+s.w,s.y],[s.x+s.w,s.y+s.h],[s.x,s.y+s.h]],k=n/4;for(let i=0;i<4;i++){const a=P[i],b=P[(i+1)%4];for(let j=0;j<k;j++)o.push([a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k]);}return o;}
+function ellPts(s,n){const o=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;o.push([s.cx+s.rx*Math.cos(a),s.cy+s.ry*Math.sin(a)]);}return o;}
+let shT=0;
+function shSay(btn,t,h,back){btn.textContent=t;$('#hint').textContent=h;clearTimeout(shT);shT=setTimeout(()=>{btn.textContent=back;updateHint();},2200);}
+/* Fit to edges: a traced outline is pulled onto the clear edges close by. A box or an ellipse is first turned into an outline and
+   searched more widely, since it is usually drawn loosely around its subject. A result that changes the size too much is refused. */
+function fitSel(){
+  const r=byId(S.sel),b=$('#ebFit');if(!r||!canReshape()||r.shape.type==='point')return;
+  if(!edgeMap().cost){shSay(b,'Cannot fit','This photo\u2019s pixels cannot be read here, so outlines cannot be fitted.','Fit to edges');return;}
+  const s0=r.shape,q=s0.type==='polygon'?snapShape(s0):shrinkFit(s0);
+  if(!q){shSay(b,'No clear edge','No clear edge close enough, so the detail was left alone. Bring its outline nearer the edge, then try again.','Fit to edges');return;}
+  mutate(()=>{r.shape=q;refit(r);});shSay(b,'Fitted','Fitted to the edges in the photo. Undo puts it back.','Fit to edges');
+}
+/* Shrink-wrap a box or an ellipse onto what it was drawn around: from points all round its edge, walk in towards the middle and stop
+   at the first clear edge in the photo. Lone spikes are evened out, the result is pulled onto the edges once more and thinned. */
+function shrinkFit(s){
+  const E=edgeMap();if(!E.cost)return null;
+  const N=72,B=s.type==='box'?boxPts(s,N):ellPts(s,N),b=bbox(s),C=toG([(b[0]+b[2])/2,(b[1]+b[3])/2]);
+  const R=B.map(p=>{const a=toG(p),dx=C[0]-a[0],dy=C[1]-a[1],L=Math.max(Math.abs(dx),Math.abs(dy))||1;let best=.85,bv=-1;
+    for(let i=1;i<=L*.85;i++){const t=i/L,x=Math.round(a[0]+dx*t),y=Math.round(a[1]+dy*t),v=E.gn[y*E.w+x];if(v>.42){best=t;bv=v;break;}if(v>bv){bv=v;best=t;}}
+    return best;});
+  /* a ray that slipped through a gap or caught a stray line stands out from its neighbours: take the middle of five */
+  const M=R.map((_,i)=>{const w=[-2,-1,0,1,2].map(k=>R[(i+k+N)%N]).sort((x,y)=>x-y);return w[2];});
+  const P=B.map((p,i)=>{const a=toG(p);return fromG([a[0]+(C[0]-a[0])*M[i],a[1]+(C[1]-a[1])*M[i]]);});
+  let q={type:'polygon',pts:P.map(p=>[rd(p[0]),rd(p[1])])};const k=area(q)/(area(s)||1e-9);if(!(k>.08&&k<1.01))return null;
+  q=snapShape(q)||q;
+  const W=S.img.w,H=S.img.h,Q=q.pts.map(p=>[p[0]*W,p[1]*H]),tol=Math.max(W,H)*.002,o=simplifyPts([...Q,Q[0]],tol);o.pop();
+  return o.length>=4?{type:'polygon',pts:o.map(p=>[rd(p[0]/W),rd(p[1]/H)])}:q;
+}
+/* Simplify: about a third fewer points each time, never fewer than four; the line stays smooth through those left */
+function simplifySel(){
+  const r=byId(S.sel),b=$('#ebSimp');if(!r||!canReshape()||r.shape.type!=='polygon')return;
+  const pts=r.shape.pts,n=pts.length,goal=Math.max(4,Math.floor(n*.66));
+  if(n<=4){shSay(b,'Already simple','This outline has only four points.','Simplify');return;}
+  const W=S.img.w,H=S.img.h,P=pts.map(p=>[p[0]*W,p[1]*H]);let tol=.5,out=P;
+  while(tol<2000){out=simplifyPts([...P,P[0]],tol);out.pop();if(out.length<=goal)break;tol*=1.4;}
+  if(out.length<4)return;
+  mutate(()=>{r.shape={type:'polygon',pts:out.map(p=>[rd(p[0]/W),rd(p[1]/H)])};refit(r);});
+  shSay(b,`${n} → ${out.length} points`,`Simplified from ${n} to ${out.length} points. Press again for fewer, Undo to put them back.`,'Simplify');
 }
 let rsWas=null;
 function edbarSync(){
-  const ed=S.mode==='edit',rs=reshaping(),can=canReshape(),u=$('#ebUndo'),b=$('#ebReshape');
+  const ed=S.mode==='edit',rs=reshaping(),can=canReshape(),u=$('#ebUndo'),sel=byId(S.sel);
   $$('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.mode===S.mode)));
   u.hidden=!ed;u.disabled=!S.hist.length;
-  b.hidden=!can;b.setAttribute('aria-pressed',String(!!rs));$('#ebSnap').hidden=!rs||rs.shape.type!=='polygon'||LITE;b.textContent=rs?'Done':'Reshape';
-  b.title=rs?'Lock the detail again (S or Esc)':'Unlock the selected detail to move it or drag its points (S)';
+  for(const [b,k,lab,key] of [[$('#ebMove'),'move','Move','G'],[$('#ebPoints'),'points','Points','S']]){
+    const on=!!rs&&S.rsKind===k;b.hidden=!can||(k==='points'&&sel.shape.type==='point');b.setAttribute('aria-pressed',String(on));b.textContent=on?'Done':lab;
+    b.title=on?`Lock the detail again (${key} or Esc)`:k==='move'?'Unlock the selected detail to move it as a whole (G)':'Show the selected detail\u2019s points to drag, add or remove (S)';}
+  const sh=$('#shbar');sh.hidden=!can||sel.shape.type==='point';
+  if(!sh.hidden){$('#ebFit').hidden=LITE;$('#ebSimp').hidden=sel.shape.type!=='polygon';$('#ebHome').hidden=![sel,...descendants(sel)].some(z=>z.moved);if($('#ebFit').hidden&&$('#ebSimp').hidden&&$('#ebHome').hidden)sh.hidden=true;}
   $('#stage').classList.toggle('reshaping',!!rs);canvas.classList.toggle('reshape',!!rs);
-  const id=rs?rs.id:null;if(id!==rsWas){rsWas=id;updateHint();}
+  const id=rs?rs.id+S.rsKind:null;if(id!==rsWas){rsWas=id;updateHint();}
 }
 /* one finger on a touch screen, or the mouse: scroll the photo, and pass what is left over to the page on a phone */
 function panBy(dx,dy,touch){
@@ -1357,7 +1415,8 @@ function panBy(dx,dy,touch){
 }
 function tapAt(id){
   if(id&&!byId(id))id=null;
-  if(reshaping()&&(!id||id===S.reshape)){toggleReshape(false);return;} /* a tap beside the detail locks it again and keeps it selected */
+  if(reshaping()&&id===S.reshape)return;
+  if(reshaping()&&!id){toggleReshape(false);return;} /* a tap beside the detail locks it again and keeps it selected */
   if(id){if(dblTap(id)){S.zf=null;fitZone(id);}else select(id,{noReveal:true});}
   else if(S.sel||S.multi.length){S.sel=null;S.multi=[];renderAll();}
 }
@@ -1367,17 +1426,17 @@ ov.addEventListener('pointerdown',e=>{
   const p=pt(e),zEl=e.target.closest('[data-id]'),hEl=e.target.closest('[data-h]'),touch=e.pointerType==='touch';
   if(S.mode==='view'||S.tool==='select'){
     const rs=S.mode==='edit'?reshaping():null;
-    if(rs&&touch){ /* a double tap on an outline adds or removes a point; the browser's own dblclick is not reliable for fingers */
+    if(rs&&touch&&S.rsKind==='points'){ /* a double tap on an outline adds or removes a point; the browser's own dblclick is not reliable for fingers */
       const t=performance.now();
       if(rsTap&&t-rsTap.t<350&&Math.hypot(e.clientX-rsTap.x,e.clientY-rsTap.y)<24){rsTap=null;rsDblT=t;reshapeDbl(p,hEl);return;}
       rsTap={t,x:e.clientX,y:e.clientY};
     }
-    if(rs&&hEl){
+    if(rs&&hEl&&S.rsKind==='points'){
       ov.setPointerCapture(e.pointerId);
       drag={kind:'handle',h:hEl.dataset.h,before:snap(),orig:JSON.parse(JSON.stringify(rs.shape)),id:rs.id};return;
     }
     if(S.mode==='edit'&&zEl&&(e.shiftKey||e.metaKey||e.ctrlKey)){toggleMulti(zEl.dataset.id);return;}
-    if(rs&&zEl&&zEl.dataset.id===rs.id){
+    if(rs&&S.rsKind==='move'&&zEl&&zEl.dataset.id===rs.id){
       ov.setPointerCapture(e.pointerId);
       drag={kind:'move',before:snap(),orig:JSON.parse(JSON.stringify(rs.shape)),kids:descendants(rs).map(c=>[c,JSON.parse(JSON.stringify(c.shape))]),p0:p,id:rs.id,moved:false};return;
     }
@@ -1421,7 +1480,7 @@ ov.addEventListener('pointermove',e=>{
     else if(drag.kind==='move'){
       const r=byId(drag.id),b=groupBox([drag.orig,...drag.kids.map(k=>k[1])]);
       const dx=clamp(p[0]-drag.p0[0],-b[0],1-b[2]),dy=clamp(p[1]-drag.p0[1],-b[1],1-b[3]);
-      if(Math.abs(dx)+Math.abs(dy)>0)drag.moved=true;
+      if(Math.abs(dx)+Math.abs(dy)>0)drag.moved=true;drag.dx=dx;drag.dy=dy;
       r.shape=translate(drag.orig,dx,dy);for(const [c,o] of drag.kids)c.shape=translate(o,dx,dy);render();
     }else if(drag.kind==='handle'){resizeTo(drag,p);render();}
     tipHide();return;
@@ -1444,7 +1503,9 @@ function finish(e){
   }
   if(d.kind==='move'||d.kind==='handle'){
     drag=null;
-    if(snap()!==d.before){pushHist(d.before);lastKey='';changed();}
+    if(snap()!==d.before){
+      const r=byId(d.id);if(r){if(d.kind==='move'){for(const z of [r,...d.kids.map(k=>k[0])])noteMove(z,d.dx||0,d.dy||0);}else refit(r);}
+      pushHist(d.before);lastKey='';changed();}
     else if(d.kind==='move')followZone(d.id);
     return;
   }
@@ -1480,13 +1541,13 @@ ov.addEventListener('dblclick',e=>{
     if(d.pts.length>=3)finishPolygon();return;
   }
   if(performance.now()-rsDblT<800)return; /* a finger's double tap was already handled */
-  if(reshaping())reshapeDbl(p,e.target.closest('[data-h]'));
+  if(reshaping()&&S.rsKind==='points')reshapeDbl(p,e.target.closest('[data-h]'));
 });
 /* while reshaping an outline: on a point, remove it; on an edge, add one */
 function reshapeDbl(p,hEl){
   const sel=reshaping();if(!sel||sel.shape.type!=='polygon')return;
   if(hEl&&hEl.dataset.h[0]==='v'){
-    if(sel.shape.pts.length>3)mutate(()=>{sel.shape.pts.splice(+hEl.dataset.h.slice(1),1);});return;
+    if(sel.shape.pts.length>3)mutate(()=>{sel.shape.pts.splice(+hEl.dataset.h.slice(1),1);refit(sel);});return;
   }
   const pts=sel.shape.pts;let best=-1,bd=1e9,bp=null;
   for(let i=0;i<pts.length;i++){
@@ -1494,7 +1555,7 @@ function reshapeDbl(p,hEl){
     const t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/((dx*dx+dy*dy)||1e-9));
     const q=[a[0]+t*dx,a[1]+t*dy],dd=pxDist(p,q);if(dd<bd){bd=dd;best=i;bp=q;}
   }
-  if(best>=0&&bd<(COARSE.matches?24:14))mutate(()=>{sel.shape.pts.splice(best+1,0,bp);});
+  if(best>=0&&bd<(COARSE.matches?24:14))mutate(()=>{sel.shape.pts.splice(best+1,0,bp);refit(sel);});
 }
 /* Pinch and pan with fingers, in every mode. Handled here, before the photo sees the touches. */
 const TP=new Map();let pinch=null,pinchRAF=0,vpPan=null;
@@ -1715,8 +1776,8 @@ function updateTools(){
 }
 function updateHint(){
   const rs=reshaping();
-  if(rs){$('#hint').textContent=`Reshaping ${numOf(rs)} ${rs.label||'Untitled'}: drag a ${rs.shape.type==='polygon'?'point':'handle'} to reshape it, or drag inside it to move it.${rs.shape.type==='polygon'?' Double-click an edge to add a point, or a point to remove it.':''} Done or Esc locks it again.`;return;}
-  const hints={select:'Click a detail to select it. Drag to pan. Details stay put: to move or reshape the selected one, choose Reshape (S).',box:'Drag on the photo to draw a box.',ellipse:'Drag on the photo to draw an ellipse.',polygon:'Click to place points. Click the first point, press Enter or double-click to finish. Backspace removes the last point, Esc cancels.',lasso:'Click on an edge, then trace around the subject: the line snaps to edges and drops anchors as you go. Click to add an anchor, hold Alt for a straight line. Click the first point, press Enter or double-click to finish. Backspace undoes the last anchor, Esc cancels.',point:'Click to drop a point.'};
+  if(rs){const nm=`${numOf(rs)} ${rs.label||'Untitled'}`;$('#hint').textContent=S.rsKind==='move'?`Moving ${nm}: drag it where it belongs. Done or Esc locks it again; Back to place returns it.`:`Points of ${nm}: drag a ${rs.shape.type==='polygon'?'point':'handle'} to reshape it.${rs.shape.type==='polygon'?' Double-click an edge to add a point, or a point to remove it.':''} Done or Esc locks it again.`;return;}
+  const hints={select:'Click a detail to select it. Drag to pan. Details stay put: to change the selected one, choose Move (G) or Points (S).',box:'Drag on the photo to draw a box.',ellipse:'Drag on the photo to draw an ellipse.',polygon:'Click to place points. Click the first point, press Enter or double-click to finish. Backspace removes the last point, Esc cancels.',lasso:'Click on an edge, then trace around the subject: the line snaps to edges and drops anchors as you go. Click to add an anchor, hold Alt for a straight line. Click the first point, press Enter or double-click to finish. Backspace undoes the last anchor, Esc cancels.',point:'Click to drop a point.'};
   if(S.sub&&(!byId(S.sub)||S.tool==='select'||S.mode!=='edit'))S.sub=null;
   const sp=byId(S.sub);
   $('#hint').textContent=S.mode==='view'?'Click a detail to read its note. Left and right arrow keys step through details. Pinch or Ctrl+scroll to zoom.':(sp?`Drawing a detail inside ${numOf(sp)} ${sp.label||'Untitled'}. Esc cancels. `:'')+hints[S.tool];
@@ -1729,18 +1790,8 @@ function applyMode(){
 }
 $('#modeEdit').dataset.mode='edit';$('#modeView').dataset.mode='view';
 $$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
-$('#ebUndo').onclick=()=>undo();$('#ebReshape').onclick=()=>toggleReshape();$('#ebSnap').onclick=()=>snapSel();
-/* Snap to edges, for the outline being reshaped: its points are pulled onto the clear edges close by. A result that would change
-   the size a lot is refused, since that means it caught the wrong edge. Boxes and ellipses are left to Lasso or the Silhouettes prompt. */
-let snapT=0;
-function snapSel(){
-  const r=reshaping(),b=$('#ebSnap');if(!r||r.shape.type!=='polygon')return;
-  const say=(t,h)=>{b.textContent=t;$('#hint').textContent=h;clearTimeout(snapT);snapT=setTimeout(()=>{b.textContent='Snap to edges';updateHint();},2200);};
-  if(!edgeMap().cost){say('Cannot snap','This photo\u2019s pixels cannot be read here, so outlines cannot be snapped.');return;}
-  const q=snapShape(r.shape);
-  if(!q){say('No clear edge','No clear edge close enough to this outline, so it was left alone. Drag its points nearer the edge, then try again.');return;}
-  mutate(()=>{r.shape=q;});say('Snapped','Snapped to the edges in the photo. Undo puts it back.');
-}
+$('#ebUndo').onclick=()=>undo();$('#ebMove').onclick=()=>toggleReshape(null,'move');$('#ebPoints').onclick=()=>toggleReshape(null,'points');
+$('#ebFit').onclick=()=>fitSel();$('#ebSimp').onclick=()=>simplifySel();$('#ebHome').onclick=()=>backToPlace();
 $('#tOutline').onclick=()=>{S.outlines=!S.outlines;$('#tOutline').setAttribute('aria-pressed',String(S.outlines));render();};
 $('#tSpot').onclick=()=>{S.spot=!S.spot;$('#tSpot').setAttribute('aria-pressed',String(S.spot));render();};
 $('#tLabels').onclick=()=>{S.labels=(S.labels+1)%3;$('#tLabels').textContent='Labels: '+['off','numbers','names'][S.labels];render();};
@@ -1929,11 +1980,12 @@ document.addEventListener('keydown',e=>{
   if(S.mode!=='edit')return;
   const map=LITE?{v:'select',b:'box',p:'polygon',o:'point'}:{v:'select',b:'box',e:'ellipse',p:'polygon',l:'lasso',o:'point'};
   if(map[k.toLowerCase()]&&!e.ctrlKey&&!e.metaKey){S.tool=map[k.toLowerCase()];drag=null;updateTools();return;}
-  if((k==='s'||k==='S')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){toggleReshape();return;}
+  if((k==='s'||k==='S')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){toggleReshape(null,'points');return;}
+  if((k==='g'||k==='G')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){toggleReshape(null,'move');return;}
   const r=byId(S.sel);if(!r)return;
   if(k==='Delete'||k==='Backspace'){e.preventDefault();delSel();return;}
   const st=e.shiftKey?0.01:0.002,mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[k];
-  if(mv){e.preventDefault();const g=[r,...descendants(r)],b=groupBox(g.map(z=>z.shape));const dx=clamp(mv[0],-b[0],1-b[2]),dy=clamp(mv[1],-b[1],1-b[3]);mutate(()=>{for(const z of g)z.shape=translate(z.shape,dx,dy);},'nudge'+r.id);}
+  if(mv){e.preventDefault();const g=[r,...descendants(r)],b=groupBox(g.map(z=>z.shape));const dx=clamp(mv[0],-b[0],1-b[2]),dy=clamp(mv[1],-b[1],1-b[3]);mutate(()=>{for(const z of g){z.shape=translate(z.shape,dx,dy);noteMove(z,dx,dy);}},'nudge'+r.id);}
 });
 
 /* ---------- drag, drop, paste ---------- */
@@ -1957,6 +2009,7 @@ function ser(r,mode,forPrompt){
   if(!forPrompt&&r.color)o.color=r.color;
   const sc=mode==='permille'?(v,a)=>Math.round(v*1000):mode==='pixels'?(v,a)=>Math.round(v*a):(v)=>rd(v,4);
   const X=v=>sc(v,W),Y=v=>sc(v,H);
+  if(!forPrompt&&r.moved)o.moved=[X(r.moved[0]),Y(r.moved[1])]; /* how far it was moved since it was fitted, for Back to place */
   let shape=s;if(s.type==='ellipse'&&(forPrompt||mode!=='normalized'))shape=toBox(s);
   if(shape.type==='box'){
     if(mode==='permille')o.box_2d=[Y(shape.y),X(shape.x),Y(shape.y+shape.h),X(shape.x+shape.w)];
@@ -2089,7 +2142,7 @@ function parseAnnotations(text,dims){
     let id=typeof o.id==='string'||isNum(o.id)?String(o.id):'';if(id&&seen.has(id))id='';if(id)seen.add(id);
     out.push({id,label:label.trim(),category:(cat||'area').slice(0,24),tags:tags.map(t=>t.trim()).filter(Boolean),
       color:/^#[0-9a-f]{6}$/i.test(o.color||'')?o.color:'',note:str('note','notes','description','essay','text','comment','body'),
-      confidence:isNum(o.confidence)?o.confidence:undefined,source:'import',shape,key:key.get(o),pkey:pkey.get(o),...(o.group===true||o.group==='true'?{group:true,...(o.placed===true?{placed:true}:{})}:{}),...(typeof o.cluster==='boolean'?{cluster:o.cluster}:Array.isArray(o.members)&&(o.group===true||o.group==='true')?{cluster:true}:{}),...(Array.isArray(o.members)?{mkeys:o.members.filter(x=>typeof x==='string'||isNum(x)).map(String)}:{})});
+      confidence:isNum(o.confidence)?o.confidence:undefined,source:'import',shape,...(Array.isArray(o.moved)&&o.moved.length===2&&o.moved.every(isNum)&&(o.moved[0]||o.moved[1])?{moved:[sx(o.moved[0]),sy(o.moved[1])]}:{}),key:key.get(o),pkey:pkey.get(o),...(o.group===true||o.group==='true'?{group:true,...(o.placed===true?{placed:true}:{})}:{}),...(typeof o.cluster==='boolean'?{cluster:o.cluster}:Array.isArray(o.members)&&(o.group===true||o.group==='true')?{cluster:true}:{}),...(Array.isArray(o.members)?{mkeys:o.members.filter(x=>typeof x==='string'||isNum(x)).map(String)}:{})});
   });
   if(skipped)warn.push(`${skipped} item${skipped>1?'s':''} had no usable shape and ${skipped>1?'were':'was'} skipped.`);
   return{regions:out,warnings:warn,mode,meta};
@@ -3647,18 +3700,18 @@ const LITEHELP=()=>isRO()?`<p style="margin:0 0 8px">Click a number on the photo
 <p style="margin:0 0 8px"><strong>Read.</strong> Beside the photo, click a number or a name in the list to read its note. Read all shows every note in order. Choose View at the top to read without changing anything.</p>
 <p style="margin:0 0 8px"><strong>Save and share.</strong> Save puts your changes into the file itself. In Chrome and Edge it asks once where to save, and after that keeps that file up to date; other browsers put a new copy in your downloads. Send the saved file to anyone: it opens in any browser on any computer.</p>
 <p style="margin:0 0 8px"><strong>Do more.</strong> Open in the full app takes everything here to A Thousand Words Worth, which has the full tools for details, AI prompts and Word, PDF and map exports.</p>
-<table><tr><td><kbd>W</kbd></td><td>Writing pad</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save</td></tr><tr><td><kbd>Arrows</kbd></td><td>When reading, step between details</td></tr><tr><td><kbd>V</kbd> <kbd>B</kbd> <kbd>P</kbd> <kbd>O</kbd></td><td>When editing: select, box, outline, point</td></tr><tr><td><kbd>S</kbd></td><td>When editing: reshape or move the selected detail</td></tr><tr><td><kbd>Z</kbd> / <kbd>F</kbd> / <kbd>M</kbd></td><td>Fit the detail / photo full screen / line-drawing map</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo (Shift to redo)</td></tr></table>`;
+<table><tr><td><kbd>W</kbd></td><td>Writing pad</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save</td></tr><tr><td><kbd>Arrows</kbd></td><td>When reading, step between details</td></tr><tr><td><kbd>V</kbd> <kbd>B</kbd> <kbd>P</kbd> <kbd>O</kbd></td><td>When editing: select, box, outline, point</td></tr><tr><td><kbd>G</kbd> <kbd>S</kbd></td><td>When editing: move the selected detail, or show its points</td></tr><tr><td><kbd>Z</kbd> / <kbd>F</kbd> / <kbd>M</kbd></td><td>Fit the detail / photo full screen / line-drawing map</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo (Shift to redo)</td></tr></table>`;
 const showHelp=()=>modal({title:'How it works',html:LITE?LITEHELP():`
 <p style="margin:0 0 8px"><strong>Annotate by hand.</strong> Open a photo, pick Box, Ellipse, Outline, Lasso or Point, draw on it, then press Write (<kbd>W</kbd> or <kbd>Enter</kbd>). A zone can hold a sentence or a full essay. Use [[3]] in a note to link to zone 3. A zone you draw inside another one becomes its subzone, numbered under it as 3.1, 3.2 (inside several, it goes under the smallest). Draw a zone around others, or Shift-click several and press Group them, and they form a group, lettered A, B, with those zones as A.1, A.2. Change any of this with Inside zone and the Group tick box, or use Add subzone to put a zone under one it does not fit inside.</p>
-<p style="margin:0 0 8px"><strong>Annotate with an AI.</strong> In the Prompts tab choose a tool and what to find, copy the prompt into that tool with your photo, then paste the reply into Data &rarr; Import. Fix any rough outlines with Reshape. To get notes written for zones you drew yourself, choose "Write notes for the zones I already drew" and import with "Update existing zones by id".</p>
+<p style="margin:0 0 8px"><strong>Annotate with an AI.</strong> In the Prompts tab choose a tool and what to find, copy the prompt into that tool with your photo, then paste the reply into Data &rarr; Import. Fix rough outlines with Fit to edges or Points. To get notes written for zones you drew yourself, choose "Write notes for the zones I already drew" and import with "Update existing zones by id".</p>
 <p style="margin:0 0 8px"><strong>Write.</strong> Write, at the top right, gives the selected zone’s note the whole window. With no zone selected it opens The Big Picture, the photo’s own title and story, which comes first in Read all and in every document; the Notes panel has the same note in a smaller box. Text is formatted as you write, and the Markdown symbols show only at the cursor. Its bar has the sections, the zone’s details, the photo (this zone or The Big Picture; Pin keeps them beside the text, and Open large or New tab shows the photo big, with navigation you can turn off) and the appearance. Format hides or shows the formatting bar. Everything fades while you type.</p>
 <p style="margin:0 0 8px"><strong>Map the people.</strong> The Map button (<kbd>M</kbd>) draws the zones as a numbered line drawing, over the photo or alone. For real silhouettes choose “Silhouettes of people and pets” in the Prompts tab, or trace with Lasso; Edit &rarr; Snap outlines tightens them to edges in the photo. Zones that are still boxes are dashed.</p>
 <p style="margin:0 0 8px"><strong>Read and share.</strong> View mode turns zones into clickable hotspots, and the Read all tab shows every note in marker order. File &rarr; Export saves the photo, zones and notes as a standalone page others can read, write in and send back, a clickable document, a PDF, a Word document, Markdown, a line-drawing map or an annotated picture. In the documents, the numbers on the picture are links to their sections. Save project (Ctrl+S) keeps a file you can open again later.</p>
-<p style="margin:0 0 8px"><strong>Details stay put.</strong> The app opens in View, where nothing on the photo can change. In Edit you draw new details and write, but a detail you already drew is locked: dragging over it pans the photo. To move it or change its shape, select it and choose Reshape (<kbd>S</kbd>) at the top right of the photo; its points appear and a red frame shows it is unlocked. For a traced outline, Snap to edges beside it pulls the outline onto the clear edges close by. Done, <kbd>Esc</kbd> or a tap beside it locks it again, and Undo is beside it. On a touch screen two fingers always zoom and pan the photo and never move a detail.</p>
+<p style="margin:0 0 8px"><strong>Details stay put.</strong> The app opens in View, where nothing on the photo can change. In Edit you draw new details and write, but a detail you already drew is locked: dragging over it pans the photo. Select it and use the buttons at the top right of the photo: <b>Move</b> (<kbd>G</kbd>) lets you drag the whole detail, showing only its outline; <b>Points</b> (<kbd>S</kbd>) shows its points to drag, and a double-click on an edge adds one or on a point removes it. A red frame shows it is unlocked; Done, <kbd>Esc</kbd> or a tap beside it locks it again. Under them, <b>Fit to edges</b> pulls the outline onto the clear edges in the photo (a box or an ellipse becomes a smooth traced outline), <b>Simplify</b> takes away about a third of an outline's points each time, and <b>Back to place</b> returns a moved detail to where it was drawn or last fitted. Undo is there too. On a touch screen two fingers always zoom and pan the photo and never move a detail.</p>
 <p style="margin:0 0 8px"><strong>Make room.</strong> Hide the notes panel with the tab on its edge or <kbd>\\</kbd>, and put the photo or the notes full screen from their Full screen buttons.</p>
 <table><tr><td><kbd>V</kbd> <kbd>B</kbd> <kbd>E</kbd> <kbd>P</kbd> <kbd>L</kbd> <kbd>O</kbd></td><td>Select, box, ellipse, outline, magnetic lasso, point</td></tr>
-<tr><td><kbd>S</kbd></td><td>Reshape: unlock the selected detail to move it or drag its points. <kbd>S</kbd> or <kbd>Esc</kbd> locks it again</td></tr>
-<tr><td><kbd>Arrows</kbd></td><td>Step between details. While reshaping, nudge the detail (Shift for bigger steps)</td></tr>
+<tr><td><kbd>G</kbd> / <kbd>S</kbd></td><td>Move the selected detail / show its points to reshape it. Press again or <kbd>Esc</kbd> to lock it</td></tr>
+<tr><td><kbd>Arrows</kbd></td><td>Step between details. While moving, nudge the detail (Shift for bigger steps)</td></tr>
 <tr><td><kbd>Del</kbd></td><td>Delete selected zone (its subzones move up a level)</td></tr>
 <tr><td><kbd>F</kbd> / <kbd>\\</kbd></td><td>Photo full screen / hide or show the notes panel</td></tr>
 <tr><td><kbd>W</kbd> / <kbd>M</kbd></td><td>Writing pad / line-drawing map (on, only, off)</td></tr>
@@ -3688,7 +3741,7 @@ async function loadSample(){
     {id:'r2',label:'Oak tree',category:'object',tags:['nature'],color:'#30a46c',source:'sample',shape:{type:'ellipse',cx:0.19,cy:0.49,rx:0.125,ry:0.22},
       note:'A round, full canopy on a short trunk. This detail is an **ellipse**, which suits rounded subjects.'},
     {id:'r3',label:'Brown dog',category:'animal',tags:['pet'],color:'#3e63dd',source:'sample',shape:{type:'polygon',pts:P([[404,586],[420,640],[418,672],[438,696],[452,696],[455,670],[510,670],[512,696],[528,696],[538,668],[556,652],[580,640],[594,614],[586,588],[566,600],[555,592],[528,605],[470,615],[430,622],[418,590]])},
-      note:'This one is an **outline** traced point by point. Select it in Edit mode and choose Reshape: then double-click an edge to add a point, or double-click a point to remove it.'},
+      note:'This one is an **outline** traced point by point. Select it in Edit mode and choose Points: then double-click an edge to add a point, or double-click a point to remove it.'},
     {id:'r4',label:'Sun',category:'area',tags:['sky'],color:'#f76b15',source:'sample',shape:{type:'point',x:rd(1000/1200),y:rd(140/800)},
       note:'A **point** detail: useful for marking a spot rather than an area.'}
   ];
