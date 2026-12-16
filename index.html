@@ -302,7 +302,8 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
       <div class="overlay dpop" id="viewPop" role="group" aria-label="View options" hidden>
           <button class="btn" type="button" id="tOutline" data-full aria-pressed="true" title="Show detail outlines">Outlines</button>
           <button class="btn" type="button" id="tLabels" title="Cycle detail labels">Labels: numbers</button>
-          <button class="btn" type="button" id="tMap" data-full title="Numbered line drawing of the details: over the photo, then only the drawing (M)">Map: off</button>
+          <button class="btn" type="button" id="tMap" title="Numbered line drawing of the details: over the photo, then only the drawing (M)">Map: off</button>
+          <button class="btn" type="button" id="tMapSave" hidden title="Save the numbered line drawing as a picture (.png) or a vector file (.svg)">Save drawing…</button>
           <button class="btn" type="button" id="tSpot" data-full aria-pressed="true" title="Dim everything except the selected detail">Spotlight</button>
       </div>
       <div class="overlay edbar" id="edbar" role="toolbar" aria-label="Mode and changes" data-edit>
@@ -1280,9 +1281,25 @@ function mapBadges(W,H,k,pick){
   for(const r of S.regions)if(isCluster(r)){const f=members(r).sort((a,b)=>nums.get(a.id).localeCompare(nums.get(b.id),undefined,{numeric:true}))[0],q=f&&pos.get(f.id);if(!q)continue;const rad=mk(r,q[0]-q[2]-12/k,q[1],nums.get(r.id));q[0]-=rad*2+3/k;}
   return out;
 }
-function setMap(v){S.map=v;const n=['off','on','only'][v];$('#tMap').textContent='Map: '+n;$('#tMap').setAttribute('aria-pressed',String(!!v));render();
+function setMap(v){S.map=v;const n=['off','on','only'][v];$('#tMap').textContent='Map: '+n;$('#tMap').setAttribute('aria-pressed',String(!!v));$('#tMapSave').hidden=!v||!S.regions.length;render();
   if(v&&S.regions.length){const bx=S.regions.filter(r=>!isCluster(r)&&r.shape.type==='box').length;if(bx&&S.mode==='edit')$('#hint').textContent=`${bx===1?'1 detail is':bx+' details are'} still a plain box (dashed). For real silhouettes, trace with Outline or Lasso, or use the Silhouettes prompt in the Prompts tab.`;}else if(!v)updateTools();}
 $('#tMap').onclick=()=>setMap((S.map+1)%3);
+/* save the numbered line drawing on its own: a PNG at the photo's full size, or an SVG that stays sharp at any size */
+async function saveDrawing(){
+  if(!S.img||!S.regions.length)return;$('#viewPop').hidden=true;$('#viewMore').setAttribute('aria-expanded','false');
+  let pref={};try{pref=JSON.parse(localStorage.getItem('tw.drawing')||'{}');}catch(e){}
+  const f=el('form',{class:'exf'});f.onsubmit=e=>e.preventDefault();
+  f.innerHTML=`<p class="muted" style="margin:0 0 10px">The outlines and their numbers on white, without the photo. Made on this device; nothing is uploaded.</p><div class="exlist">
+<label class="exopt"><input type="radio" name="t" value="png"><span><b>Picture (.png)</b><br><span class="muted">Opens anywhere: email, documents, slides, printing.</span></span></label>
+<label class="exopt"><input type="radio" name="t" value="svg"><span><b>Vector file (.svg)</b><br><span class="muted">Stays sharp at any size, for large prints and for editing in Illustrator, Inkscape or Affinity.</span></span></label></div>
+<label class="row" style="gap:6px;margin-top:12px"><input type="checkbox" name="key"> List the numbers and names under the drawing</label>`;
+  const E=f.elements;E.t.value=pref.t==='svg'?'svg':'png';E.key.checked=!!pref.key;
+  const sync=()=>$$('.exopt',f).forEach(n=>n.classList.toggle('on',n.querySelector('input').checked));f.onchange=sync;sync();
+  if(!await modal({title:'Save the drawing',node:f,buttons:[{label:'Cancel',value:false},{label:'Save',value:true,primary:true}]}))return;
+  const o={t:E.t.value,key:E.key.checked};try{localStorage.setItem('tw.drawing',JSON.stringify(o));}catch(e){}
+  await exportNow({fmt:'map',maptype:o.t,size:'original',key:o.key});
+}
+$('#tMapSave').onclick=saveDrawing;
 
 /* Snap outlines to the photo: pull each point of a traced outline to the strongest edge close by, then follow the edges between them.
    Uses the lasso's edge map. An outline that would change size a lot is left alone, since that means it caught the wrong edge. */
@@ -2435,17 +2452,17 @@ async function notesMarkdown(o){
   return t;
 }
 /* the reading copy inside a shared page, for places that show the file without running it: the numbered photo and every note */
-async function plainCopy(editable){
-  const h=await docHTML({numbers:true,links:true,file:true,maxDim:1400}),css=h.match(/<style>([\s\S]*?)@page/)[1],body=h.slice(h.indexOf('<body>')+6,h.lastIndexOf('</body>'));
+async function plainCopy(editable,cover){
+  const h=await docHTML({numbers:true,links:true,file:true,maxDim:1400,cover}),css=h.match(/<style>([\s\S]*?)@page/)[1],body=h.slice(h.indexOf('<body>')+6,h.lastIndexOf('</body>'));
   const own=css.replace(/([^{}]+)\{([^{}]*)\}/g,(m,q,d)=>q.trim().split(',').map(x=>x.trim()==='body'?'#plain':'#plain '+x.trim()).join(',')+'{'+d+'}\n');
   const how=editable?`<details class="how"><summary>Edit this page</summary><p>You are reading a preview, and a preview cannot be changed. To write in it on an iPhone or iPad:</p><ol><li>Tap the share button <b>here in the preview</b> (the square with an arrow), then <b>Save to Files</b>.</li><li>Open <a href="${APP_URL}#edit">1000wordsworth.com/#edit</a> in Safari.</li><li>Tap <b>Choose the file</b> and pick this page where you saved it.</li></ol><p>On a computer, open this file in a web browser and start writing. Nothing is uploaded either way.</p></details>`:'';
   return `<style>${own}html:not(.js) #plain{overflow-wrap:break-word}#plain .how{font:15px/1.5 system-ui,sans-serif;margin:0 0 18px}#plain .how summary{display:inline-block;list-style:none;cursor:pointer;background:#c8372d;color:#fff;font-weight:600;border-radius:8px;padding:10px 18px}#plain .how summary::-webkit-details-marker{display:none}#plain .how[open]{border:1px solid #e4dfd6;border-radius:12px;padding:14px 16px}#plain .how p{margin:12px 0 0}#plain .how ol{margin:10px 0 0;padding-left:22px}#plain .how li{margin:0 0 8px}#plain .how a{color:#c8372d;text-decoration:underline}@media (max-width:600px){#plain{padding:16px;font-size:17px}#plain section[style]{margin-left:0!important}}</style>${how+body}`;
 }
-async function shareablePage(maxDim,editable){
+async function shareablePage(maxDim,editable,cover){
   const d=projectDoc(await imageDataUrl(maxDim));
   d.viewer={editable:!!editable,id:(LITE&&liteV.id)||(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)),saved:Date.now()};if(LITE)liteV=d.viewer;
   const json=JSON.stringify(d).replace(/</g,'\\u003c');
-  let plain='';try{plain=await plainCopy(!!editable);}catch(e){}
+  let plain='';try{plain=await plainCopy(!!editable,cover);}catch(e){}
   return SRC_HTML.replace(/<title>[^<]*<\/title>/,()=>`<title>${esc(docTitle())}</title>`).replace(/(<div id="plain">)[\s\S]*?(<\/div><!--\/plain-->)/,(m,a,b)=>plain?a+plain+b:m).replace(/(<script type="application\/json" id="embedded-data">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
 }
 async function saveProject(){
@@ -2506,7 +2523,7 @@ async function exportNow(o){
 async function runExport(o){
   const mx=SIZES[o.size]||2400,b=baseName();
   switch(o.fmt){
-    case 'html':return download(b+'-annotated.html','text/html',await shareablePage(mx,o.editable));
+    case 'html':return download(b+'-annotated.html','text/html',await shareablePage(mx,o.editable,o.cover==='photo'?'photo':'both'));
     case 'doc':return download(b+'-document.html','text/html',await docHTML({...o,links:true,file:true,maxDim:Math.min(mx,2400)}));
     case 'map':if(o.maptype==='svg')return download(b+'-map.svg','image/svg+xml',mapSVG({key:o.key}));
       return download(b+'-map.png','',await canvasBlob(await annotatedCanvas(mx,{base:'map',key:o.key}),'image/png'));
@@ -2533,13 +2550,17 @@ async function shareDialog(){
   const opts=[['html','send','Send a page','One file with the photo and the story. It opens in any browser, even offline, and they can add their own memories.'],
               ['pdf','print','Print or PDF','The photo with its numbers, then each detail’s story, laid out like a book. Choose “Save as PDF” in the print window.'],
               ['project','keep','Keep a backup','Everything, to open again here or on another computer with File › Open a project.']];
+  const E=exportForm().elements,hasMap=S.regions.some(r=>!isCluster(r));
   const node=el('div',{class:'share'});
-  node.innerHTML=`<p class="muted" style="margin:0 0 14px">Made on this device. Nothing is uploaded.</p><div class="shopts">${opts.map(([f,k,t,d])=>`<button type="button" class="shopt" data-f="${f}"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${ic[k]}</svg><b>${t}</b><span>${d}</span></button>`).join('')}</div><p style="margin:16px 0 0"><button type="button" class="linkbtn" id="shAll">All formats: Word, Markdown, the line drawing, an annotated picture, data for AI tools…</button></p>`;
+  node.innerHTML=`<p class="muted" style="margin:0 0 14px">Made on this device. Nothing is uploaded.</p><div class="shopts">${opts.map(([f,k,t,d])=>`<button type="button" class="shopt" data-f="${f}"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${ic[k]}</svg><b>${t}</b><span>${d}</span></button>`).join('')}</div><label class="row" style="gap:6px;margin:14px 0 0;flex-wrap:nowrap"><input type="checkbox" id="shMap"${hasMap?'':' disabled'}><span>Include the numbered line drawing <span class="muted">(the outlines on white, as a key to who and what is where)</span></span></label><p style="margin:16px 0 0"><button type="button" class="linkbtn" id="shAll">All formats: Word, Markdown, the line drawing, an annotated picture, data for AI tools…</button></p>`;
+  $('#shMap',node).checked=hasMap&&E.cover.value!=='photo';
   let pick=null;
   node.addEventListener('click',e=>{const b=e.target.closest('.shopt');if(b){pick=b.dataset.f;dlg.close();}else if(e.target.id==='shAll'){pick='all';dlg.close();}});
   await modal({title:'Share this story',node,buttons:[{label:'Cancel',value:false}]});
   if(pick==='all')return exportDialog();
-  if(pick)return exportNow({...exportOpts(exportForm().elements),fmt:pick});
+  if(!pick)return;
+  const o=exportOpts(E);if(hasMap){o.cover=$('#shMap',node).checked?(o.cover==='map'?'map':'both'):'photo';let p={};try{p=JSON.parse(localStorage.getItem('tw.export')||'{}');p.cover=o.cover;localStorage.setItem('tw.export',JSON.stringify(p));}catch(e){}}
+  return exportNow({...o,fmt:pick});
 }
 $('#exportBtn').onclick=shareDialog;$('#exDlgBtn').onclick=exportDialog;$('#readPrint').onclick=()=>printDoc({});
 
