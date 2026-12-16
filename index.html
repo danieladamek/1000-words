@@ -7,7 +7,7 @@
 <meta name="description" content="A Thousand Words Worth: annotate any photo. Draw boxes, outlines or points on an image and attach a note, paragraph or essay to each detail. Import details from Claude, ChatGPT or Gemini with built-in prompts. Runs entirely in your browser; your photos never leave your device.">
 <meta property="og:title" content="A Thousand Words Worth">
 <meta property="og:description" content="Annotate any photo with notes and essays, by hand or with AI-generated details. Private, in-browser, free.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23c8372d%27/%3E%3Crect x=%277%27 y=%277%27 width=%2718%27 height=%2718%27 rx=%272%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%272.5%27 stroke-dasharray=%274 3%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%273%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c8372d'/%3E%3Cpath d='M7 7h7L7 14zM25 7v7l-7-7zM7 25v-7l7 7zM25 25h-7l7-7z' fill='%23fff'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 /* Layout: header on top; neutral dark stage for the photo beside a tabbed side panel (Notes / Read all / Prompts / Data). */
@@ -44,11 +44,13 @@ html:not(.js),html:not(.js) body{height:auto;overflow:auto;background:#fff;color
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><path id="wmPath" fill="currentColor" d="M52.1 -67.7 5.8 -13.9Q2.3 -9.9 -0.1 -7.9Q-2.4 -5.8 -5.4 -4.7Q-8.3 -3.5 -13.1 -2.8L-14.5 0H13.3L14.6 -2.8Q10.2 -3.4 8.2 -4.4Q6.2 -5.3 6.1 -6.9Q6.1 -8.2 6.9 -9.6Q7.7 -10.9 10.1 -13.7L23 -28.6H46.7L44.2 -10.5Q43.5 -6 41 -4.5Q38.4 -2.9 32.5 -2.8L31.1 0H61.9L63.3 -2.8Q58.5 -3.1 56.7 -4Q54.9 -5 54.8 -7.5Q54.8 -8.6 54.9 -9.2L64 -79.3L53.2 -77ZM26.2 -32.3 51.4 -61.4 47.2 -32.3Z M126.9 -73Q117.4 -64.8 110 -55H107.6L120.4 -77H183L177.6 -55H175.2Q175.3 -56.4 175.3 -59.5Q175.3 -67.6 173.4 -73H155.6L127.1 -4.2L137.3 -2.3L136.3 0H104.5L105.5 -2.3L116.2 -4.2L144.7 -73Z M190.9 -80.5 190.7 -82H209.8L190.8 -38.2L191.3 -38Q197.6 -46.5 202.9 -50.2Q208.1 -53.9 213.7 -53.9Q217.9 -53.9 220.4 -51.9Q222.9 -49.8 222.9 -46Q222.9 -41.5 220.2 -36L208.5 -12.1Q206.5 -7.9 206.5 -6.4Q206.5 -4.9 208 -4.9Q209.6 -4.9 212.7 -7.4Q215.7 -9.8 219.4 -13.9L221.5 -12.4Q211.1 1 201.6 1Q198.4 1 197.1 -0.4Q195.7 -1.8 195.7 -4.8Q195.7 -8.8 199.2 -15.8L212.6 -42.7Q214 -45.7 214 -47.7Q214 -50.5 211.1 -50.5Q207.7 -50.5 203 -46.4Q198.2 -42.3 193.2 -35.2Q188.2 -28.1 184.1 -19.4L175 0H165.7L198.5 -79.3Z M280.2 -37.6Q280.2 -45.2 276.3 -49.6Q272.4 -54 265.3 -54Q257.2 -54 249 -48.1Q240.7 -42.2 235.4 -33.2Q230 -24.2 230 -15.5Q230 -7.8 233.9 -3.4Q237.7 1 244.8 1Q252.8 1 261.1 -4.9Q269.4 -10.8 274.8 -19.8Q280.2 -28.8 280.2 -37.6ZM271.3 -43.7Q271.3 -36.6 266.5 -26.8Q261.6 -16.9 255 -9.7Q248.4 -2.5 243.6 -2.5Q241.2 -2.5 240.2 -4.3Q239.1 -6.1 239.1 -9.8Q239.1 -17.3 243.8 -27Q248.4 -36.7 254.9 -43.6Q261.4 -50.5 266.5 -50.5Q269 -50.5 270.1 -48.8Q271.3 -47.1 271.3 -43.7Z M302.3 -48.1Q303.5 -48.1 303.5 -46.8Q303.5 -44.9 301.5 -40.9L289.8 -17Q287.3 -11.8 287.3 -7.9Q287.3 0.9 296.2 0.9Q301.7 0.9 306.6 -2.8Q311.5 -6.4 317.8 -15L318.3 -14.8Q315.2 -8.6 315.2 -4.8Q315.2 -2.2 316.9 -0.6Q318.5 1 320.9 1Q324.4 1 329 -2.2Q333.5 -5.3 337.5 -10.4L335.5 -12Q332.4 -8.2 329.6 -5.9Q326.7 -3.5 324.9 -3.5Q324.3 -3.5 323.9 -3.8Q323.5 -4.1 323.5 -4.7Q323.5 -6 324.6 -8.4L344 -53H334.1L325 -33.6Q320.8 -24.7 316.2 -17.6Q311.5 -10.5 307.2 -6.5Q302.8 -2.5 299.6 -2.5Q298.3 -2.5 297.5 -3.2Q296.6 -4 296.6 -5.3Q296.6 -7.6 297.9 -10.3L311 -37.2Q314.5 -44.5 314.5 -48.8Q314.5 -51.4 313 -52.7Q311.4 -54 308.6 -54Q300.2 -54 291 -43.4L293.3 -41.8Q296.1 -44.8 298.5 -46.5Q300.9 -48.1 302.3 -48.1Z M389.7 -44.8Q389.7 -43 388.5 -41.9Q387.2 -40.7 385.2 -40.7Q381.3 -40.7 380.7 -45.1Q380.2 -48.8 379.1 -50Q378 -51.1 374.9 -51.1Q370.5 -51.1 368.2 -48.7Q365.9 -46.3 365.9 -42.1Q365.9 -39 367.4 -36Q368.9 -32.9 372 -28.4Q375.2 -23.7 376.9 -20.4Q378.5 -17.1 378.5 -13.6Q378.5 -9.6 375.9 -6.3Q373.3 -2.9 368.9 -1Q364.4 1 359 1Q354.7 1 351 -0.4Q347.2 -1.8 345 -4.1Q342.8 -6.3 342.8 -8.8Q342.8 -10.6 344.1 -11.7Q345.3 -12.8 347.3 -12.8Q349.5 -12.8 350.4 -11.7Q351.3 -10.5 352.1 -8.1Q353.1 -5.1 354.5 -3.6Q355.9 -2.1 359.5 -2.1Q363.7 -2.1 366.3 -4.7Q368.8 -7.2 368.8 -11.2Q368.8 -13.8 367.4 -16.5Q365.9 -19.1 362.9 -23.3Q359.4 -28.2 357.6 -31.7Q355.8 -35.2 355.8 -39Q355.8 -43.1 358.3 -46.5Q360.8 -50 365.1 -52Q369.3 -54 374.3 -54Q378.4 -54 382 -52.8Q385.5 -51.5 387.6 -49.4Q389.7 -47.2 389.7 -44.8Z M390.3 -12.2Q390.3 -6 393.2 -2.5Q396.2 1 401.3 1Q406.3 1 411.1 -2.8Q416 -6.6 421.9 -15.2L422.5 -14.9Q420.6 -11.8 419.9 -9.5Q419.1 -7.1 419.1 -4.8Q419.1 -1.9 420.6 -0.5Q422.2 1 425 1Q433.3 1 444 -12.4L442 -13.8Q434 -4.9 430.9 -4.9Q429.3 -4.9 429.3 -6.8Q429.3 -7.8 430.3 -10.9L447.5 -53H437.3L435.7 -49.3Q433.9 -51.9 432.1 -53Q430.2 -54 427.4 -54Q419.4 -54 410.7 -47.4Q402 -40.7 396.1 -30.9Q390.3 -21 390.3 -12.2ZM399.5 -8.3Q399.5 -15.3 404.6 -25.5Q409.8 -35.7 416.8 -43.2Q423.7 -50.8 428.5 -50.8Q430.5 -50.8 431.8 -49.5Q433.1 -48.1 433.1 -45.8Q433.1 -44.1 432.7 -42.2Q432.3 -40.3 430.9 -37.2Q426.9 -28 421.7 -20Q416.5 -12 411.6 -7.2Q406.6 -2.5 403.2 -2.5Q401.2 -2.5 400.4 -3.9Q399.5 -5.3 399.5 -8.3Z M456.4 -42.6 458.4 -41Q461.5 -44.8 464.4 -47.2Q467.3 -49.5 469 -49.5Q470.4 -49.5 470.4 -48Q470.4 -47.3 469.3 -44.6L450.1 0H459.8L469.1 -19.4Q473.3 -28.2 478.3 -35.3Q483.2 -42.4 487.8 -46.5Q492.4 -50.5 495.8 -50.5Q497.3 -50.5 498.2 -49.7Q499 -48.9 499 -47.5Q499 -45.3 497.7 -42.7L484.1 -15.8Q480.5 -8.6 480.5 -4.3Q480.5 1 486.4 1Q495.8 1 506.5 -12.4L504.4 -13.9Q500.6 -9.6 497.5 -7.3Q494.4 -4.9 492.7 -4.9Q491.5 -4.9 491.5 -6.3Q491.5 -8.1 493.5 -12.1L505.2 -36Q507.7 -41 507.7 -45.2Q507.7 -49.5 505.4 -51.7Q503.1 -53.9 498.6 -53.9Q493.1 -53.9 487.9 -50.2Q482.6 -46.5 476.1 -38L475.7 -38.2Q478.1 -42.6 479.1 -45.3Q480.1 -48 480.1 -50Q480.1 -52.1 479 -53Q477.8 -54 475.3 -54Q470.5 -54 465.4 -50.9Q460.2 -47.8 456.4 -42.6Z M569.9 -79.3 558.3 -49.3Q556.4 -51.9 554.5 -53Q552.6 -54 549.8 -54Q541.7 -54 533.3 -47.5Q524.9 -40.9 519.4 -31Q513.9 -21.1 513.9 -12Q513.9 1 524.8 1Q530.2 1 534.9 -2.7Q539.5 -6.3 545.5 -15.2L545.7 -14.9Q544.2 -12 543.5 -9.9Q542.8 -7.9 542.8 -6.2Q542.8 -2.5 544.2 -0.8Q545.7 1 548.9 1Q557.3 1 567.2 -12.4L565.2 -13.8Q561 -9 558.6 -7Q556.2 -4.9 554.7 -4.9Q552.9 -4.9 552.9 -6.8Q552.9 -8 554 -10.9L580.8 -82H561.7L562.2 -80.5ZM522.9 -8.1Q522.9 -15.1 528 -25.4Q533 -35.6 539.8 -43.2Q546.6 -50.8 551.5 -50.8Q553.4 -50.8 554.6 -49.5Q555.8 -48.2 556.2 -45.8Q556.1 -44.2 555.6 -42.4Q555.1 -40.5 553.7 -37.2Q549.9 -28 544.9 -20Q539.8 -12 534.9 -7.2Q529.9 -2.5 526.6 -2.5Q524.9 -2.5 523.9 -3.9Q522.9 -5.3 522.9 -8.1Z M621.2 -67.8Q621.3 -68.4 621.3 -69.5Q621.2 -72 619.4 -73Q617.6 -73.9 612.8 -74.2L614.2 -77H643L641.6 -74.2Q636.7 -74.1 634.6 -72.6Q632.5 -71 631.9 -66.5L624.6 -13.4L653.2 -52.6L655.2 -67.8Q655.3 -68.4 655.3 -69.5Q655.2 -72.1 654.1 -73Q653 -73.9 649.8 -74.2L651.2 -77H679L677.6 -74.2Q671.7 -74.1 669.2 -72.6Q666.6 -71 665.9 -66.5L658.6 -13.4L695 -63.3Q697.1 -66.1 697.8 -67.5Q698.4 -68.8 698.4 -70.1Q698.3 -71.7 696.3 -72.7Q694.3 -73.6 689.9 -74.2L691.2 -77H718.1L716.7 -74.2Q712.4 -73.5 709.8 -72.3Q707.1 -71.2 705 -69.2Q702.8 -67.1 699.8 -63.1L652.2 1H646.3L652.2 -44.7L618.2 1H612.3Z M741.5 -37.6Q741.5 -45.2 737.6 -49.6Q733.7 -54 726.6 -54Q718.5 -54 710.2 -48.1Q702 -42.2 696.6 -33.2Q691.3 -24.2 691.3 -15.5Q691.3 -7.8 695.1 -3.4Q699 1 706.1 1Q714.1 1 722.4 -4.9Q730.7 -10.8 736.1 -19.8Q741.5 -28.8 741.5 -37.6ZM732.6 -43.7Q732.6 -36.6 727.8 -26.8Q722.9 -16.9 716.3 -9.7Q709.7 -2.5 704.9 -2.5Q702.5 -2.5 701.5 -4.3Q700.4 -6.1 700.4 -9.8Q700.4 -17.3 705 -27Q709.7 -36.7 716.2 -43.6Q722.7 -50.5 727.8 -50.5Q730.3 -50.5 731.5 -48.8Q732.6 -47.1 732.6 -43.7Z M797 -48.4Q797 -46.3 795.9 -45.1Q794.7 -43.9 792.6 -43.9Q791.3 -43.9 790.5 -44.4Q789.7 -44.8 788.7 -45.7Q787.8 -46.6 787.1 -47Q786.3 -47.5 785.1 -47.5Q780.9 -47.5 775.9 -40.7Q770.9 -33.9 763.9 -19.4L754.6 0H744.9L764.2 -44.6Q765.3 -47.2 765.3 -48.3Q765.3 -49.5 764 -49.5Q762.3 -49.5 759.2 -47.1Q756.2 -44.7 753.2 -41L751.3 -42.6Q755.3 -47.7 760.2 -50.9Q765.1 -54 769.2 -54Q771.4 -54 772.7 -52.7Q773.9 -51.4 773.9 -48.9Q773.9 -46.8 773 -44.5Q772.1 -42.2 769.6 -38.2L770.1 -38Q775.2 -46.4 779.9 -50.2Q784.6 -54 789.5 -54Q792.8 -54 794.9 -52.5Q797 -50.9 797 -48.4Z M846.4 -79.3 834.8 -49.3Q832.9 -51.9 831 -53Q829.1 -54 826.3 -54Q818.2 -54 809.8 -47.5Q801.4 -40.9 795.9 -31Q790.4 -21.1 790.4 -12Q790.4 1 801.3 1Q806.7 1 811.4 -2.7Q816 -6.3 822 -15.2L822.2 -14.9Q820.7 -12 820 -9.9Q819.3 -7.9 819.3 -6.2Q819.3 -2.5 820.8 -0.8Q822.2 1 825.4 1Q833.8 1 843.7 -12.4L841.7 -13.8Q837.5 -9 835.1 -7Q832.7 -4.9 831.2 -4.9Q829.4 -4.9 829.4 -6.8Q829.4 -8 830.5 -10.9L857.3 -82H838.2L838.7 -80.5ZM799.4 -8.1Q799.4 -15.1 804.5 -25.4Q809.5 -35.6 816.3 -43.2Q823.1 -50.8 828 -50.8Q829.9 -50.8 831.1 -49.5Q832.3 -48.2 832.7 -45.8Q832.6 -44.2 832.1 -42.4Q831.6 -40.5 830.2 -37.2Q826.4 -28 821.4 -20Q816.3 -12 811.4 -7.2Q806.4 -2.5 803.1 -2.5Q801.4 -2.5 800.4 -3.9Q799.4 -5.3 799.4 -8.1Z M893.9 -44.8Q893.9 -43 892.7 -41.9Q891.4 -40.7 889.4 -40.7Q885.5 -40.7 884.9 -45.1Q884.4 -48.8 883.3 -50Q882.2 -51.1 879.1 -51.1Q874.7 -51.1 872.4 -48.7Q870.1 -46.3 870.1 -42.1Q870.1 -39 871.6 -36Q873.1 -32.9 876.2 -28.4Q879.4 -23.7 881.1 -20.4Q882.7 -17.1 882.7 -13.6Q882.7 -9.6 880.1 -6.3Q877.5 -2.9 873.1 -1Q868.6 1 863.2 1Q858.9 1 855.2 -0.4Q851.4 -1.8 849.2 -4.1Q847 -6.3 847 -8.8Q847 -10.6 848.3 -11.7Q849.5 -12.8 851.5 -12.8Q853.7 -12.8 854.6 -11.7Q855.5 -10.5 856.3 -8.1Q857.3 -5.1 858.7 -3.6Q860.1 -2.1 863.7 -2.1Q867.9 -2.1 870.5 -4.7Q873 -7.2 873 -11.2Q873 -13.8 871.6 -16.5Q870.1 -19.1 867.1 -23.3Q863.6 -28.2 861.8 -31.7Q860 -35.2 860 -39Q860 -43.1 862.5 -46.5Q865 -50 869.3 -52Q873.5 -54 878.5 -54Q882.6 -54 886.2 -52.8Q889.7 -51.5 891.8 -49.4Q893.9 -47.2 893.9 -44.8Z M944.5 -67.8Q944.6 -68.4 944.6 -69.5Q944.5 -72 942.7 -73Q940.9 -73.9 936.1 -74.2L937.5 -77H966.3L964.9 -74.2Q960 -74.1 957.9 -72.6Q955.8 -71 955.2 -66.5L947.9 -13.4L976.5 -52.6L978.5 -67.8Q978.6 -68.4 978.6 -69.5Q978.5 -72.1 977.4 -73Q976.3 -73.9 973.1 -74.2L974.5 -77H1002.3L1000.9 -74.2Q995 -74.1 992.5 -72.6Q989.9 -71 989.2 -66.5L981.9 -13.4L1018.3 -63.3Q1020.4 -66.1 1021.1 -67.5Q1021.7 -68.8 1021.7 -70.1Q1021.6 -71.7 1019.6 -72.7Q1017.6 -73.6 1013.2 -74.2L1014.5 -77H1041.4L1040 -74.2Q1035.7 -73.5 1033.1 -72.3Q1030.4 -71.2 1028.2 -69.2Q1026.1 -67.1 1023.1 -63.1L975.5 1H969.6L975.5 -44.7L941.5 1H935.6Z M1064.8 -37.6Q1064.8 -45.2 1060.9 -49.6Q1057 -54 1049.9 -54Q1041.8 -54 1033.6 -48.1Q1025.3 -42.2 1020 -33.2Q1014.6 -24.2 1014.6 -15.5Q1014.6 -7.8 1018.5 -3.4Q1022.3 1 1029.4 1Q1037.4 1 1045.7 -4.9Q1054 -10.8 1059.4 -19.8Q1064.8 -28.8 1064.8 -37.6ZM1055.9 -43.7Q1055.9 -36.6 1051.1 -26.8Q1046.2 -16.9 1039.6 -9.7Q1033 -2.5 1028.2 -2.5Q1025.8 -2.5 1024.8 -4.3Q1023.7 -6.1 1023.7 -9.8Q1023.7 -17.3 1028.3 -27Q1033 -36.7 1039.5 -43.6Q1046 -50.5 1051.1 -50.5Q1053.6 -50.5 1054.8 -48.8Q1055.9 -47.1 1055.9 -43.7Z M1120.3 -48.4Q1120.3 -46.3 1119.2 -45.1Q1118 -43.9 1115.9 -43.9Q1114.6 -43.9 1113.8 -44.4Q1113 -44.8 1112 -45.7Q1111.1 -46.6 1110.3 -47Q1109.6 -47.5 1108.4 -47.5Q1104.2 -47.5 1099.2 -40.7Q1094.2 -33.9 1087.2 -19.4L1077.9 0H1068.2L1087.5 -44.6Q1088.6 -47.2 1088.6 -48.3Q1088.6 -49.5 1087.3 -49.5Q1085.6 -49.5 1082.5 -47.1Q1079.5 -44.7 1076.5 -41L1074.6 -42.6Q1078.6 -47.7 1083.5 -50.9Q1088.4 -54 1092.5 -54Q1094.7 -54 1096 -52.7Q1097.2 -51.4 1097.2 -48.9Q1097.2 -46.8 1096.3 -44.5Q1095.4 -42.2 1092.9 -38.2L1093.4 -38Q1098.5 -46.4 1103.2 -50.2Q1107.9 -54 1112.8 -54Q1116.1 -54 1118.2 -52.5Q1120.3 -50.9 1120.3 -48.4Z M1134.3 -53 1140.6 -67.7 1151.3 -68.7 1144.5 -53H1153.3L1152.2 -49.8H1143.2L1134.9 -30.5L1132.4 -24.7Q1128.6 -16 1127 -12.1Q1125.5 -8.2 1125.5 -7.3Q1125.5 -4.9 1127.7 -4.9Q1129.2 -4.9 1131.6 -6.8Q1134 -8.6 1138.1 -12.9L1140.1 -11.7Q1135.3 -5.7 1130.2 -2.4Q1125.2 1 1120.8 1Q1117.9 1 1116.7 -0.5Q1115.5 -1.9 1115.5 -5.3Q1115.5 -7.6 1116.8 -11.6Q1118.1 -15.6 1122.4 -25.5L1132.9 -49.8H1124.6L1125.7 -53Z M1170.1 -80.5 1169.9 -82H1189L1170 -38.2L1170.5 -38Q1176.8 -46.5 1182.1 -50.2Q1187.3 -53.9 1192.9 -53.9Q1197.1 -53.9 1199.6 -51.9Q1202.1 -49.8 1202.1 -46Q1202.1 -41.5 1199.4 -36L1187.7 -12.1Q1185.7 -7.9 1185.7 -6.4Q1185.7 -4.9 1187.2 -4.9Q1188.8 -4.9 1191.9 -7.4Q1194.9 -9.8 1198.6 -13.9L1200.7 -12.4Q1190.3 1 1180.8 1Q1177.6 1 1176.2 -0.4Q1174.9 -1.8 1174.9 -4.8Q1174.9 -8.8 1178.4 -15.8L1191.8 -42.7Q1193.2 -45.7 1193.2 -47.7Q1193.2 -50.5 1190.3 -50.5Q1186.9 -50.5 1182.2 -46.4Q1177.4 -42.3 1172.4 -35.2Q1167.4 -28.1 1163.3 -19.4L1154.2 0H1144.9L1177.7 -79.3Z"/></defs></svg>
 <div id="plain"><p style="max-width:34em;margin:0 auto;padding:32px;font-size:17px;color:#171412">A Thousand Words Worth needs JavaScript. Please turn it on for this page, or open the page in another browser.</p></div><!--/plain-->
 <style>
 .app{height:100%;display:grid;grid-template-rows:auto 1fr;min-height:0}
 .top{display:flex;align-items:center;gap:10px;padding:7px 12px;background:#171412;color:#f6f1ea;border-bottom:1px solid #000;flex-wrap:wrap;position:relative;z-index:30}
-.brand{display:inline-flex;align-items:center;gap:9px;font-weight:650;font-size:17px;letter-spacing:.01em;margin-right:6px;white-space:nowrap}
+.brand{display:inline-flex;align-items:center;gap:10px;margin-right:10px;white-space:nowrap;color:#f6f1ea}
+.wm{display:block;flex:none}
 .imgname{color:#a79f95;max-width:30ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:1180px){#imgName{display:none}}
 .top .btn{background:transparent;color:#ece5db;border-color:#3d3530}
@@ -60,7 +62,7 @@ html:not(.js),html:not(.js) body{height:auto;overflow:auto;background:#fff;color
 .top .seg button[aria-pressed="true"]{background:#f6f1ea;color:#171412}
 .menubar{display:flex;gap:2px}
 .menu{position:relative}
-.mbtn{background:none;border:0;color:#d3cabe;padding:6px 11px;border-radius:6px;cursor:pointer}
+.mbtn{background:none;border:0;color:#d3cabe;padding:6px 11px;border-radius:999px;cursor:pointer}
 .mbtn:hover,.mbtn[aria-expanded="true"]{background:#2f2a26;color:#fff}
 .mlist{position:absolute;left:0;top:calc(100% + 4px);min-width:270px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 32px rgba(0,0,0,.35);padding:5px;display:flex;flex-direction:column;z-index:40}
 .mlist button{display:flex;justify-content:space-between;align-items:center;gap:16px;border:0;background:none;text-align:left;padding:7px 10px;border-radius:5px;cursor:pointer;color:var(--ink)}
@@ -73,7 +75,7 @@ html:not(.js),html:not(.js) body{height:auto;overflow:auto;background:#fff;color
 .mlist .mdanger{color:var(--danger)}
 body.ro [data-edit],body.lite [data-full],body:not(.lite) [data-lite],body.lite #edForm .full-zone{display:none!important}
 .spacer{flex:1}
-.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--line);background:var(--panel);border-radius:999px;cursor:pointer;white-space:nowrap}
 .btn:hover{background:var(--soft)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:500}
 .btn.primary:hover{filter:brightness(1.08)}
@@ -81,14 +83,15 @@ body.ro [data-edit],body.lite [data-full],body:not(.lite) [data-lite],body.lite 
 .btn.sm{padding:3px 8px;font-size:12.5px}
 .btn[disabled]{opacity:.45;cursor:default}
 .btn[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;padding:2px;gap:2px}
+.seg button{border-radius:999px}
 .seg button{border:0;background:var(--panel);padding:6px 14px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
 kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--soft);color:var(--muted)}
 </style>
 <div class="app" id="app">
   <header class="top">
-    <span class="brand"><svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#c8372d"/><rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 3"/><circle cx="16" cy="16" r="3" fill="#fff"/></svg><span>A Thousand Words Worth</span></span>
+    <span class="brand"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#c8372d"/><path d="M7 7h7L7 14zM25 7v7l-7-7zM7 25v-7l7 7zM25 25h-7l7-7z" fill="#fff"/></svg><svg class="wm" height="21" width="206" viewBox="0 -97 1208 123" role="img" aria-label="A Thousand Words Worth"><use href="#wmPath"/></svg></span>
     <nav class="menubar" id="menubar" aria-label="Main menu">
       <div class="menu"><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">File</button>
         <div class="mlist" role="menu" hidden>
@@ -346,7 +349,7 @@ textarea{resize:vertical;line-height:1.5}
 .editor{flex:1;min-height:0;overflow:auto;padding:14px}
 .empty{color:var(--muted);margin:0}
 .field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
-.field>label,.lbl{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.field>label,.lbl{font-size:13px;font-weight:600;color:var(--muted)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .sw{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
 .sw[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--panel) inset}
@@ -364,7 +367,7 @@ textarea{resize:vertical;line-height:1.5}
 .vh{font-size:20px;font-weight:600;margin:0 0 6px;line-height:1.25}
 .pv{border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-height:230px;background:var(--bg)}
 .sec{margin-bottom:22px}
-.sec h3{margin:0 0 8px;font-size:15px}
+.sec h3{margin:0 0 8px;font-family:var(--serif);font-weight:600;font-size:18px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .status{margin-top:8px;font-size:13px;min-height:1.3em}
 .status.err{color:var(--danger)}
@@ -402,7 +405,7 @@ summary{cursor:pointer;font-weight:500}
             <p class="muted" style="margin:10px 0 0">Shift-click or Cmd/Ctrl-click details on the photo or in the list to add or remove them.</p></div>
           <div id="edForm" hidden>
             <div class="field" id="noteField">
-              <div class="row"><span class="lbl" id="noteLbl">Note</span><span class="muted" id="wc"></span><span class="spacer"></span><button type="button" class="btn sm primary" id="padBtn" title="Open this note in the writing pad (W, or Enter with the detail selected)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10.8 2.2l3 3L5.5 13.5l-3.8.8.8-3.8z"/></svg>Write in full window</button></div>
+              <div class="row"><span class="lbl" id="noteLbl">Note</span><span class="muted" id="wc"></span><span class="spacer"></span><button type="button" class="btn sm primary" id="padBtn" title="Open this note in the writing pad (W, or Enter with the detail selected)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10.8 2.2l3 3L5.5 13.5l-3.8.8.8-3.8z"/></svg>Full page</button></div>
               <div id="noteHome"><div class="ed" id="padNote" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note" spellcheck="true" data-empty="Start writing…"></div></div>
             </div>
             <div class="field"><label for="fLabel" id="labelLbl">Label</label><input type="text" id="fLabel" placeholder="Short name for this detail"></div>
@@ -520,7 +523,7 @@ summary{cursor:pointer;font-weight:500}
 .padfoot{justify-content:space-between;gap:12px;color:var(--muted);font-size:13px}
 .padfoot .pbtn{max-width:34vw;overflow:hidden;text-overflow:ellipsis}
 .pad.quiet .padbar:not(:hover):not(:focus-within),.pad.quiet .padfmt:not(:hover):not(:focus-within),.pad.quiet .padfoot:not(:hover):not(:focus-within),.pad.quiet .padtoc:not(:hover):not(:focus-within){opacity:.12}
-.pbtn{border:0;background:none;padding:6px 11px;border-radius:6px;cursor:pointer;color:var(--muted);white-space:nowrap}
+.pbtn{border:0;background:none;padding:6px 12px;border-radius:999px;cursor:pointer;color:var(--muted);white-space:nowrap}
 .pbtn:hover,.pbtn[aria-expanded="true"],.pbtn[aria-pressed="true"]{background:var(--soft);color:var(--ink)}
 .pwrap{position:relative}
 .ppop{position:absolute;left:0;top:calc(100% + 6px);width:340px;max-width:calc(100vw - 28px);max-height:min(72vh,620px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.22);padding:12px;z-index:5}
@@ -541,8 +544,8 @@ summary{cursor:pointer;font-weight:500}
 .tocmsg{margin:0;padding:7px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}.tocmsg:empty{display:none}.tocmsg button{border:0;background:none;padding:0 0 0 6px;color:var(--focus);text-decoration:underline;cursor:pointer}
 @media (max-width:900px){.padtoc{position:absolute;inset:0 auto 0 0;z-index:4;width:min(310px,88vw);box-shadow:0 14px 40px rgba(0,0,0,.3)}}
 .padcol{max-width:calc(var(--pw,66)*.86ch);margin:0 auto;padding:9vh 0 48vh;font-family:var(--pf);font-size:calc(var(--ps,19)*1px);line-height:1.65}
-.padtitle{display:block;width:100%;border:0!important;outline:0!important;background:none!important;padding:0!important;margin:0 0 .7em;resize:none;overflow:hidden;font-family:inherit;font-size:1.55em;font-weight:650;line-height:1.25;color:var(--ink)}
-.padnum{font:600 13px var(--font);letter-spacing:.04em;color:var(--muted);margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.padtitle{display:block;width:100%;border:0!important;outline:0!important;background:none!important;padding:0!important;margin:0 0 .7em;resize:none;overflow:hidden;font-family:var(--serif);font-size:1.6em;font-weight:600;line-height:1.2;color:var(--ink)}
+.padnum{font:600 13px var(--font);color:var(--muted);margin:0 0 6px;display:flex;align-items:center;gap:8px}
 .ed{outline:0!important;min-height:40vh;white-space:pre-wrap;overflow-wrap:break-word;tab-size:4;caret-color:var(--accent);cursor:text}
 .ed.empty::before{content:attr(data-empty);color:var(--muted);opacity:.8;float:left;height:0;pointer-events:none}
 /* The text on the page is always the note's Markdown. Its symbols (.mk) are hidden until the cursor touches the word (.tk.on) or line (.ln.on) they belong to. */
@@ -569,7 +572,7 @@ summary{cursor:pointer;font-weight:500}
 .padfmt select:hover{color:var(--ink)}
 .padbar .ppop{left:auto;right:0}.padbar #popPhoto{left:0;right:auto}.menu-v::after{content:'';display:inline-block;width:5px;height:5px;margin:0 1px 3px 7px;border:solid currentColor;border-width:0 1.4px 1.4px 0;transform:rotate(45deg);opacity:.7}
 /* the name, in whatever script face the device has; no font is loaded */
-.padmark{position:absolute;top:50%;left:0;transform:translateY(-50%);white-space:nowrap;pointer-events:none;color:var(--ink);font:1.35em/1.2 'Snell Roundhand','Segoe Script','Apple Chancery','Lucida Handwriting','URW Chancery L','Z003',cursive}
+.padmark{position:absolute;top:50%;left:0;transform:translateY(-50%);white-space:nowrap;pointer-events:none;color:var(--ink);line-height:0}
 .padend{display:flex;align-items:center;gap:4px}.exmenu{width:320px;padding:6px}.exmenu button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:6px;cursor:pointer;color:var(--ink)}.exmenu button:hover,.exmenu button:focus-visible{background:var(--soft)}.exmenu b{font-weight:600}.exmenu span{display:block;font-size:12.5px;color:var(--muted)}.exmenu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
 @media (max-width:880px){.padbar{flex-wrap:wrap}.padbar i.wr{display:none}.padend{margin-left:auto}}
 .padbar i.bar,.padfmt i.bar{flex:none;width:1px;height:18px;background:var(--line);margin:0 6px}
@@ -590,7 +593,7 @@ summary{cursor:pointer;font-weight:500}
 /* one continuous page: the section being written is the live editor, the others are drawn the same way and become it when clicked */
 .pad.flow .padhero{display:block}.pad.flow .padcol{padding:34px 0 40px}.pad.flow .padcol .ed{min-height:1.65em}.pad.flow #flowPost{padding-bottom:60vh}.fs{cursor:text}.fs .padname{display:block!important}.fs .padtitle{white-space:pre-wrap;overflow-wrap:break-word}.fs .padtitle.none{color:var(--muted);opacity:.75}
 .padname,.pad.onphoto #padTitle{border-radius:5px}.padname:hover,.pad.onphoto #padTitle:hover{box-shadow:0 0 0 5px var(--soft);background:var(--soft)!important}
-.padname{display:block;width:100%;border:0!important;outline:0!important;background:none!important;padding:0!important;margin:0 0 8px;font:600 13px var(--font);letter-spacing:.04em;color:var(--muted)}.padname:focus{color:var(--ink);box-shadow:0 2px 0 -1px var(--accent)}
+.padname{display:block;width:100%;border:0!important;outline:0!important;background:none!important;padding:0!important;margin:0 0 8px;font:600 13px var(--font);color:var(--muted)}.padname:focus{color:var(--ink);box-shadow:0 2px 0 -1px var(--accent)}
 .pad.atphoto .zonly,.pad.atphoto .padpic{display:none!important}@media (min-width:901px){.pad.flow.atphoto .padpic:not([hidden]){display:block!important;visibility:hidden}}
 @media (max-width:640px){.padbar{flex-wrap:wrap}.padcol{padding-top:3vh}.padfoot .pbtn{max-width:30vw}.ppop{position:fixed;left:14px;top:96px}}
 @media (max-width:900px){.padbar .pwrap{position:static}.padbar .ppop{position:absolute;left:auto;right:14px;top:calc(100% - 2px)}.padbar #popPhoto{left:14px}}
@@ -606,8 +609,8 @@ summary{cursor:pointer;font-weight:500}
         <p class="muted zonly" style="margin:10px 0 0;font-size:12.5px">Pinned pictures stay open while you write. On the whole picture, click anyone to go to their section.</p>
       </div></div>
     <button type="button" class="pbtn" id="padFlow" aria-pressed="false" title="Show every section on one continuous page, or one section at a time">Continuous</button>
-    <span class="spacer"></span><span class="padmark" id="padMark">A Thousand Words Worth</span>
-    <div class="pwrap zonly"><button type="button" class="pbtn menu-v" id="ppAtt" aria-expanded="false" aria-controls="popAtt">Details</button>
+    <span class="spacer"></span><span class="padmark" id="padMark"><svg class="wm" height="19" width="187" viewBox="0 -97 1208 123" role="img" aria-label="A Thousand Words Worth"><use href="#wmPath"/></svg></span>
+    <div class="pwrap zonly"><button type="button" class="pbtn menu-v" id="ppAtt" aria-expanded="false" aria-controls="popAtt" title="Name, category, tags, colour and group">More</button>
       <div class="ppop" id="popAtt" hidden><div id="padAttrs"></div></div></div>
     <i class="bar zonly" aria-hidden="true"></i>
     <button type="button" class="pbtn" id="padFmtBtn" aria-pressed="true" aria-controls="padFmt" title="Show or hide the formatting bar (Ctrl+Shift+F)">Format</button>
@@ -636,7 +639,7 @@ summary{cursor:pointer;font-weight:500}
         <hr data-full><button type="button" data-full id="exMore" title="Photo size, numbers, close-ups, maps, pictures and data files (Ctrl+E)"><b>All formats and options…</b></button>
       </div></div>
     <button type="button" class="pbtn" id="padSave" data-lite>Save</button>
-    <button type="button" class="btn sm" id="padDone" title="Mark and name people and things on the photo (Esc goes back to the photo as you left it)">Label</button></div>
+    <button type="button" class="btn sm" id="padDone" title="Back to the photo with the tools ready (Esc goes back to the photo as you left it)">Back to the photo</button></div>
   </div>
   <div class="padfmt" id="padFmt" role="toolbar" aria-label="Formatting">
     <select id="fmStyle" aria-label="Text style" title="Text style"><option value="p">Body text</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option></select><i class="bar"></i>
@@ -669,7 +672,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 #vwDlg{width:75vw;height:75vh;max-width:none;max-height:none;border:0;overflow:hidden;background:#17181b}
 @media (max-width:900px){#vwDlg{width:96vw;height:86vh}}
 dialog::backdrop{background:rgba(0,0,0,.55)}
-.dh{padding:14px 18px 0;font-size:17px;font-weight:600;margin:0}
+.dh{padding:16px 20px 0;font-family:var(--serif);font-size:22px;font-weight:600;margin:0}
 .db{padding:10px 18px;max-height:76vh;overflow:auto}
 .df{padding:10px 18px 16px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .db img{max-width:100%;border-radius:6px;display:block}
@@ -700,7 +703,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   .top{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:6px 0 6px 8px;scrollbar-width:none}
   .top::-webkit-scrollbar{display:none}
   .top>*{flex:none}
-  .brand{font-size:0;gap:0;margin-right:0}
+  .brand{gap:0;margin-right:0}.brand .wm{display:none}
   .mbtn{padding:6px 7px}
   #openBtn{display:none}
   .top #writeBtn{position:sticky;right:0;z-index:1;box-shadow:-10px 0 12px #171412}
@@ -738,7 +741,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 </style>
 <section class="welcome" id="welcome" aria-label="Welcome" hidden>
   <div class="wl">
-    <div class="wbrand"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#c8372d"/><rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="#fff" stroke-width="2.4"/></svg>A Thousand Words Worth</div>
+    <div class="wbrand"><svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#c8372d"/><path d="M7 7h7L7 14zM25 7v7l-7-7zM7 25v-7l7 7zM25 25h-7l7-7z" fill="#fff"/></svg><svg class="wm" height="28" width="275" viewBox="0 -97 1208 123" role="img" aria-label="A Thousand Words Worth"><use href="#wmPath"/></svg></div>
     <h1>What is your photo trying to tell you?</h1>
     <p class="wsub">Mark the people, places and things in a picture, and write down what each one brings back.</p>
     <div class="wdrop" id="wDrop"><button type="button" class="btn primary" id="wOpen">Choose a photo</button><span class="muted">or drop one here</span></div>
