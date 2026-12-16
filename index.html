@@ -7,26 +7,27 @@
 <meta name="description" content="A Thousand Words Worth: annotate any photo. Draw boxes, outlines or points on an image and attach a note, paragraph or essay to each zone. Import zones from Claude, ChatGPT or Gemini with built-in prompts. Runs entirely in your browser; your photos never leave your device.">
 <meta property="og:title" content="A Thousand Words Worth">
 <meta property="og:description" content="Annotate any photo with notes and essays, by hand or with AI-generated zones. Private, in-browser, free.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23c2410c%27/%3E%3Crect x=%277%27 y=%277%27 width=%2718%27 height=%2718%27 rx=%272%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%272.5%27 stroke-dasharray=%274 3%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%273%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23c8372d%27/%3E%3Crect x=%277%27 y=%277%27 width=%2718%27 height=%2718%27 rx=%272%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%272.5%27 stroke-dasharray=%274 3%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%273%27 fill=%27%23fff%27/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 /* Layout: header on top; neutral dark stage for the photo beside a tabbed side panel (Notes / Read all / Prompts / Data). */
 :root{
-  --bg:#f2f4f7;--panel:#ffffff;--ink:#14181f;--muted:#586272;--line:#d9dee6;--soft:#eceff4;
-  --accent:#c2410c;--accent-ink:#ffffff;--focus:#2563eb;--danger:#b42318;--stage:#1b1e24;
+  --bg:#f6f4f0;--panel:#fcfbf8;--ink:#221e1a;--muted:#6f675e;--line:#e4dfd6;--soft:#f1ede6;
+  --accent:#c8372d;--accent-ink:#ffffff;--focus:#2457c5;--danger:#a32a1f;--stage:#171412;
+  --serif:'Iowan Old Style',Charter,'Palatino Linotype',Palatino,Georgia,serif;
   --font:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;
   --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#0f1217;--panel:#171b22;--ink:#e8ebf0;--muted:#9aa4b2;--line:#2a313c;--soft:#1f252e;
-    --accent:#fb923c;--accent-ink:#1a0e05;--focus:#7aa2ff;--danger:#f97066;--stage:#0b0d11;color-scheme:dark;
+    --bg:#141210;--panel:#1c1916;--ink:#ece5db;--muted:#a79f95;--line:#2f2a26;--soft:#25211d;
+    --accent:#ef6a5c;--accent-ink:#1a0806;--focus:#8fb0ff;--danger:#f97066;--stage:#0f0d0c;color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0f1217;--panel:#171b22;--ink:#e8ebf0;--muted:#9aa4b2;--line:#2a313c;--soft:#1f252e;
-  --accent:#fb923c;--accent-ink:#1a0e05;--focus:#7aa2ff;--danger:#f97066;--stage:#0b0d11;color-scheme:dark;
+  --bg:#141210;--panel:#1c1916;--ink:#ece5db;--muted:#a79f95;--line:#2f2a26;--soft:#25211d;
+  --accent:#ef6a5c;--accent-ink:#1a0806;--focus:#8fb0ff;--danger:#f97066;--stage:#0f0d0c;color-scheme:dark;
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box}
@@ -43,24 +44,24 @@ html:not(.js),html:not(.js) body{height:auto;overflow:auto;background:#fff;color
 </style>
 </head>
 <body>
-<div id="plain"><p style="max-width:34em;margin:0 auto;padding:32px;font-size:17px;color:#14181f">A Thousand Words Worth needs JavaScript. Please turn it on for this page, or open the page in another browser.</p></div><!--/plain-->
+<div id="plain"><p style="max-width:34em;margin:0 auto;padding:32px;font-size:17px;color:#171412">A Thousand Words Worth needs JavaScript. Please turn it on for this page, or open the page in another browser.</p></div><!--/plain-->
 <style>
 .app{height:100%;display:grid;grid-template-rows:auto 1fr;min-height:0}
-.top{display:flex;align-items:center;gap:10px;padding:7px 12px;background:#14181f;color:#f4f6fa;border-bottom:1px solid #000;flex-wrap:wrap;position:relative;z-index:30}
+.top{display:flex;align-items:center;gap:10px;padding:7px 12px;background:#171412;color:#f6f1ea;border-bottom:1px solid #000;flex-wrap:wrap;position:relative;z-index:30}
 .brand{display:inline-flex;align-items:center;gap:9px;font-weight:650;font-size:17px;letter-spacing:.01em;margin-right:6px;white-space:nowrap}
-.imgname{color:#9aa4b2;max-width:30ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.imgname{color:#a79f95;max-width:30ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:1180px){#imgName{display:none}}
-.top .btn{background:transparent;color:#e8ebf0;border-color:#3a424e}
-.top .btn:hover{background:#2a313c}
-.top .btn.primary{background:#c2410c;border-color:#c2410c;color:#fff}
-.top .btn.dirty{border-color:#fb923c}
-.top .seg{border-color:#3a424e}
-.top .seg button{background:transparent;color:#cfd5de}
-.top .seg button[aria-pressed="true"]{background:#f4f6fa;color:#14181f}
+.top .btn{background:transparent;color:#ece5db;border-color:#3d3530}
+.top .btn:hover{background:#2f2a26}
+.top .btn.primary{background:#c8372d;border-color:#c8372d;color:#fff}
+.top .btn.dirty{border-color:#ef6a5c}
+.top .seg{border-color:#3d3530}
+.top .seg button{background:transparent;color:#d3cabe}
+.top .seg button[aria-pressed="true"]{background:#f6f1ea;color:#171412}
 .menubar{display:flex;gap:2px}
 .menu{position:relative}
-.mbtn{background:none;border:0;color:#cfd5de;padding:6px 11px;border-radius:6px;cursor:pointer}
-.mbtn:hover,.mbtn[aria-expanded="true"]{background:#2a313c;color:#fff}
+.mbtn{background:none;border:0;color:#d3cabe;padding:6px 11px;border-radius:6px;cursor:pointer}
+.mbtn:hover,.mbtn[aria-expanded="true"]{background:#2f2a26;color:#fff}
 .mlist{position:absolute;left:0;top:calc(100% + 4px);min-width:270px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 32px rgba(0,0,0,.35);padding:5px;display:flex;flex-direction:column;z-index:40}
 .mlist button{display:flex;justify-content:space-between;align-items:center;gap:16px;border:0;background:none;text-align:left;padding:7px 10px;border-radius:5px;cursor:pointer;color:var(--ink)}
 .mlist button:hover,.mlist button:focus-visible{background:var(--soft);outline:none}
@@ -87,7 +88,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 </style>
 <div class="app" id="app">
   <header class="top">
-    <span class="brand"><svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#c2410c"/><rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 3"/><circle cx="16" cy="16" r="3" fill="#fff"/></svg><span>A Thousand Words Worth</span></span>
+    <span class="brand"><svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#c8372d"/><rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 3"/><circle cx="16" cy="16" r="3" fill="#fff"/></svg><span>A Thousand Words Worth</span></span>
     <nav class="menubar" id="menubar" aria-label="Main menu">
       <div class="menu"><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">File</button>
         <div class="mlist" role="menu" hidden>
@@ -131,6 +132,8 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <button type="button" role="menuitemcheckbox" data-cmd="spot">Spotlight the selected zone</button>
           <button type="button" role="menuitem" data-cmd="fit">Fit photo to window</button>
           <button type="button" role="menuitem" data-cmd="fitZone" data-needzone>Fit selected zone to window<kbd>Z</kbd></button>
+          <hr>
+          <button type="button" role="menuitem" data-cmd="look">Appearance: textures and photo corners…</button>
         </div></div>
       <div class="menu" data-edit data-full><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">AI</button>
         <div class="mlist" role="menu" hidden>
@@ -173,24 +176,24 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .canvas img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
 .canvas svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-x pan-y pinch-zoom}
 .canvas svg.draw{touch-action:none;cursor:crosshair}
-.overlay{position:absolute;display:flex;gap:6px;padding:6px;background:rgba(18,20,25,.78);backdrop-filter:blur(6px);border-radius:8px;color:#e8ebf0;z-index:3;flex-wrap:wrap;max-width:calc(100% - 24px)}
-.overlay .btn{background:transparent;color:#e8ebf0;border-color:rgba(255,255,255,.22);padding:4px 9px;font-size:13px}
+.overlay{position:absolute;display:flex;gap:6px;padding:6px;background:rgba(30,26,23,.84);backdrop-filter:blur(6px);border-radius:8px;color:#ece5db;z-index:3;flex-wrap:wrap;max-width:calc(100% - 24px)}
+.overlay .btn{background:transparent;color:#ece5db;border-color:rgba(255,255,255,.22);padding:4px 9px;font-size:13px}
 .overlay .btn:hover{background:rgba(255,255,255,.12)}
-.overlay .btn[aria-pressed="true"]{background:#f4f6fa;color:#14181f;border-color:#f4f6fa}
-.overlay kbd{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#cfd5de}
+.overlay .btn[aria-pressed="true"]{background:#f6f1ea;color:#171412;border-color:#f6f1ea}
+.overlay kbd{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#d3cabe}
 .ovbar{position:absolute;top:12px;left:12px;right:30px;z-index:3;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;pointer-events:none}
 .ovbar .overlay{position:static;pointer-events:auto;max-width:100%}
 .zoomc{margin-left:auto;justify-content:flex-end}
 @media (max-width:1560px){.tools kbd{display:none}}
-.hint{position:absolute;left:12px;bottom:10px;z-index:2;color:#aab3c0;font-size:12px;max-width:calc(100% - 24px);text-shadow:0 1px 2px #000}
-.tip{position:fixed;z-index:20;pointer-events:none;background:#0d0f13;color:#fff;border-radius:6px;padding:4px 8px;font-size:12.5px;max-width:260px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
-.dropmask{position:absolute;inset:10px;border:2px dashed #f4f6fa;border-radius:12px;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;font-size:18px;z-index:9;pointer-events:none}
+.hint{position:absolute;left:12px;bottom:10px;z-index:2;color:#b3aa9f;font-size:12px;max-width:calc(100% - 24px);text-shadow:0 1px 2px #000}
+.tip{position:fixed;z-index:20;pointer-events:none;background:#171412;color:#fff;border-radius:6px;padding:4px 8px;font-size:12.5px;max-width:260px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.dropmask{position:absolute;inset:10px;border:2px dashed #f6f1ea;border-radius:12px;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;font-size:18px;z-index:9;pointer-events:none}
 .z{fill:var(--c);fill-opacity:.10;stroke:var(--c);stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer}
 .z:hover{fill-opacity:.28}
 .z.sel{fill-opacity:.24;stroke-width:3.5}
 .z.msel{fill-opacity:.3;stroke-width:3}
 /* zones in a multi-selection: marching ants, a dark line under a moving white dash, readable on any photo */
-.ants0{fill:none;stroke:#0d0f13;stroke-opacity:.9;stroke-width:5;vector-effect:non-scaling-stroke;pointer-events:none}
+.ants0{fill:none;stroke:#171412;stroke-opacity:.9;stroke-width:5;vector-effect:non-scaling-stroke;pointer-events:none}
 .ants{fill:none;stroke:#fff;stroke-width:2.5;stroke-dasharray:8 6;vector-effect:non-scaling-stroke;pointer-events:none;animation:ants .7s linear infinite}
 @keyframes ants{to{stroke-dashoffset:-14}}
 @media (prefers-reduced-motion:reduce){.ants{animation:none}}
@@ -212,18 +215,21 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .canvas.map .z:hover,.canvas.map.nooutline .z:hover{fill-opacity:.18;stroke-opacity:.7}
 .canvas.map .z.sel,.canvas.map.nooutline .z.sel,.canvas.map .z.msel{fill-opacity:.32;stroke-opacity:1}
 .canvas.map .mk{fill:#fff;stroke:var(--c);vector-effect:non-scaling-stroke}
-.canvas.map .mkt{fill:#14181f;font-family:var(--font);font-weight:650;text-anchor:middle;pointer-events:none}
+.canvas.map .mkt{fill:#171412;font-family:var(--font);font-weight:650;text-anchor:middle;pointer-events:none}
 .canvas.map .bdg[data-id]{cursor:pointer}
 .canvas.map .bdg.on .mk,.canvas.map .bdg.cur .mk{fill:var(--c)}
 .canvas.map .bdg.on .mkt,.canvas.map .bdg.cur .mkt{fill:#fff}
-.h{fill:#fff;stroke:#0d0f13;stroke-width:1.5;vector-effect:non-scaling-stroke;touch-action:none}
+.h{fill:#fff;stroke:#171412;stroke-width:1.5;vector-effect:non-scaling-stroke;touch-action:none}
 .draft{fill:rgba(255,255,255,.12);stroke:#fff;stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;pointer-events:none}
 .wire0,.wire{fill:none;vector-effect:non-scaling-stroke;pointer-events:none;stroke-linejoin:round;stroke-linecap:round}
-.wire0{stroke:#0d0f13;stroke-width:4}.wire{stroke:#fff;stroke-width:2}
-.badge{fill:#0d0f13;fill-opacity:.82;pointer-events:none}
+.wire0{stroke:#171412;stroke-width:4}.wire{stroke:#fff;stroke-width:2}
+.badge{fill:#fff;fill-opacity:.94;stroke:#171412;stroke-opacity:.28;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
 .bdg[data-id] .badge{pointer-events:all;cursor:pointer}
 .bdg[data-id]:hover .badge{fill-opacity:1}
-.badget{fill:#fff;font-family:var(--font);font-weight:600;pointer-events:none}
+.badget{fill:#221e1a;font-family:var(--font);font-weight:650;pointer-events:none;text-anchor:middle}
+.lookseg{flex-wrap:wrap;margin-top:4px}
+.bdg.cur .badge{fill:var(--accent);fill-opacity:1;stroke:#fff;stroke-opacity:1;stroke-width:2}
+.bdg.grp .badget,.bdg.on .badget,.bdg.cur .badget{fill:#fff}
 .z{touch-action:none}
 </style>
     <section class="stage" id="stage" aria-label="Photo">
@@ -253,6 +259,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
         <div class="canvas" id="canvas">
           <img id="photo" alt="The photo being annotated" draggable="false">
           <canvas id="mapcv" hidden aria-hidden="true"></canvas>
+          <span class="corners" aria-hidden="true"></span>
           <svg id="ov" aria-label="Annotation layer"></svg>
         </div>
       </div>
@@ -261,6 +268,12 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
     </section>
 <style>
 .side{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
+/* Appearance: textures are drawn by the browser (SVG noise, set as --dtex and --ptex by the script); nothing is downloaded */
+.stage{background-image:var(--dtex,none)}
+.side,.pad:not([data-paper="dark"]),.pad:not([data-paper="dark"]) .padtoc{background-image:var(--ptex,none)}
+.corners{display:none;position:absolute;inset:0;pointer-events:none;z-index:1;--cs:clamp(14px,4.5%,44px);background:linear-gradient(135deg,#0f0d0c 50%,transparent 50%) top left/var(--cs) var(--cs) no-repeat,linear-gradient(225deg,#0f0d0c 50%,transparent 50%) top right/var(--cs) var(--cs) no-repeat,linear-gradient(45deg,#0f0d0c 50%,transparent 50%) bottom left/var(--cs) var(--cs) no-repeat,linear-gradient(315deg,#0f0d0c 50%,transparent 50%) bottom right/var(--cs) var(--cs) no-repeat;filter:drop-shadow(0 1px 1px rgba(255,255,255,.12))}
+html.corners-on .corners{display:block}
+@media print{.stage,.side,.pad{background-image:none!important}.corners{display:none!important}}
 .tabs{display:flex;align-items:center;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line)}
 .tab{border:0;background:none;padding:8px 12px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);font-weight:500}
 .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
@@ -278,7 +291,9 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .rsec h3{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:16px}
 .rnum{flex:none;min-width:24px;height:24px;padding:0 6px;border-radius:12px;color:#fff;font-size:12.5px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;text-shadow:0 1px 1px rgba(0,0,0,.35)}
 .rsec .redit{margin-left:auto;font-weight:400}
-.rsec .body{cursor:text}
+.rsec .body{cursor:text;font-family:var(--serif);font-size:15.5px;line-height:1.6}
+.rsec h3{font-family:var(--serif);font-size:17px}
+#noteHome .ed{font-family:var(--serif);font-size:15.5px;line-height:1.6}
 .panetab{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:4;width:22px;height:64px;border:0;border-radius:8px 0 0 8px;background:var(--accent);color:var(--accent-ink);font-size:18px;line-height:1;cursor:pointer;padding:0;opacity:.85}
 .panetab:hover{opacity:1}
 .main.collapsed{grid-template-columns:minmax(0,1fr) 0}
@@ -361,11 +376,11 @@ summary{cursor:pointer;font-weight:500}
             <div class="row"><button class="btn sm primary" id="groupBtn" type="button">Group them <kbd>Ctrl+G</kbd></button><button class="btn sm" id="multiClear" type="button">Clear selection</button></div>
             <p class="muted" style="margin:10px 0 0">Shift-click or Cmd/Ctrl-click zones on the photo or in the list to add or remove them.</p></div>
           <div id="edForm" hidden>
-            <div class="field"><label for="fLabel" id="labelLbl">Label</label><input type="text" id="fLabel" placeholder="Short name for this zone"></div>
             <div class="field" id="noteField">
               <div class="row"><span class="lbl" id="noteLbl">Note</span><span class="muted" id="wc"></span><span class="spacer"></span><button type="button" class="btn sm primary" id="padBtn" title="Open this note in the writing pad (W, or Enter with the zone selected)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10.8 2.2l3 3L5.5 13.5l-3.8.8.8-3.8z"/></svg>Write in full window</button></div>
               <div id="noteHome"><div class="ed" id="padNote" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note" spellcheck="true" data-empty="Start writing…"></div></div>
             </div>
+            <div class="field"><label for="fLabel" id="labelLbl">Label</label><input type="text" id="fLabel" placeholder="Short name for this zone"></div>
             <div id="attrs">
             <div class="row" style="margin-bottom:12px">
               <div class="field" style="flex:1;min-width:130px;margin:0"><label for="fCat">Category</label><input type="text" id="fCat" list="cats" placeholder="person, animal, object..."><datalist id="cats"><option>person</option><option>animal</option><option>object</option><option>text</option><option>area</option><option>other</option></datalist></div>
@@ -473,9 +488,9 @@ summary{cursor:pointer;font-weight:500}
 <style>
 /* Writing pad: one zone's note in a full window. A narrow measure, generous line height and quiet controls that fade while typing. */
 .pad{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:var(--panel);color:var(--ink)}
-.pad,.pad[data-paper="light"]{--panel:#fbfaf7;--bg:#f5f2ec;--ink:#24211c;--muted:#6b655b;--line:#e4ded2;--soft:#f1ede4;color-scheme:light}
+.pad,.pad[data-paper="light"]{--panel:#fcfbf8;--bg:#f6f4f0;--ink:#221e1a;--muted:#6b655b;--line:#e4ded2;--soft:#f1ede4;color-scheme:light}
 .pad[data-paper="sepia"]{--panel:#f5ecd9;--bg:#efe4cd;--ink:#3b2f20;--muted:#6f5d44;--line:#ddceb1;--soft:#ebdfc6}
-.pad[data-paper="dark"]{--panel:#17181b;--bg:#1d1f23;--ink:#dad7d0;--muted:#98938a;--line:#2f3136;--soft:#24262b;--accent:#fb923c;--accent-ink:#1a0e05;--focus:#7aa2ff;color-scheme:dark}
+.pad[data-paper="dark"]{--panel:#17181b;--bg:#1d1f23;--ink:#dad7d0;--muted:#98938a;--line:#2f3136;--soft:#24262b;--accent:#ef6a5c;--accent-ink:#1a0806;--focus:#7aa2ff;color-scheme:dark}
 .padbar,.padfoot{flex:none;display:flex;align-items:center;gap:4px;padding:8px 14px;transition:opacity .35s;position:relative;z-index:3}
 .padfoot{justify-content:space-between;gap:12px;color:var(--muted);font-size:13px}
 .padfoot .pbtn{max-width:34vw;overflow:hidden;text-overflow:ellipsis}
@@ -580,6 +595,7 @@ summary{cursor:pointer;font-weight:500}
         <label class="prow" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="padType"> Keep the line I am writing in the middle</label>
         <label class="prow" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="padDim"> Dim the other paragraphs</label>
         <label class="prow" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="padRaw"> Always show the Markdown symbols</label>
+        <div class="prow"><button type="button" class="btn sm" id="padLook">Paper texture and photo background…</button></div>
       </div></div>
     <button type="button" class="pbtn" id="padFS" title="Use the whole screen"><span>Full screen</span></button>
     <i class="bar wr" aria-hidden="true"></i>
@@ -867,6 +883,40 @@ function md(src){
   fp();fl();return html;
 }
 
+/* ---------- appearance: textures and photo corners, kept per device ---------- */
+const LOOKK='tw.look';
+const LOOK=(()=>{let o={};try{o=JSON.parse(localStorage.getItem(LOOKK)||'{}')||{};}catch(e){}return Object.assign({dark:'album',paper:'none',corners:false},o);})();
+const TEX=(()=>{
+  const u=x=>`url("data:image/svg+xml,${encodeURIComponent(x)}")`;
+  const sv=(w,b)=>`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${w}'>${b}</svg>`;
+  const nz=(id,f,o,sd,cm,type)=>`<filter id='${id}'><feTurbulence type='${type||'fractalNoise'}' baseFrequency='${f}' numOctaves='${o}' seed='${sd}' stitchTiles='stitch'/><feColorMatrix values='${cm}'/></filter><rect width='100%' height='100%' filter='url(#${id})'/>`;
+  const LT='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .88 ',DK='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .3 ';
+  const lines=Array.from({length:60},(_,i)=>`<path d='M0 ${i*4+.5}H240'/>`).join('');
+  return {
+    dark:{none:['Plain',''],grain:['Film grain',u(sv(200,nz('a','.9',2,1,LT+'0 0 0 .55 -.27')))],
+      cloth:['Book cloth',u(sv(480,nz('a','0.0125 .9',2,3,LT+'0 0 0 .28 -.11')+nz('b','.9 0.0125',2,7,LT+'0 0 0 .28 -.11')))],
+      album:['Album page',u(sv(400,nz('a','.0075',3,4,'0 0 0 0 1 0 0 0 0 .94 0 0 0 0 .86 0 0 0 .3 -.1')+nz('b','.75',1,1,'0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .3 -.14')))]},
+    paper:{none:['Plain',''],fine:['Fine paper',u(sv(200,nz('a','.8',2,1,DK+'0 0 0 .5 -.16')))],
+      rag:['Cotton rag',u(sv(400,nz('a','.02',4,9,'0 0 0 0 .55 0 0 0 0 .47 0 0 0 0 .36 0 0 0 .3 -.09')+nz('b','.06 .5',2,2,'0 0 0 0 .5 0 0 0 0 .42 0 0 0 0 .32 0 0 0 .22 -.07','turbulence')))],
+      laid:['Laid paper',u(sv(240,nz('a','.7',2,1,DK+'0 0 0 .45 -.15')+`<g stroke='#a08f78' stroke-opacity='.2'>${lines}</g><g stroke='#a08f78' stroke-opacity='.22'><path d='M60 0V240M180 0V240'/></g>`))]}
+  };
+})();
+function applyLook(){
+  const st=document.documentElement.style,d=TEX.dark[LOOK.dark]||TEX.dark.none,p=TEX.paper[LOOK.paper]||TEX.paper.none;
+  st.setProperty('--dtex',d[1]||'none');st.setProperty('--ptex',p[1]||'none');
+  document.documentElement.classList.toggle('corners-on',!!LOOK.corners);
+  try{localStorage.setItem(LOOKK,JSON.stringify(LOOK));}catch(e){}
+}
+applyLook();
+function lookDialog(){
+  const seg=(key,label)=>`<div class="field"><span class="lbl">${label}</span><div class="seg lookseg" role="group" aria-label="${label}" data-k="${key}">${Object.entries(TEX[key]).map(([v,[n]])=>`<button type="button" data-v="${v}" aria-pressed="${LOOK[key]===v}">${n}</button>`).join('')}</div></div>`;
+  const node=el('div',{});
+  node.innerHTML=seg('dark','Behind the photo')+seg('paper','Paper under the words')+`<label class="row" style="gap:8px;flex-wrap:nowrap"><input type="checkbox" id="lkCorners"${LOOK.corners?' checked':''}> Photo corners, like an old album</label><p class="muted" style="margin:12px 0 0">Drawn by your browser, nothing is downloaded. Kept on this device. Prints and exported pictures stay plain.</p>`;
+  node.addEventListener('click',e=>{const b=e.target.closest('.lookseg button');if(!b)return;const g=b.parentNode;LOOK[g.dataset.k]=b.dataset.v;for(const x of g.children)x.setAttribute('aria-pressed',x===b);applyLook();});
+  node.querySelector('#lkCorners').onchange=e=>{LOOK.corners=e.target.checked;applyLook();};
+  return modal({title:'Appearance',node,buttons:[{label:'Done',value:true,primary:true}]});
+}
+
 /* ---------- dialog ---------- */
 const dlg=$('#dlg');
 function modal({title,html,node,buttons}){
@@ -982,8 +1032,8 @@ function render(){
   if(S.labels&&S.map)out+=mapBadges(W,H,k,view||S.tool==='select');
   else if(S.labels){
     const fs=12/k,bh=19/k,nums=numMap();const pick=view||S.tool==='select';
-    const pos=new Map(),lab=r=>{const n=nums.get(r.id),txt=S.labels===2&&r.label?`${n} ${r.label}`:n;const t=txt.length>34?txt.slice(0,33)+'…':txt;return {t,bw:(t.length*7.2+10)/k};};
-    const draw=(r,x,y,t,bw,cl)=>{out+=`<g class="bdg${cl?' grp':''}${S.multi.includes(r.id)?' on':''}"${pick?` data-id="${esc(r.id)}"`:' pointer-events="none"'}${cl?` style="--c:${esc(r.color)}"`:''}><rect class="badge" x="${x}" y="${y}" width="${bw}" height="${bh}" rx="${3/k}"/><text class="badget" x="${x+5/k}" y="${y+bh*0.72}" font-size="${fs}">${esc(t)}</text></g>`;};
+    const pos=new Map(),lab=r=>{const n=nums.get(r.id),txt=S.labels===2&&r.label?`${n} ${r.label}`:n;const t=txt.length>34?txt.slice(0,33)+'…':txt;return {t,bw:Math.max(19,t.length*7.2+12)/k};};
+    const draw=(r,x,y,t,bw,cl)=>{out+=`<g class="bdg${cl?' grp':''}${S.multi.includes(r.id)?' on':''}${r.id===S.sel?' cur':''}"${pick?` data-id="${esc(r.id)}"`:' pointer-events="none"'}${cl?` style="--c:${esc(r.color)}"`:''}><rect class="badge" x="${x}" y="${y}" width="${bw}" height="${bh}" rx="${bh/2}"/><text class="badget" x="${x+bw/2}" y="${y+bh*0.72}" font-size="${fs}">${esc(t)}</text></g>`;};
     S.regions.filter(r=>!isCluster(r)).forEach(r=>{
       const b=bbox(r.shape),{t,bw}=lab(r);
       let x=b[0]*W,y=b[1]*H-bh;if(y<0)y=b[1]*H;if(x+bw>W)x=W-bw;pos.set(r.id,[x,y]);draw(r,x,y,t,bw);
@@ -1013,11 +1063,11 @@ function render(){
       const done=lassoPts(d);
       if(done.length>1)out+=`<polyline class="wire0" points="${line(done)}"/><polyline class="wire" points="${line(done)}"/>`;
       if(d.live&&d.live.length>1)out+=`<polyline class="draft" fill="none" points="${line(d.live)}"/>`;
-      d.anchors.forEach((q,i)=>{const [x,y]=gx(q).split(',');out+=`<circle cx="${x}" cy="${y}" r="${(i===0?7:4)/k}" fill="#fff" stroke="#0d0f13" stroke-width="1.5" vector-effect="non-scaling-stroke" pointer-events="none"/>`;});
+      d.anchors.forEach((q,i)=>{const [x,y]=gx(q).split(',');out+=`<circle cx="${x}" cy="${y}" r="${(i===0?7:4)/k}" fill="#fff" stroke="#171412" stroke-width="1.5" vector-effect="non-scaling-stroke" pointer-events="none"/>`;});
     }else if(d.type==='polygon'){
       const pts=d.pts.concat(d.cur?[d.cur]:[]);
       out+=`<polyline class="draft" fill="none" points="${pts.map(p=>(p[0]*W)+','+(p[1]*H)).join(' ')}"/>`;
-      d.pts.forEach((p,i)=>{out+=`<circle cx="${p[0]*W}" cy="${p[1]*H}" r="${(i===0?7:4)/k}" fill="#fff" stroke="#0d0f13" stroke-width="1.5" vector-effect="non-scaling-stroke" pointer-events="none"/>`;});
+      d.pts.forEach((p,i)=>{out+=`<circle cx="${p[0]*W}" cy="${p[1]*H}" r="${(i===0?7:4)/k}" fill="#fff" stroke="#171412" stroke-width="1.5" vector-effect="non-scaling-stroke" pointer-events="none"/>`;});
     }else out+=shapeSVG(d.type==='box'?{type:'box',x:Math.min(d.x0,d.x1),y:Math.min(d.y0,d.y1),w:Math.abs(d.x1-d.x0),h:Math.abs(d.y1-d.y0)}:{type:'ellipse',cx:(d.x0+d.x1)/2,cy:(d.y0+d.y1)/2,rx:Math.abs(d.x1-d.x0)/2,ry:Math.abs(d.y1-d.y0)/2},'class="draft"',k);
   }
   ov.innerHTML=out;
@@ -1061,7 +1111,7 @@ function drawMap(g,W,H,o={}){
     if(!o.photo){g.fillStyle='#ffffff';g.fill(p);}
     else{g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=lw*2.4;g.stroke(p);}
     /* a box is only a frame around something, so it is dashed; a traced outline is solid */
-    g.strokeStyle=box?'#7b8490':INK;g.lineWidth=box?lw*.7:lw;g.setLineDash(box?[6*u,5*u]:[]);g.stroke(p);g.setLineDash([]);
+    g.strokeStyle=box?'#8a8279':INK;g.lineWidth=box?lw*.7:lw;g.setLineDash(box?[6*u,5*u]:[]);g.stroke(p);g.setLineDash([]);
   }
   g.restore();
 }
@@ -1378,7 +1428,8 @@ function addRegion(shape,extra={}){
   if(par&&!forced)msg.push(`Drawn inside ${numOf(par)} ${par.label||'Untitled'}, so this is subzone ${numOf(r)}.`);
   if(kids.length)msg.push(`It surrounds ${kids.length===1?'1 zone':kids.length+' zones'}, so ${r.group?'it is group '+numOf(r)+' and ':''}${kids.length===1?'that zone is':'they are'} now ${kids.map(numOf).join(', ')}.`);
   if(msg.length)$('#hint').textContent=msg.join(' ')+' To change that, use Inside zone in the notes panel.';
-  setTimeout(()=>{const f=$('#fLabel');if(f){f.focus();}},30);
+  /* story first: the cursor goes to the note, so typing (or W) never lands in the name */
+  setTimeout(()=>{const f=$('#padNote');if(f&&f.isConnected&&f.offsetParent){f.focus();}else{const l=$('#fLabel');if(l)l.focus();}},30);
 }
 function select(id,o={}){if(id===PHOTO)id=null;S.sel=id;if(!o.keepMulti)S.multi=[];if(S.tab!=='notes'&&S.tab!=='read')setTab('notes');renderAll();if(o.noFollow||!followZone(id)){if(!o.noReveal)reveal(id);}}
 function reveal(id){
@@ -1455,7 +1506,7 @@ function renderEditor(){
   const r=byId(S.sel),view=S.mode==='view',ph=!r&&!!S.img,none=isRO()&&!photoSaid();
   $('#edForm').hidden=view||!(r||ph);$('#vwForm').hidden=!view||!(r||(ph&&!none));$('#edEmpty').hidden=!!r;
   $('#attrs').hidden=$('#zoneBtns').hidden=!r;$('#labelLbl').textContent=r?'Label':'Name of the photo';$('#fLabel').placeholder=r?'Short name for this zone':plainTitle();
-  $('#noteLbl').textContent=r?'Note':bigName();padNote.dataset.empty=r?'Start writing…':'The story of the photo: the day, the place, the occasion…';
+  $('#noteLbl').textContent=r?'What do you remember?':bigName();padNote.dataset.empty=r?'Who or what is this? What happened here? How does it make you feel?':'The story of the photo: the day, the place, the occasion…';
   $('#edEmpty').textContent=!S.regions.length&&LITE&&!isRO()?(view?'There are no zones yet. To write about someone or something in the photo, choose Edit at the top and draw a zone on it.':'To write about someone or something in the photo, draw a zone on it with Box, Outline or Point.'):view?(S.regions.length?'Click a zone on the photo, or pick one from the list, to read its note.':''):LITE?'Select a zone to edit it, or draw a new one with Box, Outline or Point.':'Select a zone to edit it, or draw a new one with the Box, Ellipse, Outline, Lasso or Point tool. You can also import zones from an AI model in the Data tab.';
   if(!r){if(!ph)return;
     if(view){$('#vLabel').textContent=docTitle();$('#vChips').innerHTML=`<span class="chip">${esc(bigName())}</span>`;$('#vNote').innerHTML=S.photo.note.trim()?md(S.photo.note):'<p class="muted">Nothing written about the photo yet.</p>';$('#vPos').textContent=bigName();}
@@ -1516,6 +1567,7 @@ function groupSel(){
   $('#hint').textContent=cls.length===1?`Added zone${zs.length>1?'s':''} ${ns} to group ${numOf(r)}.`:`Made group ${numOf(r)} from zones ${ns}. They keep their numbers. Give the group a label in the notes panel.`;
   if(cls.length!==1)setTimeout(()=>{const f=$('#fLabel');if(f)f.focus();},30);
 }
+$('#padLook').onclick=()=>lookDialog();
 $('#groupBtn').onclick=groupSel;$('#multiClear').onclick=()=>{S.multi=[];renderAll();};
 function addSub(){const r=byId(S.sel);if(!r||S.mode!=='edit')return;S.sub=r.id;if(S.tool==='select')S.tool='box';drag=null;updateTools();}
 $('#dupBtn').onclick=dupSel;$('#delBtn').onclick=delSel;$('#subBtn').onclick=addSub;
@@ -1864,7 +1916,7 @@ async function annotatedCanvas(maxDim,opt={}){
   for(const r of (outl?order:[])){
     path(r.shape);
     if(r.shape.type==='point'){g.fillStyle=r.color;g.fill();g.lineWidth=lw;g.strokeStyle='#ffffff';g.stroke();continue;}
-    g.globalAlpha=.12;g.fillStyle=r.color;g.fill();g.globalAlpha=.55;g.lineWidth=lw+2*u+1;g.strokeStyle='#0d0f13';g.stroke();
+    g.globalAlpha=.12;g.fillStyle=r.color;g.fill();g.globalAlpha=.55;g.lineWidth=lw+2*u+1;g.strokeStyle='#171412';g.stroke();
     g.globalAlpha=1;g.lineWidth=lw;g.strokeStyle=r.color;g.stroke();
   }
   g.font=font;g.textBaseline='middle';
@@ -1889,7 +1941,7 @@ async function annotatedCanvas(maxDim,opt={}){
     g.font=font;const TR=zoneTree(),nw=Math.max(g.measureText('000.').width,...TR.map(z=>g.measureText(z.n+'. ').width));
     TR.forEach(({r,n:zn},i)=>{
       const y=H+pad+i*lineH+lineH/2;g.fillStyle=r.color;g.beginPath();g.arc(pad+fs*.5,y,fs*.45,0,Math.PI*2);g.fill();
-      g.fillStyle='#14181f';g.font=font;const n=`${zn}.`;g.fillText(n,pad+fs*1.4,y);
+      g.fillStyle='#171412';g.font=font;const n=`${zn}.`;g.fillText(n,pad+fs*1.4,y);
       g.font=`400 ${fs}px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif`;let t=r.label||'Untitled';const x0=pad+fs*1.4+nw,mx=W-x0-pad;
       while(t.length>1&&g.measureText(t).width>mx)t=t.slice(0,-2)+'…';g.fillText(t,x0,y);
     });
@@ -1902,7 +1954,7 @@ function mapSVG(opt={}){
   const keyH=opt.key&&TR.length?fs*2.2+TR.length*lh:0,font=`font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"`,zs=mapOrder();
   const t=r=>esc(NM.get(r.id)+' '+(r.label||'Untitled'));
   let o=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H+keyH}" viewBox="0 0 ${W} ${H+keyH}"><title>${esc(docTitle())}: map of zones</title><rect width="100%" height="100%" fill="#fff"/>`;
-  zs.forEach(r=>{const d=shapeD(r.shape,W,H),box=r.shape.type==='box';o+=`<g id="${zAnchor(NM.get(r.id))}"><title>${t(r)}</title><path d="${d}" fill="#fff" stroke="${box?'#7b8490':INK}" stroke-width="${box?2.2:3.2}" stroke-linejoin="round"${box?' stroke-dasharray="10 8"':''}/></g>`;});
+  zs.forEach(r=>{const d=shapeD(r.shape,W,H),box=r.shape.type==='box';o+=`<g id="${zAnchor(NM.get(r.id))}"><title>${t(r)}</title><path d="${d}" fill="#fff" stroke="${box?'#8a8279':INK}" stroke-width="${box?2.2:3.2}" stroke-linejoin="round"${box?' stroke-dasharray="10 8"':''}/></g>`;});
   if(opt.numbers!==false)for(const r of zs){const p=labelPoint(r.shape),n=NM.get(r.id),rad=Math.max(fs*.95,n.length*fs*.3+fs*.45);o+=`<g><title>${t(r)}</title><circle cx="${rd(p[0]*W,1)}" cy="${rd(p[1]*H,1)}" r="${rd(rad,1)}" fill="#fff" stroke="${esc(r.color)}" stroke-width="4"/><text x="${rd(p[0]*W,1)}" y="${rd(p[1]*H+fs*.36,1)}" text-anchor="middle" font-size="${fs}" font-weight="600" fill="${INK}" ${font}>${esc(n)}</text></g>`;}
   if(keyH)TR.forEach(({r,n},i)=>{const y=H+fs*1.1+i*lh+lh/2;o+=`<circle cx="${fs*1.6}" cy="${y}" r="${rd(fs*.45,1)}" fill="${esc(r.color)}"/><text x="${fs*2.5}" y="${rd(y+fs*.36,1)}" font-size="${fs}" fill="${INK}" ${font}><tspan font-weight="600">${esc(n)}.</tspan> ${esc(r.label||'Untitled')}</text>`;});
   return o+'</svg>';
@@ -1939,28 +1991,28 @@ async function docHTML(o){
   }).join('');
   const about=S.photo.note.trim()?`<div class="about"><h2>${esc(bigName())}</h2>${note(S.photo)}</div>`:'';
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">${o.file?'<meta name="viewport" content="width=device-width, initial-scale=1">':''}<title>${esc(docTitle())}</title><style>
-body{font:15px/1.6 Georgia,'Times New Roman',serif;color:#14181f;max-width:820px;margin:0 auto;padding:32px}
-h1{font-size:26px;margin:0 0 2px;line-height:1.2}.meta,.chips{font:12.5px system-ui,sans-serif;color:#586272}.meta{margin-bottom:16px}
+body{font:15px/1.6 Georgia,'Times New Roman',serif;color:#171412;max-width:820px;margin:0 auto;padding:32px}
+h1{font-size:26px;margin:0 0 2px;line-height:1.2}.meta,.chips{font:12.5px system-ui,sans-serif;color:#6f675e}.meta{margin-bottom:16px}
 .map{position:relative;margin:0 auto 22px;break-inside:avoid}
 img.photo{width:100%;height:auto;display:block}
 .hot{position:absolute;display:block;border-radius:50%}
-.shapes{position:absolute;inset:0;width:100%;height:100%}.shapes path{fill:#c2410c;fill-opacity:0;stroke:#c2410c;stroke-opacity:0;stroke-width:3}.shapes a:hover path{fill-opacity:.16;stroke-opacity:.9}
-.hot:hover,.hot:focus-visible{outline:3px solid #c2410c;outline-offset:1px}
+.shapes{position:absolute;inset:0;width:100%;height:100%}.shapes path{fill:#c8372d;fill-opacity:0;stroke:#c8372d;stroke-opacity:0;stroke-width:3}.shapes a:hover path{fill-opacity:.16;stroke-opacity:.9}
+.hot:hover,.hot:focus-visible{outline:3px solid #c8372d;outline-offset:1px}
 .toc{font:12.5px/1.45 system-ui,sans-serif;margin:0 0 24px}.toc ul{list-style:none;margin:0;padding:0;columns:3 170px;column-gap:20px}.toc li{break-inside:avoid;margin:0 0 3px}.toc a{display:block;padding-left:1.9em;text-indent:-1.9em}.toc b{display:inline-block;min-width:1.9em;text-indent:0}
 .about{margin:0 0 24px}.about>h2{margin:0 0 6px}
-section{border-top:1px solid #d9dee6;padding-top:10px;margin-bottom:18px;overflow:hidden}
+section{border-top:1px solid #e4dfd6;padding-top:10px;margin-bottom:18px;overflow:hidden}
 h2{font-size:18px;margin:0 0 2px;display:flex;align-items:center;gap:9px;break-after:avoid}
 h3,h4,h5{break-after:avoid;margin:.9em 0 .3em}
 section.sub h2{font-size:16px}
 .n{flex:none;min-width:24px;height:24px;padding:0 6px;border-radius:12px;color:#fff;font:600 12.5px system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.up{margin-left:auto;font:400 12px system-ui,sans-serif;color:#586272!important;white-space:nowrap}
-.crop{float:right;max-width:200px;max-height:200px;margin:4px 0 8px 16px;border:1px solid #d9dee6}
-blockquote{margin:.6em 0;padding:.1em .9em;border-left:3px solid #d9dee6;color:#586272}
+.up{margin-left:auto;font:400 12px system-ui,sans-serif;color:#6f675e!important;white-space:nowrap}
+.crop{float:right;max-width:200px;max-height:200px;margin:4px 0 8px 16px;border:1px solid #e4dfd6}
+blockquote{margin:.6em 0;padding:.1em .9em;border-left:3px solid #e4dfd6;color:#6f675e}
 code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
-a{color:inherit;text-decoration:none}.xref{border-bottom:1px solid #c9ced6}.none{color:#586272;font-style:italic}
+a{color:inherit;text-decoration:none}.xref{border-bottom:1px solid #c9ced6}.none{color:#6f675e;font-style:italic}
 footer{font:11px system-ui,sans-serif;color:#8a93a0;margin-top:24px}
 @page{margin:16mm}@media print{body{padding:0;max-width:none}}${o.file?`
-@media screen{.toc a:hover,.up:hover,.xref:hover{color:#c2410c!important}section{scroll-margin-top:12px}section:target{background:#fdf3ea;box-shadow:0 0 0 10px #fdf3ea;border-color:transparent}}
+@media screen{.toc a:hover,.up:hover,.xref:hover{color:#c8372d!important}section{scroll-margin-top:12px}section:target{background:#fdf3ea;box-shadow:0 0 0 10px #fdf3ea;border-color:transparent}}
 @media screen and (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 @media screen and (min-width:1180px){body{max-width:1500px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:44px;align-items:start}.front{position:sticky;top:24px;max-height:calc(100vh - 48px);overflow:auto;padding:4px}.map{width:100%!important}section{padding-right:10px}.up{display:none}}`:''}
 </style></head><body><div class="front">${front}<h1>${esc(docTitle())}</h1><div class="meta">${esc(docMeta())}${links&&o.file&&TR.length?' · click a number to go to its section':''}</div>${o.file?'':about}${toc}</div><main>${o.file?about:''}${secs}<footer>Made with A Thousand Words Worth</footer></main></body></html>`;
@@ -2068,7 +2120,7 @@ async function docxBlob(o){
   }
   const back=wLinks?`<w:r><w:t xml:space="preserve">   </w:t></w:r>`+wLink('photo_map',`<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b w:val="0"/><w:color w:val="8A93A0"/><w:sz w:val="18"/></w:rPr><w:t>↑ ${pics.length===1&&pics[0].base==='photo'?'Photo':'Map'}</w:t></w:r>`):'';
   for(const {r,n,d} of TR){
-    body+=wP(wBook(zAnchor(n))+`<w:r><w:rPr><w:color w:val="${(r.color||'#586272').replace('#','').toUpperCase()}"/></w:rPr><w:t xml:space="preserve">${n}. </w:t></w:r>`+wRuns(r.label||'Untitled')+back,d?'Heading2':'Heading1');
+    body+=wP(wBook(zAnchor(n))+`<w:r><w:rPr><w:color w:val="${(r.color||'#6f675e').replace('#','').toUpperCase()}"/></w:rPr><w:t xml:space="preserve">${n}. </w:t></w:r>`+wRuns(r.label||'Untitled')+back,d?'Heading2':'Heading1');
     const chips=chipsOf(r).join(' · ');if(chips)body+=wP(wRuns(chips),'Caption');
     if(cropAt.has(r.id)){const [k,cc]=cropAt.get(r.id);body+=wP(wImg('rIdImg'+k,k,cc.width,cc.height,[2.6,2.6]));}
     body+=r.note.trim()?wNote(r.note):wP('<w:r><w:rPr><w:i/></w:rPr><w:t>No note.</w:t></w:r>');
@@ -2113,7 +2165,7 @@ async function plainCopy(editable){
   const h=await docHTML({numbers:true,links:true,file:true,maxDim:1400}),css=h.match(/<style>([\s\S]*?)@page/)[1],body=h.slice(h.indexOf('<body>')+6,h.lastIndexOf('</body>'));
   const own=css.replace(/([^{}]+)\{([^{}]*)\}/g,(m,q,d)=>q.trim().split(',').map(x=>x.trim()==='body'?'#plain':'#plain '+x.trim()).join(',')+'{'+d+'}\n');
   const how=editable?`<details class="how"><summary>Edit this page</summary><p>You are reading a preview, and a preview cannot be changed. To write in it on an iPhone or iPad:</p><ol><li>Tap the share button <b>here in the preview</b> (the square with an arrow), then <b>Save to Files</b>.</li><li>Open <a href="${APP_URL}#edit">1000wordsworth.com/#edit</a> in Safari.</li><li>Tap <b>Choose the file</b> and pick this page where you saved it.</li></ol><p>On a computer, open this file in a web browser and start writing. Nothing is uploaded either way.</p></details>`:'';
-  return `<style>${own}html:not(.js) #plain{overflow-wrap:break-word}#plain .how{font:15px/1.5 system-ui,sans-serif;margin:0 0 18px}#plain .how summary{display:inline-block;list-style:none;cursor:pointer;background:#c2410c;color:#fff;font-weight:600;border-radius:8px;padding:10px 18px}#plain .how summary::-webkit-details-marker{display:none}#plain .how[open]{border:1px solid #d9dee6;border-radius:12px;padding:14px 16px}#plain .how p{margin:12px 0 0}#plain .how ol{margin:10px 0 0;padding-left:22px}#plain .how li{margin:0 0 8px}#plain .how a{color:#c2410c;text-decoration:underline}@media (max-width:600px){#plain{padding:16px;font-size:17px}#plain section[style]{margin-left:0!important}}</style>${how+body}`;
+  return `<style>${own}html:not(.js) #plain{overflow-wrap:break-word}#plain .how{font:15px/1.5 system-ui,sans-serif;margin:0 0 18px}#plain .how summary{display:inline-block;list-style:none;cursor:pointer;background:#c8372d;color:#fff;font-weight:600;border-radius:8px;padding:10px 18px}#plain .how summary::-webkit-details-marker{display:none}#plain .how[open]{border:1px solid #e4dfd6;border-radius:12px;padding:14px 16px}#plain .how p{margin:12px 0 0}#plain .how ol{margin:10px 0 0;padding-left:22px}#plain .how li{margin:0 0 8px}#plain .how a{color:#c8372d;text-decoration:underline}@media (max-width:600px){#plain{padding:16px;font-size:17px}#plain section[style]{margin-left:0!important}}</style>${how+body}`;
 }
 async function shareablePage(maxDim,editable){
   const d=projectDoc(await imageDataUrl(maxDim));
@@ -2361,7 +2413,7 @@ const pad=$('#pad'),padNote=$('#padNote'),padTitle=$('#padTitle'),padPic=$('#pad
 const PAD={paper:'auto',font:'serif',size:19,width:66,type:false,dim:false,raw:false,fmt:true,nav:true,toc:null,flow:false,pins:null,pos:null,posAll:null};
 try{Object.assign(PAD,JSON.parse(localStorage.getItem('tw.pad')||'{}'));}catch(e){}
 if(!PAD.pins)PAD.pins={zone:!!PAD.pin,all:false};delete PAD.pin; /* v0.7 kept one pin */
-const PADFONT={serif:"'Iowan Old Style',Charter,'Palatino Linotype',Georgia,serif",sans:'var(--font)',mono:'var(--mono)'};
+const PADFONT={serif:"var(--serif)",sans:'var(--font)',mono:'var(--mono)'};
 const darkMQ=matchMedia('(prefers-color-scheme:dark)'),padOpen=()=>!pad.hidden;
 let padSel=null,padBack=null,padMode=null,padSrc={img:null,im:null},padShot='';
 function padPrefs(save){
@@ -2892,11 +2944,11 @@ for(const c of ['#padAllCv','#padHeroCv'])$(c).onclick=e=>photoPick($(c),e);
 const VWCSS=`.vw{display:flex;flex-direction:column;height:100%;background:#17181b;color:#e9eaec;font:14px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif}.vw *{box-sizing:border-box}
 .vw button{font:inherit;color:inherit;cursor:pointer}.vw :focus-visible{outline:2px solid #7aa2ff;outline-offset:1px}
 .vwbar{flex:none;display:flex;align-items:center;gap:6px;padding:8px 10px 8px 16px;flex-wrap:wrap}.vwt{font-weight:600;flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vwbar button{border:1px solid #43464d;background:#24262b;border-radius:7px;padding:5px 11px;white-space:nowrap}.vwbar button:hover{background:#32353b}.vwbar button[aria-pressed=true]{background:#f2f3f5;color:#17181b;border-color:#f2f3f5}.vwbar .go{background:#c2410c;border-color:#c2410c;color:#fff}.vwbar .go:hover{background:#a63a0c}
+.vwbar button{border:1px solid #43464d;background:#24262b;border-radius:7px;padding:5px 11px;white-space:nowrap}.vwbar button:hover{background:#32353b}.vwbar button[aria-pressed=true]{background:#f2f3f5;color:#17181b;border-color:#f2f3f5}.vwbar .go{background:#c8372d;border-color:#c8372d;color:#fff}.vwbar .go:hover{background:#a63a0c}
 .vwmain{flex:1;min-height:0;display:flex}.vwstage{flex:1;min-width:0;overflow:auto;display:flex;touch-action:pan-x pan-y;scrollbar-color:#555 transparent}.vwstage.big{cursor:grab}.vwstage.drag,.vwstage.drag *{cursor:grabbing!important}
 .vwpic{position:relative;margin:auto;flex:none;user-select:none;-webkit-user-select:none}.vwpic canvas,.vwpic svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .vwpic .z{fill:#fff;fill-opacity:0;stroke:#fff;stroke-opacity:0;stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer}.vwpic .z:hover{fill-opacity:.14;stroke-opacity:.95}.vwpic .z.on{stroke-opacity:1;stroke-width:2.5}
-.vwpic .n{position:absolute;transform:translate(-50%,-50%);min-width:22px;height:22px;padding:0 5px;border:1.5px solid #fff;border-radius:11px;background:rgba(20,21,24,.82);color:#fff;font-size:12px;font-weight:650;line-height:1}.vwpic .n.on{background:#c2410c}.vwpic .n:hover{background:#c2410c}
+.vwpic .n{position:absolute;transform:translate(-50%,-50%);min-width:22px;height:22px;padding:0 5px;border:1.5px solid #fff;border-radius:11px;background:rgba(20,21,24,.82);color:#fff;font-size:12px;font-weight:650;line-height:1}.vwpic .n.on{background:#c8372d}.vwpic .n:hover{background:#c8372d}
 .vwlist{flex:none;width:236px;margin:0;padding:4px 8px 10px;list-style:none;overflow:auto;border-left:1px solid #2d3036;scrollbar-color:#555 transparent}.vwlist button{display:flex;gap:8px;width:100%;text-align:left;border:0;background:none;padding:6px 8px;border-radius:6px}.vwlist button:hover{background:#26282d}.vwlist [aria-current]{background:#32353b;box-shadow:inset 3px 0 0 #e8703a}.vwlist b{min-width:2.2ch;text-align:right;color:#a9adb5;font-weight:500}
 @media (max-width:700px){.vwmain{flex-direction:column}.vwlist{width:auto;max-height:34%;border-left:0;border-top:1px solid #2d3036}}`;
 let vwTab=null,vwBox=null;const vwDlg=$('#vwDlg');
@@ -3028,7 +3080,7 @@ const CMD={
   fsPhoto:()=>toggleFS($('#stage')),fsSide:()=>{showSide(true);toggleFS($('#side'));},panel:()=>showSide(!sideOpen()),wide:()=>{showSide(true);$('#wideBtn').click();},
   outlines:()=>$('#tOutline').click(),map:()=>$('#tMap').click(),snap:()=>snapOutlines(),silhouettes:()=>{showSide(true);setTab('prompts');$('#pTask').value='silhouettes';updatePromptUI();$('#pFocus').focus();},labels:()=>$('#tLabels').click(),spot:()=>$('#tSpot').click(),fit:()=>fitView(),fitZone:()=>fitZone(),
   prompts:()=>{showSide(true);setTab('prompts');},
-  copyPacket:()=>{showSide(true);setTab('prompts');setCopyStep(0);copyStepRun();},pdfPacket:()=>aiPacketPDF(),apiPacket:()=>apiDialog(),help:()=>showHelp(),privacy:()=>showPrivacy()
+  copyPacket:()=>{showSide(true);setTab('prompts');setCopyStep(0);copyStepRun();},pdfPacket:()=>aiPacketPDF(),apiPacket:()=>apiDialog(),help:()=>showHelp(),privacy:()=>showPrivacy(),look:()=>lookDialog()
 };
 function run(c){const f=CMD[c];if(f)f();}
 const showPrivacy=()=>modal({title:'Privacy',html:LITE?`<p style="margin:0 0 8px">This page is one file. The photo and notes are inside it, nothing is uploaded, and it makes no requests to any site.</p><p style="margin:0">Changes you have not saved are also kept in this browser on this device until you save. “Open in the full app” opens 1000wordsworth.com in a new tab and passes the photo and notes to it inside your browser; they are not uploaded there either.</p>`:`<p style="margin:0 0 8px">A Thousand Words Worth runs entirely in your browser. Your photos and notes are never uploaded: there is no server, no account and no tracking, and the page makes no requests to other sites.</p><p style="margin:0 0 8px">Your work is kept in this browser's storage on this device until you open another photo. Exported files are made on your device and go wherever you save or send them.</p><p class="muted" style="margin:0">The prompts, AI packets and API request files are for you to take to an AI tool yourself, together with your photo; the app never contacts one. Whatever you send there is covered by that tool's own privacy terms.</p>`,buttons:[{label:'OK',value:true,primary:true}]});
