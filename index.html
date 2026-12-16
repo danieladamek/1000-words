@@ -267,6 +267,12 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 .edbar .mseg button[aria-pressed="true"]{background:#f6f1ea;color:#171412}
 .edbar #ebMove[aria-pressed="true"],.edbar #ebPoints[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 .shbar{top:58px}.shbar[hidden]{display:none!important}
+.edbar #ebJoinGo{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}.edbar #ebJoinGo:disabled{opacity:.55}
+.shpop{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;min-width:0;width:min(400px,calc(100vw - 16px))}
+.shpop[hidden]{display:none}
+.shpop .btn{flex-direction:column;justify-content:center;gap:3px;padding:8px 2px 6px;border-radius:10px;font-size:12px;min-height:72px}
+.shpop svg{width:40px;height:40px;fill:rgba(246,241,234,.14);stroke:#f6f1ea;stroke-width:1.6;stroke-linejoin:round}
+.shpop .btn[aria-pressed="true"]{background:var(--accent);color:#fff}
 .edbar:not(:has(> :not([hidden]):not(.mseg))){display:none}
 .hint{max-width:calc(100% - 330px)}
 /* while a detail is being reshaped, a safelight frame around the photo says its shape is unlocked */
@@ -291,6 +297,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <button class="btn" type="button" data-tool="polygon" aria-pressed="false" title="Trace an outline (P)">Outline <kbd>P</kbd></button>
           <button class="btn" type="button" data-tool="lasso" data-full aria-pressed="false" title="Magnetic lasso: the outline snaps to edges in the photo (L)">Lasso <kbd>L</kbd></button>
           <button class="btn" type="button" data-tool="point" aria-pressed="false" title="Drop a point (O)">Point <kbd>O</kbd></button>
+          <button class="btn" type="button" data-tool="shape" id="tShape" data-full aria-pressed="false" aria-haspopup="true" aria-expanded="false" aria-controls="shapePop" title="Place a rough shape of a person, an animal, a tree, a building or a car, then fit it (H)">Shape ▾</button>
         </div><i class="dsep" aria-hidden="true"></i>
         <button class="btn" type="button" id="zOut" aria-label="Zoom out">&minus;</button>
         <button class="btn" type="button" id="zFit" title="Fit the photo to the window"><span id="zLbl">Fit</span></button>
@@ -307,6 +314,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <button class="btn" type="button" id="tMapSave" hidden title="Save the numbered line drawing as a picture (.png) or a vector file (.svg)">Save drawing…</button>
           <button class="btn" type="button" id="tSpot" data-full aria-pressed="true" title="Dim everything except the selected detail">Spotlight</button>
       </div>
+      <div class="overlay dpop shpop" id="shapePop" role="group" aria-label="Shapes to place" hidden></div>
       <div class="overlay edbar" id="edbar" role="toolbar" aria-label="Mode and changes" data-edit>
         <div class="seg mseg" role="group" aria-label="Mode"><button type="button" data-mode="view" aria-pressed="true">View</button><button type="button" data-mode="edit" aria-pressed="false">Edit</button></div>
         <button class="btn" type="button" id="ebUndo" title="Undo the last change (Ctrl+Z)" hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3 2.5 6l3 3"/><path d="M2.5 6h7a4 4 0 0 1 0 8H7"/></svg>Undo</button>
@@ -317,6 +325,10 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
         <button class="btn" type="button" id="ebFit" title="Fit the outline to the clear edges in the photo. A box or an ellipse becomes a smooth traced outline. Undo puts it back">Fit to edges</button>
         <button class="btn" type="button" id="ebSimp" title="Fewer points, a smoother line. Press again for fewer still. Undo puts them back">Simplify</button>
         <button class="btn" type="button" id="ebHome" title="Put the detail back where it was before it was moved">Back to place</button>
+        <button class="btn" type="button" id="ebFlip" title="Mirror the shape, left to right">Flip</button>
+        <button class="btn" type="button" id="ebJoin" title="Join this detail with others that touch or overlap it into one outline (J)">Join…</button>
+        <button class="btn primary" type="button" id="ebJoinGo" title="Join the chosen details into one outline (J or Enter)" hidden>Join</button>
+        <button class="btn" type="button" id="ebJoinX" title="Stop joining (Esc)" hidden>Cancel</button>
       </div>
       <button class="panetab" type="button" id="paneTab" aria-controls="side" aria-expanded="true" title="Hide the notes panel (\)"><span aria-hidden="true">›</span><span class="vh-only">Hide the notes panel</span></button>
       <div class="viewport" id="viewport">
@@ -437,7 +449,7 @@ summary{cursor:pointer;font-weight:500}
         </div>
         <div class="editor" id="editor">
           <div id="multiBar" hidden><p style="margin:4px 0 10px" id="multiTxt"></p>
-            <div class="row"><button class="btn sm primary" id="groupBtn" type="button">Group them <kbd>Ctrl+G</kbd></button><button class="btn sm" id="multiClear" type="button">Clear selection</button></div>
+            <div class="row"><button class="btn sm primary" id="groupBtn" type="button">Group them <kbd>Ctrl+G</kbd></button><button class="btn sm" id="joinBtn" type="button" data-full title="Join them into one outline where they touch or overlap">Join into one <kbd>J</kbd></button><button class="btn sm" id="multiClear" type="button">Clear selection</button></div>
             <p class="muted" style="margin:10px 0 0">Shift-click or Cmd/Ctrl-click details on the photo or in the list to add or remove them.</p></div>
           <div id="edForm" hidden>
             <div class="field" id="noteField">
@@ -852,7 +864,7 @@ const FENCE='```';
 const SCHEMA='photo-annotations/1';
 
 /* ---------- state ---------- */
-const S={img:null,regions:[],sel:null,reshape:null,rsKind:'points',mode:'view',tool:'select',zoom:1,fit:true,outlines:true,labels:1,spot:true,map:0,hist:[],fut:[],filter:'',sample:false,out:null,tab:'notes',multi:[],photo:{id:'@photo',label:'',note:'',sec:''}};
+const S={img:null,regions:[],sel:null,reshape:null,rsKind:'points',mode:'view',tool:'select',zoom:1,fit:true,outlines:true,labels:1,spot:true,map:0,hist:[],fut:[],filter:'',sample:false,out:null,tab:'notes',multi:[],joining:null,tpl:'person',photo:{id:'@photo',label:'',note:'',sec:''}};
 let uid=1;
 const newId=()=>{let id;do{id='r'+(uid++)}while(S.regions.some(r=>r.id===id));return id;};
 const byId=id=>S.regions.find(r=>r.id===id);
@@ -886,14 +898,14 @@ function zoneTree(){
 function letters(i){let t='';i++;while(i>0){const m=(i-1)%26;t=String.fromCharCode(65+m)+t;i=Math.floor((i-1)/26);}return t;}
 const LINK=/\[\[([A-Z]+(?:\.\d+)*|\d+(?:\.\d+)*)\]\]/g;
 /* after zones are renumbered (nesting, groups, deletes), keep [[n]] links in notes pointing at the same zones */
-function relink(before){
-  const after=numMap(),map=new Map();for(const [id,n] of before){const m=after.get(id);if(m&&m!==n)map.set(n,m);}
-  if(!map.size)return;edRenum(before);for(const r of S.regions)if(r.note)r.note=r.note.replace(LINK,(m,n)=>map.has(n)?`[[${map.get(n)}]]`:m);
+function relink(before,alias){
+  const after=numMap(),map=new Map();for(const [id,n] of before){const m=after.get(alias&&alias.get(id)||id);if(m&&m!==n)map.set(n,m);}
+  if(!map.size)return;edRenum(before,alias);for(const r of S.regions)if(r.note)r.note=r.note.replace(LINK,(m,n)=>map.has(n)?`[[${map.get(n)}]]`:m);
   S.photo.note=S.photo.note.replace(LINK,(m,n)=>map.has(n)?`[[${map.get(n)}]]`:m);
 }
 /* the pad's own undo steps hold earlier text of a note: its links follow a renumbering too */
-function edRenum(before){
-  const after=numMap(),map=new Map();for(const [id,n] of before){const m=after.get(id);if(m&&m!==n)map.set(n,m);}
+function edRenum(before,alias){
+  const after=numMap(),map=new Map();for(const [id,n] of before){const m=after.get(alias&&alias.get(id)||id);if(m&&m!==n)map.set(n,m);}
   if(map.size)for(const h of [ED.un,ED.re])for(const e of h)e[0]=e[0].replace(LINK,(m,n)=>map.has(n)?`[[${map.get(n)}]]`:m);
 }
 /* move a section before another of the same level (null: last). Its subzones go with it, and [[n]] links follow the new numbers */
@@ -1203,7 +1215,7 @@ function render(){
   if(reshaping()&&S.rsKind==='points'){
     const fat=COARSE.matches,hs=(fat?13:10)/k,s=sel.shape,hit=(x,y,n,cur)=>fat?`<circle class="hh" data-h="${n}" cx="${x*W}" cy="${y*H}" r="${20/k}" style="cursor:${cur}"/>`:'';
     const hnd=(x,y,n,cur)=>hit(x,y,n,cur)+`<rect class="h" data-h="${n}" x="${x*W-hs/2}" y="${y*H-hs/2}" width="${hs}" height="${hs}" style="cursor:${cur}"/>`;
-    if(s.type==='box'||s.type==='ellipse'){
+    if(s.type==='box'||s.type==='ellipse'||sel.template){
       const b=bbox(s),mx=(b[0]+b[2])/2,my=(b[1]+b[3])/2;
       out+=hnd(b[0],b[1],'nw',CUR.nw)+hnd(mx,b[1],'n',CUR.n)+hnd(b[2],b[1],'ne',CUR.ne)+hnd(b[2],my,'e',CUR.e)+hnd(b[2],b[3],'se',CUR.se)+hnd(mx,b[3],'s',CUR.s)+hnd(b[0],b[3],'sw',CUR.sw)+hnd(b[0],my,'w',CUR.w);
     }else if(s.type==='polygon'){
@@ -1223,6 +1235,7 @@ function render(){
       const pts=d.pts.concat(d.cur?[d.cur]:[]);
       out+=`<polyline class="draft" fill="none" points="${pts.map(p=>(p[0]*W)+','+(p[1]*H)).join(' ')}"/>`;
       d.pts.forEach((p,i)=>{out+=`<circle cx="${p[0]*W}" cy="${p[1]*H}" r="${(i===0?7:4)/k}" fill="#fff" stroke="#171412" stroke-width="1.5" vector-effect="non-scaling-stroke" pointer-events="none"/>`;});
+    }else if(d.type==='shape'){if(Math.abs(d.x1-d.x0)>.02&&Math.abs(d.y1-d.y0)>.02)out+=shapeSVG(tplShape(d.k,d.x0,d.y0,d.x1,d.y1),'class="draft"',k);
     }else out+=shapeSVG(d.type==='box'?{type:'box',x:Math.min(d.x0,d.x1),y:Math.min(d.y0,d.y1),w:Math.abs(d.x1-d.x0),h:Math.abs(d.y1-d.y0)}:{type:'ellipse',cx:(d.x0+d.x1)/2,cy:(d.y0+d.y1)/2,rx:Math.abs(d.x1-d.x0)/2,ry:Math.abs(d.y1-d.y0)/2},'class="draft"',k);
   }
   ov.innerHTML=out;
@@ -1364,9 +1377,9 @@ function shSay(btn,t,h,back){btn.textContent=t;$('#hint').textContent=h;clearTim
 function fitSel(){
   const r=byId(S.sel),b=$('#ebFit');if(!r||!canReshape()||r.shape.type==='point')return;
   if(!edgeMap().cost){shSay(b,'Cannot fit','This photo\u2019s pixels cannot be read here, so outlines cannot be fitted.','Fit to edges');return;}
-  const s0=r.shape,q=s0.type==='polygon'?snapShape(s0):shrinkFit(s0);
+  const s0=r.shape,q=s0.type==='polygon'?(r.template?bandFit(s0):snapShape(s0)):shrinkFit(s0);
   if(!q){shSay(b,'No clear edge','No clear edge close enough, so the detail was left alone. Bring its outline nearer the edge, then try again.','Fit to edges');return;}
-  mutate(()=>{r.shape=q;refit(r);});shSay(b,'Fitted','Fitted to the edges in the photo. Undo puts it back.','Fit to edges');
+  mutate(()=>{r.shape=q;refit(r);delete r.template;});shSay(b,'Fitted','Fitted to the edges in the photo. Undo puts it back.','Fit to edges');
 }
 /* Shrink-wrap a box or an ellipse onto what it was drawn around: from points all round its edge, walk in towards the middle and stop
    at the first clear edge in the photo. Lone spikes are evened out, the result is pulled onto the edges once more and thinned. */
@@ -1392,7 +1405,7 @@ function simplifySel(){
   const W=S.img.w,H=S.img.h,P=pts.map(p=>[p[0]*W,p[1]*H]);let tol=.5,out=P;
   while(tol<2000){out=simplifyPts([...P,P[0]],tol);out.pop();if(out.length<=goal)break;tol*=1.4;}
   if(out.length<4)return;
-  mutate(()=>{r.shape={type:'polygon',pts:out.map(p=>[rd(p[0]/W),rd(p[1]/H)])};refit(r);});
+  mutate(()=>{r.shape={type:'polygon',pts:out.map(p=>[rd(p[0]/W),rd(p[1]/H)])};refit(r);delete r.template;});
   shSay(b,`${n} → ${out.length} points`,`Simplified from ${n} to ${out.length} points. Press again for fewer, Undo to put them back.`,'Simplify');
 }
 let rsWas=null;
@@ -1403,8 +1416,11 @@ function edbarSync(){
   for(const [b,k,lab,key] of [[$('#ebMove'),'move','Move','G'],[$('#ebPoints'),'points','Points','S']]){
     const on=!!rs&&S.rsKind===k;b.hidden=!can||(k==='points'&&sel.shape.type==='point');b.setAttribute('aria-pressed',String(on));b.textContent=on?'Done':lab;
     b.title=on?`Lock the detail again (${key} or Esc)`:k==='move'?'Unlock the selected detail to move it as a whole (G)':'Show the selected detail\u2019s points to drag, add or remove (S)';}
-  const sh=$('#shbar');sh.hidden=!can||sel.shape.type==='point';
-  if(!sh.hidden){$('#ebFit').hidden=LITE;$('#ebSimp').hidden=sel.shape.type!=='polygon';$('#ebHome').hidden=![sel,...descendants(sel)].some(z=>z.moved);if($('#ebFit').hidden&&$('#ebSimp').hidden&&$('#ebHome').hidden)sh.hidden=true;}
+  if(S.joining&&(!ed||!byId(S.joining)||!S.multi.includes(S.joining)))S.joining=null;
+  const sh=$('#shbar'),jn=!!S.joining,go=$('#ebJoinGo');$('#ebJoinX').hidden=go.hidden=!jn;
+  if(jn){sh.hidden=false;for(const id of ['#ebFit','#ebSimp','#ebHome','#ebFlip','#ebJoin'])$(id).hidden=true;const n=S.multi.length;go.disabled=n<2;go.textContent=n<2?'Join':`Join ${n} details`;}
+  else{sh.hidden=!can||sel.shape.type==='point';
+  if(!sh.hidden){$('#ebFit').hidden=LITE;$('#ebSimp').hidden=sel.shape.type!=='polygon';$('#ebHome').hidden=![sel,...descendants(sel)].some(z=>z.moved);$('#ebFlip').hidden=!sel.template;$('#ebJoin').hidden=LITE;if(['#ebFit','#ebSimp','#ebHome','#ebFlip','#ebJoin'].every(id=>$(id).hidden))sh.hidden=true;}}
   $('#stage').classList.toggle('reshaping',!!rs);canvas.classList.toggle('reshape',!!rs);
   const id=rs?rs.id+S.rsKind:null;if(id!==rsWas){rsWas=id;updateHint();}
 }
@@ -1415,6 +1431,7 @@ function panBy(dx,dy,touch){
 }
 function tapAt(id){
   if(id&&!byId(id))id=null;
+  if(S.joining&&S.mode==='edit'){if(id)joinTap(id);return;}
   if(reshaping()&&id===S.reshape)return;
   if(reshaping()&&!id){toggleReshape(false);return;} /* a tap beside the detail locks it again and keeps it selected */
   if(id){if(dblTap(id)){S.zf=null;fitZone(id);}else select(id,{noReveal:true});}
@@ -1443,9 +1460,9 @@ ov.addEventListener('pointerdown',e=>{
     ov.setPointerCapture(e.pointerId);
     drag={kind:'pan',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,touch,moved:false,tap:zEl?zEl.dataset.id:null};return;
   }
-  if(S.tool==='box'||S.tool==='ellipse'){
+  if(S.tool==='box'||S.tool==='ellipse'||S.tool==='shape'){
     ov.setPointerCapture(e.pointerId);
-    drag={kind:'create',draft:{type:S.tool,x0:p[0],y0:p[1],x1:p[0],y1:p[1]}};return;
+    drag={kind:'create',draft:{type:S.tool,k:S.tpl,x0:p[0],y0:p[1],x1:p[0],y1:p[1]}};return;
   }
   /* what a tap adds to an outline in progress is noted, so that a pinch that starts with this finger can take it back */
   const had=!!(drag&&drag.kind==='create'&&drag.draft.type===S.tool);
@@ -1496,6 +1513,7 @@ function finish(e){
   const d=drag;
   if(d.kind==='create'&&d.draft.type!=='polygon'&&d.draft.type!=='lasso'){
     drag=null;const q=d.draft;const w=Math.abs(q.x1-q.x0),h=Math.abs(q.y1-q.y0);
+    if(q.type==='shape'){placeShape(q.k,w>0.02&&h>0.02?tplShape(q.k,q.x0,q.y0,q.x1,q.y1):tplAt(q.k,[q.x0,q.y0]));return;}
     if(w>0.004&&h>0.004){
       addRegion(q.type==='box'?{type:'box',x:Math.min(q.x0,q.x1),y:Math.min(q.y0,q.y1),w,h}:{type:'ellipse',cx:(q.x0+q.x1)/2,cy:(q.y0+q.y1)/2,rx:w/2,ry:h/2});
     }else render();
@@ -1728,16 +1746,17 @@ function closeLasso(){
 function resizeTo(d,p){
   const r=byId(d.id);if(!r)return;const o=d.orig;
   if(d.h[0]==='v'){const pts=o.pts.map(q=>q.slice());pts[+d.h.slice(1)]=[p[0],p[1]];r.shape={type:'polygon',pts};return;}
-  const b=bbox(o);let [l,t,rt,bt]=b;const m=0.004;
+  const b=bbox(o);let [l,t,rt,bt]=b;const m=o.type==='polygon'?0.02:0.004;
   if(d.h.includes('w'))l=Math.min(p[0],rt-m);
   if(d.h.includes('e'))rt=Math.max(p[0],l+m);
   if(d.h.includes('n'))t=Math.min(p[1],bt-m);
   if(d.h.includes('s'))bt=Math.max(p[1],t+m);
+  if(o.type==='polygon'){const fx=(rt-l)/((b[2]-b[0])||1e-9),fy=(bt-t)/((b[3]-b[1])||1e-9);r.shape={type:'polygon',pts:o.pts.map(q=>[rd(l+(q[0]-b[0])*fx),rd(t+(q[1]-b[1])*fy)])};return;}
   r.shape=o.type==='box'?{type:'box',x:l,y:t,w:rt-l,h:bt-t}:{type:'ellipse',cx:(l+rt)/2,cy:(t+bt)/2,rx:(rt-l)/2,ry:(bt-t)/2};
 }
 function addRegion(shape,extra={}){
   const r={id:newId(),label:'',category:extra.category||'area',tags:[],color:'',note:'',source:'manual',shape};
-  r.color=colorFor('',S.regions.length);
+  r.color=colorFor('',S.regions.length);if(extra.template)r.template=extra.template;
   const forced=S.sub&&byId(S.sub);S.sub=null;
   const par=forced||containerFor(shape);
   if(par)r.parent=par.id;
@@ -1776,14 +1795,14 @@ function updateTools(){
 }
 function updateHint(){
   const rs=reshaping();
-  if(rs){const nm=`${numOf(rs)} ${rs.label||'Untitled'}`;$('#hint').textContent=S.rsKind==='move'?`Moving ${nm}: drag it where it belongs. Done or Esc locks it again; Back to place returns it.`:`Points of ${nm}: drag a ${rs.shape.type==='polygon'?'point':'handle'} to reshape it.${rs.shape.type==='polygon'?' Double-click an edge to add a point, or a point to remove it.':''} Done or Esc locks it again.`;return;}
-  const hints={select:'Click a detail to select it. Drag to pan. Details stay put: to change the selected one, choose Move (G) or Points (S).',box:'Drag on the photo to draw a box.',ellipse:'Drag on the photo to draw an ellipse.',polygon:'Click to place points. Click the first point, press Enter or double-click to finish. Backspace removes the last point, Esc cancels.',lasso:'Click on an edge, then trace around the subject: the line snaps to edges and drops anchors as you go. Click to add an anchor, hold Alt for a straight line. Click the first point, press Enter or double-click to finish. Backspace undoes the last anchor, Esc cancels.',point:'Click to drop a point.'};
+  if(rs){const nm=`${numOf(rs)} ${rs.label||'Untitled'}`;$('#hint').textContent=S.rsKind==='move'?`Moving ${nm}: drag it where it belongs. Done or Esc locks it again; Back to place returns it.`:rs.template?`Size of ${nm}: drag a handle to stretch the shape. Fit to edges or Simplify turns it into an outline with points to drag. Done or Esc locks it again.`:`Points of ${nm}: drag a ${rs.shape.type==='polygon'?'point':'handle'} to reshape it.${rs.shape.type==='polygon'?' Double-click an edge to add a point, or a point to remove it.':''} Done or Esc locks it again.`;return;}
+  const hints={select:'Click a detail to select it. Drag to pan. Details stay put: to change the selected one, choose Move (G) or Points (S).',box:'Drag on the photo to draw a box.',ellipse:'Drag on the photo to draw an ellipse.',polygon:'Click to place points. Click the first point, press Enter or double-click to finish. Backspace removes the last point, Esc cancels.',shape:`Drag over the ${(TPL[S.tpl]||TPL.person).name.toLowerCase()} in the photo to place the shape over it, or tap to drop it. Then Fit to edges wraps it on. Shape ▾ (H) picks another.`,lasso:'Click on an edge, then trace around the subject: the line snaps to edges and drops anchors as you go. Click to add an anchor, hold Alt for a straight line. Click the first point, press Enter or double-click to finish. Backspace undoes the last anchor, Esc cancels.',point:'Click to drop a point.'};
   if(S.sub&&(!byId(S.sub)||S.tool==='select'||S.mode!=='edit'))S.sub=null;
   const sp=byId(S.sub);
   $('#hint').textContent=S.mode==='view'?'Click a detail to read its note. Left and right arrow keys step through details. Pinch or Ctrl+scroll to zoom.':(sp?`Drawing a detail inside ${numOf(sp)} ${sp.label||'Untitled'}. Esc cancels. `:'')+hints[S.tool];
 }
 $$('[data-tool]').forEach(b=>b.onclick=()=>{if(S.mode!=='edit')setMode('edit');S.tool=b.dataset.tool;drag=null;updateTools();});
-function setMode(m){S.mode=m;drag=null;S.reshape=null;if(m==='view'&&S.tool!=='select')S.tool='select';applyMode();}
+function setMode(m){S.mode=m;drag=null;S.reshape=null;if(S.joining){S.joining=null;S.multi=[];}if(m==='view'&&S.tool!=='select')S.tool='select';applyMode();}
 function applyMode(){
   $('#modeEdit').setAttribute('aria-pressed',String(S.mode==='edit'));$('#modeView').setAttribute('aria-pressed',String(S.mode==='view'));
   $('#tools').hidden=S.mode==='view';updateTools();renderAll();
@@ -1792,6 +1811,169 @@ $('#modeEdit').dataset.mode='edit';$('#modeView').dataset.mode='view';
 $$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $('#ebUndo').onclick=()=>undo();$('#ebMove').onclick=()=>toggleReshape(null,'move');$('#ebPoints').onclick=()=>toggleReshape(null,'points');
 $('#ebFit').onclick=()=>fitSel();$('#ebSimp').onclick=()=>simplifySel();$('#ebHome').onclick=()=>backToPlace();
+/* ---------- shapes to place ----------
+   Rough outlines of common subjects, to put over one in the photo and then fit to it with Fit to edges. Points are in a box w×h;
+   "half" outlines give the right half from top to bottom and are mirrored. A placed shape is an ordinary outline ("polygon")
+   with an optional "template" key naming it, so Points resizes it as a whole and Fit to edges searches more widely. */
+const TPL={
+  person:{name:'Person',cat:'person',w:40,h:100,half:'20,0 23.5,.6 26.5,2.6 28,6 28,10.5 26.6,14 24.2,16.6 23.6,19 29,20.6 33.4,22.6 35.6,26.4 36.6,35 37.6,46 37.6,55 36.2,58.6 33.6,58.4 31.6,56.4 30.6,66 30.2,78 30.2,90 31.2,96.6 30.4,99.6 23,99.6 22.4,92 21.8,80 20.8,66 20,60'},
+  bust:{name:'Head and shoulders',cat:'person',w:100,h:92,half:'50,0 57.5,1.4 63.4,6.6 66.4,15 66.6,26 64.6,36 60.4,44.6 58.4,51 60.6,55.4 70,59 84,63.6 93,70.4 97.6,80 99.4,92 50,92'},
+  dog:{name:'Dog',cat:'animal',w:140,h:100,p:'4,22 9,24 16,32 24,38 42,36 70,35.4 90,34.6 97,29 101,19 103.6,9 108,4.6 112.4,7.6 117,10 124,13.6 132,19 138.6,23.6 138.6,29 133.6,31.8 124,33 117.6,36 111.4,44 109.6,52 108.2,62 108.4,80 109.6,95 112,99.4 101.4,99.4 99.8,95 98,78 95,66 80,68 60,68.4 45,66 41,74 39.6,95 41.6,99.4 31,99.4 29.4,95 28,78 25,64 22,52 19.6,42 13,36 6,29'},
+  cat:{name:'Cat',cat:'animal',w:70,h:100,half:'35,11 41.6,9.8 47.4,1 50.6,0 53,5 54,16 56,24 55.4,30.6 51.6,36.4 51,40 55.4,48 60,60 63.6,73 65.6,86 65.8,95 62.6,99.6 35,99.6'},
+  horse:{name:'Horse',cat:'animal',w:130,h:120,p:'7,28 3,44 4,62 9,62.6 13,46 18,37 27,31 42,29 70,31 84,28 92,19 99,9 101.6,1.6 105,6 108,3.6 110.4,10 118,20 125.6,32 129,40 126.4,44.6 118,42.6 108.6,35 101,38.6 96.6,48 94.6,58 93,68 92.6,90 93.6,113 96,119 87,119 86,112 84,90 82,74 60,76.4 36,76 32.4,88 32.4,113 34.6,119 25.6,119 24,112 22,90 18.4,70 16,54 14,40'},
+  bird:{name:'Bird',cat:'animal',w:120,h:100,p:'0,31 12,24 16,15 24,9.6 34,9.6 42,15.6 46,26 60,34 80,42 100,51.6 119.6,61.6 117.6,68.6 98,66 84,72 66,79.6 53,82 48,84 48.4,99.6 44.4,99.6 43,85 34,80 24,70 18,56 16,44 13.6,37 11,34'},
+  tree:{name:'Tree',cat:'plant',w:80,h:100,p:'48,100 46.4,88 46.4,74.6 56,72.4 67.6,68.4 76,60 80,48 78,34 72,22 62,12 50,4.4 40,2.4 28,4.4 16.4,12 8,22 2,34 0,48 4,60 12.4,68.4 24,72.4 33.6,74.6 33.6,88 32,100'},
+  house:{name:'House',cat:'building',w:100,h:90,p:'0,42 50,0 68,15 68,5 79,5 79,24.4 100,42 92,42 92,90 8,90 8,42'},
+  barn:{name:'Barn',cat:'building',w:100,h:90,p:'0,90 0,47 .6,45.8 13.4,20.2 14,19 15.4,18.2 48.6,.8 50,0 51.4,.8 84.6,18.2 86,19 86.6,20.2 99.4,45.8 100,47 100,90'},
+  car:{name:'Car',cat:'vehicle',w:230,h:100,p:'4,80 2,62 6,50 30,44 58,14 70,8 130,8 147,15 176,42 212,48 226,56 229,70 226,82 212,85 207,95 194,100 181,95 176,85 76,85 71,95 58,100 45,95 40,85 10,85'}
+};
+function tplPts(k){
+  const t=TPL[k];if(!t)return null;if(t.pp)return t.pp;
+  let P=(t.p||t.half).trim().split(/\s+/).map(q=>q.split(',').map(Number));
+  if(t.half){const c=t.w/2;P=[...P,...P.slice().reverse().filter(q=>Math.abs(q[0]-c)>1e-6).map(q=>[2*c-q[0],q[1]])];}
+  return t.pp=P.map(q=>[q[0]/t.w,q[1]/t.h]);
+}
+function tplShape(k,x0,y0,x1,y1,flip){
+  const l=Math.min(x0,x1),t=Math.min(y0,y1),w=Math.abs(x1-x0),h=Math.abs(y1-y0);
+  return{type:'polygon',pts:tplPts(k).map(q=>[rd(l+(flip?1-q[0]:q[0])*w),rd(t+q[1]*h)])};
+}
+/* a tap with no drag drops the shape at a size that suits most photos, centred on the tap */
+function tplAt(k,p){
+  const t=TPL[k];let h=.36,w=h*(t.w/t.h)*(S.img.h/S.img.w);const f=Math.min(1,.9/w,.9/h);w*=f;h*=f;
+  const x=clamp(p[0]-w/2,0,1-w),y=clamp(p[1]-h/2,0,1-h);return tplShape(k,x,y,x+w,y+h);
+}
+function tplIcon(k){
+  const t=TPL[k],s=Math.max(t.w,t.h),ox=(s-t.w)/2,oy=(s-t.h)/2,P=tplPts(k);
+  return`<svg viewBox="-4 -4 ${s+8} ${s+8}" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="${shapeD({type:'polygon',pts:P.map(q=>[(ox+q[0]*t.w)/s,(oy+q[1]*t.h)/s])},s,s)}"/></svg>`;
+}
+function placeShape(k,shape){addRegion(shape,{category:TPL[k].cat,template:k});
+  $('#hint').textContent=`Placed a ${TPL[k].name.toLowerCase()} shape. Fit to edges wraps it onto the ${TPL[k].name.toLowerCase()} in the photo. Move (G) and Points (S) place and size it first; Flip mirrors it.`;}
+{const pop=$('#shapePop'),btn=$('#tShape');
+  pop.innerHTML=Object.keys(TPL).map(k=>`<button class="btn" type="button" data-tpl="${k}" aria-pressed="false" title="${TPL[k].name}">${tplIcon(k)}<span>${TPL[k].name.replace('Head and shoulders','Head & shoulders')}</span></button>`).join('');
+  const close=()=>{pop.hidden=true;btn.setAttribute('aria-expanded','false');};
+  const open=()=>{if(S.mode!=='edit')setMode('edit');pop.hidden=false;$$('[data-tpl]',pop).forEach(b=>b.setAttribute('aria-pressed',String(S.tool==='shape'&&b.dataset.tpl===S.tpl)));
+    const r=btn.getBoundingClientRect(),h=pop.offsetHeight;pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,r.left))+'px';pop.style.top=Math.max(8,r.top-h-8)+'px';btn.setAttribute('aria-expanded','true');};
+  btn.onclick=e=>{e.stopPropagation();if(!pop.hidden)close();else open();};
+  pop.onclick=e=>{const b=e.target.closest('[data-tpl]');if(!b)return;S.tpl=b.dataset.tpl;S.tool='shape';drag=null;close();updateTools();};
+  document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!btn.contains(e.target))close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden){close();btn.focus();}});
+  window.shapeMenu=()=>pop.hidden?open():close();}
+function flipSel(){
+  const r=byId(S.sel);if(!r||!canReshape()||r.shape.type!=='polygon')return;const b=bbox(r.shape);
+  mutate(()=>{r.shape={type:'polygon',pts:r.shape.pts.map(p=>[rd(b[0]+b[2]-p[0]),p[1]])};});
+}
+/* Fit a placed shape: from points spread evenly along it, look across the line, inwards and outwards, for the nearest clear
+   edge in the photo, smooth out the odd stray, then pull the result onto the edges as Fit to edges does for an outline. */
+function bandFit(s){
+  const E=edgeMap();if(!E.cost)return null;
+  const q1=bandPass(s,E,.18);if(!q1)return null;const q2=bandPass(q1,E,.08)||q1;
+  let q=q2;const k=area(q)/(area(s)||1e-9);if(!(k>.35&&k<2.4))return null;
+  q=snapShape(q,{lo:.7,hi:1.4})||q;
+  const IW=S.img.w,IH=S.img.h,X=q.pts.map(p=>[p[0]*IW,p[1]*IH]),o=simplifyPts([...X,X[0]],Math.max(IW,IH)*.0015);o.pop();
+  return o.length>=4?{type:'polygon',pts:o.map(p=>[rd(p[0]/IW),rd(p[1]/IH)])}:q;
+}
+function bandPass(s,E,bk){
+  const W=E.w,H=E.h,G=s.pts.map(p=>[p[0]*W,p[1]*H]),n=G.length;let L=0;
+  const seg=G.map((p,i)=>{const q=G[(i+1)%n],l=Math.hypot(q[0]-p[0],q[1]-p[1]);L+=l;return l;});
+  const N=120,P=[];let i=0,acc=0;
+  for(let k=0;k<N;k++){const t=k*L/N;while(i<n-1&&acc+seg[i]<t){acc+=seg[i];i++;}const p=G[i],q=G[(i+1)%n],u=seg[i]?(t-acc)/seg[i]:0;P.push([p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u]);}
+  const b=bbox(s),band=Math.max(3,Math.min((b[2]-b[0])*W,(b[3]-b[1])*H)*bk);
+  const D=P.map((p,k)=>{const a=P[(k-2+N)%N],c=P[(k+2)%N],tx=c[0]-a[0],ty=c[1]-a[1],l=Math.hypot(tx,ty)||1,nx=ty/l,ny=-tx/l;
+    let best=0,bv=-1;for(let d=-band;d<=band;d+=.75){const x=Math.round(p[0]+nx*d),y=Math.round(p[1]+ny*d);if(x<0||y<0||x>=W||y>=H)continue;
+      const v=E.gn[y*W+x]-.4*Math.abs(d)/band;if(v>bv){bv=v;best=d;}}
+    return[nx,ny,bv>.15?best:null];});
+  /* a stretch with no clear edge follows the edges found on either side of it, rather than staying where it was put */
+  const F=D.map((d,k)=>d[2]!=null?k:-1).filter(k=>k>=0);if(F.length<N*.2)return null;
+  for(let k=0;k<N;k++)if(D[k][2]==null){let a=k,c=k,da=0,dc=0;while(D[a][2]==null){a=(a-1+N)%N;da++;}while(D[c][2]==null){c=(c+1)%N;dc++;}D[k][3]=(D[a][2]*dc+D[c][2]*da)/(da+dc);}
+  for(const d of D)if(d[2]==null)d[2]=d[3];
+  const Q=P.map((p,k)=>{const w=[-3,-2,-1,0,1,2,3].map(j=>D[(k+j+N)%N][2]).sort((x,y)=>x-y)[3];return[p[0]+D[k][0]*w,p[1]+D[k][1]*w];});
+  return{type:'polygon',pts:Q.map(p=>[rd(clamp(p[0]/W)),rd(clamp(p[1]/H))])};
+}
+
+/* ---------- join ----------
+   Several details that touch or overlap become one solid outline: they are painted together on a small canvas, holes are filled,
+   and the outer edge is traced and smoothed. Details a little apart are bridged; ones far apart are refused. The first one keeps
+   its number, name and note; the notes of the others are added to it, and their subdetails and groups move to it. */
+function maskParts(m,w,h){
+  const lab=new Int32Array(w*h),sizes=[0],st=[];let n=0;
+  for(let i=0;i<w*h;i++){if(!m[i]||lab[i])continue;n++;let c=0;lab[i]=n;st.push(i);
+    while(st.length){const j=st.pop(),x=j%w,y=(j-x)/w;c++;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const q=Y*w+X;if(m[q]&&!lab[q]){lab[q]=n;st.push(q);}}}
+    sizes.push(c);}
+  const big=sizes.filter(c=>c>=Math.max(6,Math.max(...sizes)*.01)).length;
+  return{n:big,lab,sizes};
+}
+function maskMorph(m,w,h,r,dil){ /* square max (dilate) or min (erode) filter, rows then columns */
+  const a=new Uint8Array(w*h),o=new Uint8Array(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=dil?0:1;for(let k=Math.max(0,x-r),e=Math.min(w-1,x+r);k<=e;k++){const q=m[y*w+k];if(dil?q:!q){v=dil?1:0;break;}}a[y*w+x]=v;}
+  for(let x=0;x<w;x++)for(let y=0;y<h;y++){let v=dil?0:1;for(let k=Math.max(0,y-r),e=Math.min(h-1,y+r);k<=e;k++){const q=a[k*w+x];if(dil?q:!q){v=dil?1:0;break;}}o[y*w+x]=v;}
+  return o;
+}
+function unionShapes(shapes){
+  const W=S.img.w,H=S.img.h,b=groupBox(shapes),bx=b[0]*W,by=b[1]*H,bw=(b[2]-b[0])*W,bh=(b[3]-b[1])*H;
+  const sc=Math.min(4,640/Math.max(bw,bh,1)),pad=20,w=Math.ceil(bw*sc)+pad*2,h=Math.ceil(bh*sc)+pad*2;
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});
+  g.setTransform(sc,0,0,sc,pad-bx*sc,pad-by*sc);g.fillStyle='#000';for(const s of shapes)g.fill(new Path2D(shapeD(s,W,H)));
+  const px=g.getImageData(0,0,w,h).data;let m=new Uint8Array(w*h);for(let i=0;i<w*h;i++)m[i]=px[i*4+3]>110?1:0;
+  let P=maskParts(m,w,h);
+  if(P.n>1){const lim=Math.min(16,Math.max(2,Math.round(Math.max(w,h)*.03)));
+    for(const r of [1,2,4,7,11,16])if(r<=lim){const k=maskMorph(maskMorph(m,w,h,r,true),w,h,r,false),Q=maskParts(k,w,h);if(Q.n===1){m=k;P=Q;break;}}}
+  if(P.n>1)return{err:'apart'};
+  /* keep the one part, filled: whatever the outside cannot reach is inside */
+  let big=1;for(let i=2;i<P.sizes.length;i++)if(P.sizes[i]>P.sizes[big])big=i;
+  const out=new Uint8Array(w*h),st=[];for(let i=0;i<w*h;i++)m[i]=P.lab[i]===big?1:0;
+  for(let x=0;x<w;x++){st.push(x,(h-1)*w+x);}for(let y=0;y<h;y++){st.push(y*w,y*w+w-1);}
+  while(st.length){const j=st.pop();if(out[j]||m[j])continue;out[j]=1;const x=j%w,y=(j-x)/w;if(x>0)st.push(j-1);if(x<w-1)st.push(j+1);if(y>0)st.push(j-w);if(y<h-1)st.push(j+w);}
+  const at=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&!out[y*w+x];
+  /* trace the outer edge along the pixel borders, inside on the right */
+  let s0=-1;for(let i=0;i<w*h;i++)if(!out[i]){s0=i;break;}if(s0<0)return{err:'empty'};
+  const sx=s0%w,sy=(s0-sx)/w,DX=[1,0,-1,0],DY=[0,1,0,-1],V=[];let x=sx,y=sy,d=0,guard=0;
+  do{
+    const nw=at(x-1,y-1),ne=at(x,y-1),sw=at(x-1,y),se=at(x,y);
+    const [L,R]=d===0?[ne,se]:d===1?[se,sw]:d===2?[sw,nw]:[nw,ne];
+    const nd=L?(d+3)%4:R?d:(d+1)%4;if(nd!==d||!V.length)V.push([x,y]);d=nd;x+=DX[d];y+=DY[d];
+  }while((x!==sx||y!==sy)&&++guard<w*h*4);
+  let tol=.8,o=simplifyPts([...V,V[0]],tol);while(o.length>161&&tol<40){tol*=1.35;o=simplifyPts([...V,V[0]],tol);}o.pop();
+  if(o.length<3)return{err:'empty'};
+  return{shape:{type:'polygon',pts:o.map(q=>[rd(clamp(((q[0]-pad)/sc+bx)/W)),rd(clamp(((q[1]-pad)/sc+by)/H))])}};
+}
+const joinable=z=>!!z&&!isCluster(z)&&z.shape.type!=='point';
+function startJoin(){
+  const r=byId(S.sel);if(!canReshape()||!joinable(r)||LITE)return;
+  if(reshaping())S.reshape=null;S.joining=r.id;S.multi=[r.id];renderAll();joinHint();
+}
+function stopJoin(){if(!S.joining)return;const id=S.joining;S.joining=null;S.multi=[];S.sel=byId(id)?id:null;renderAll();updateHint();}
+function joinHint(){
+  const r=byId(S.joining);if(!r)return;const o=S.multi.filter(id=>id!==r.id).map(byId).filter(Boolean);
+  $('#hint').textContent=`Joining ${numOf(r)} ${r.label||'Untitled'}: tap each detail that touches or overlaps it${o.length?` (so far ${sortNums(o.map(numOf)).join(', ')})`:''}, then press Join. Tap one again to leave it out; Cancel or Esc stops.`;
+}
+function joinTap(id){
+  const z=byId(id);if(!z||id===S.joining)return;
+  if(!joinable(z)){$('#hint').textContent=isCluster(z)?'A group cannot be joined. Tap the details in it instead.':'A point has no outline to join.';return;}
+  S.multi=S.multi.includes(id)?S.multi.filter(x=>x!==id):[...S.multi,id];renderAll();joinHint();
+}
+function joinSel(){
+  if(S.mode!=='edit'||isRO())return;
+  const zs=S.multi.map(byId).filter(joinable);
+  if(zs.length<2){$('#hint').textContent='Choose two or more details that touch or overlap to join them.';return;}
+  const base=zs.find(z=>z.id===S.joining)||zs[0],rest=zs.filter(z=>z!==base),nums=sortNums(zs.map(numOf)).join(', ');
+  const u=unionShapes(zs.map(z=>z.shape));
+  if(u.err){$('#hint').textContent=`Details ${nums} do not touch, so they cannot make one outline. Move them so they meet or overlap, then join them.`;return;}
+  const gone=new Set(rest.map(z=>z.id)),was=numMap(),noted=rest.filter(z=>z.note&&z.note.trim());
+  mutate(()=>{
+    base.shape=u.shape;refit(base);delete base.template;
+    if(noted.length)base.note=[base.note.trim(),...noted.map(z=>(z.label?`**${z.label}.** `:'')+z.note.trim())].filter(Boolean).join('\n\n');
+    if(!base.label){const l=rest.find(z=>z.label);if(l)base.label=l.label;}
+    base.tags=[...new Set([...base.tags,...rest.flatMap(z=>z.tags)])];
+    let p=base.parent;while(p!=null&&gone.has(p)){const z=byId(p);p=z?z.parent:null;}if(p!=null)base.parent=p;else delete base.parent;
+    for(const c of S.regions)if(c!==base&&c.parent!=null&&gone.has(c.parent))c.parent=base.id;
+    S.regions=S.regions.filter(z=>!gone.has(z.id));
+    for(const g of S.regions)if(Array.isArray(g.members))g.members=[...new Set(g.members.map(id=>gone.has(id)?base.id:id))];
+    relink(was,new Map(rest.map(z=>[z.id,base.id])));
+  });
+  S.joining=null;S.multi=[];S.sel=base.id;S.reshape=null;renderAll();
+  $('#hint').textContent=`Joined ${nums} into one detail, ${numOf(base)} ${base.label||'Untitled'}.${noted.length?' Their notes were added to its note.':''} Undo takes them apart again.`;
+}
+$('#ebFlip').onclick=()=>flipSel();$('#ebJoin').onclick=()=>startJoin();$('#ebJoinGo').onclick=()=>joinSel();$('#ebJoinX').onclick=()=>stopJoin();
 $('#tOutline').onclick=()=>{S.outlines=!S.outlines;$('#tOutline').setAttribute('aria-pressed',String(S.outlines));render();};
 $('#tSpot').onclick=()=>{S.spot=!S.spot;$('#tSpot').setAttribute('aria-pressed',String(S.spot));render();};
 $('#tLabels').onclick=()=>{S.labels=(S.labels+1)%3;$('#tLabels').textContent='Labels: '+['off','numbers','names'][S.labels];render();};
@@ -1821,7 +2003,7 @@ function renderList(){
   /* keep the list in step with the photo: when the selection changes, bring its row into view */
   if(S.sel!==listSel&&$('#list').clientHeight){listSel=S.sel;const c=$('#list [aria-current="true"]'),L=$('#list');if(c){const cr=c.getBoundingClientRect(),lr=L.getBoundingClientRect();if(cr.top<lr.top||cr.bottom>lr.bottom)L.scrollTop+=cr.top-lr.top-(L.clientHeight-cr.height)/2;}}
 }
-$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;if((e.shiftKey||e.metaKey||e.ctrlKey)&&S.mode==='edit'){toggleMulti(b.dataset.id);return;}if(e.detail>1&&dblTap(b.dataset.id)){S.zf=null;fitZone(b.dataset.id);}else{dblTap(b.dataset.id);select(b.dataset.id);}});
+$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;if(S.joining&&S.mode==='edit'){joinTap(b.dataset.id);return;}if((e.shiftKey||e.metaKey||e.ctrlKey)&&S.mode==='edit'){toggleMulti(b.dataset.id);return;}if(e.detail>1&&dblTap(b.dataset.id)){S.zf=null;fitZone(b.dataset.id);}else{dblTap(b.dataset.id);select(b.dataset.id);}});
 $('#photoRow').onclick=()=>{select(PHOTO);if(S.zf)fitView();};
 $('#q').oninput=e=>{S.filter=e.target.value;renderList();};
 document.addEventListener('click',e=>{const a=e.target.closest('[data-goto]');if(a){e.preventDefault();select(a.dataset.goto);}});
@@ -1834,6 +2016,7 @@ function renderEditor(){
   S.multi=S.multi.filter(id=>byId(id));
   const many=S.multi.length>1&&S.mode==='edit';$('#multiBar').hidden=!many;
   if(many){$('#edForm').hidden=true;$('#vwForm').hidden=true;$('#edEmpty').hidden=true;$('#multiTxt').textContent=`${S.multi.length} selected: ${S.multi.map(id=>numOf(byId(id))).join(', ')}.`;
+    $('#joinBtn').hidden=S.multi.map(byId).filter(joinable).length<2;
     const cl=S.multi.map(byId).filter(isCluster);$('#groupBtn').firstChild.textContent=cl.length===1?`Add to group ${numOf(cl[0])} `:'Group them ';return;}
   const r=byId(S.sel),view=S.mode==='view',ph=!r&&!!S.img,none=isRO()&&!photoSaid();
   $('#edForm').hidden=view||!(r||ph);$('#vwForm').hidden=!view||!(r||(ph&&!none));$('#edEmpty').hidden=!!r;
@@ -1905,7 +2088,7 @@ $('#padLook').onclick=()=>lookDialog();
   vb.onclick=e=>{e.stopPropagation();if(!vpp.hidden){close();return;}vpp.hidden=false;const r=vb.getBoundingClientRect(),h=vpp.offsetHeight;vpp.style.left=Math.max(8,Math.min(innerWidth-vpp.offsetWidth-8,r.left))+'px';vpp.style.top=Math.max(8,r.top-h-8)+'px';vb.setAttribute('aria-expanded','true');};
   document.addEventListener('pointerdown',e=>{if(!vpp.hidden&&!vpp.contains(e.target)&&e.target!==vb)close();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!vpp.hidden){close();vb.focus();}});}
-$('#groupBtn').onclick=groupSel;$('#multiClear').onclick=()=>{S.multi=[];renderAll();};
+$('#groupBtn').onclick=groupSel;$('#joinBtn').onclick=()=>joinSel();$('#multiClear').onclick=()=>{S.multi=[];renderAll();};
 function addSub(){const r=byId(S.sel);if(!r||S.mode!=='edit')return;S.sub=r.id;if(S.tool==='select')S.tool='box';drag=null;updateTools();}
 $('#dupBtn').onclick=dupSel;$('#delBtn').onclick=delSel;$('#subBtn').onclick=addSub;
 $('#fParent').onchange=e=>{const r=byId(S.sel);if(!r)return;const v=e.target.value,was=numMap();mutate(()=>{if(v)r.parent=v;else delete r.parent;relink(was);});};
@@ -1974,6 +2157,7 @@ document.addEventListener('keydown',e=>{
     if(k==='ArrowLeft'||k==='ArrowUp'){e.preventDefault();step(-1);return;}
   }
   if(k==='Enter'&&byId(S.sel)&&!S.multi.length&&!isRO()&&!e.ctrlKey&&!e.metaKey&&!t.closest('button,a,summary,[role=menuitem]')){e.preventDefault();openPad();return;}
+  if(S.joining&&(k==='Escape'||((k==='Enter'||k==='j'||k==='J')&&!e.ctrlKey&&!e.metaKey))){e.preventDefault();k==='Escape'?stopJoin():joinSel();return;}
   if(k==='Escape'&&reshaping()){toggleReshape(false);return;}
   if(k==='Escape'&&S.sub){S.sub=null;S.tool='select';drag=null;updateTools();return;}
   if(k==='Escape'){S.sel=null;S.multi=[];drag=null;renderAll();return;}
@@ -1982,6 +2166,8 @@ document.addEventListener('keydown',e=>{
   if(map[k.toLowerCase()]&&!e.ctrlKey&&!e.metaKey){S.tool=map[k.toLowerCase()];drag=null;updateTools();return;}
   if((k==='s'||k==='S')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){toggleReshape(null,'points');return;}
   if((k==='g'||k==='G')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){toggleReshape(null,'move');return;}
+  if((k==='j'||k==='J')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!LITE){S.multi.length>1?joinSel():startJoin();return;}
+  if((k==='h'||k==='H')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!LITE){shapeMenu();return;}
   const r=byId(S.sel);if(!r)return;
   if(k==='Delete'||k==='Backspace'){e.preventDefault();delSel();return;}
   const st=e.shiftKey?0.01:0.002,mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[k];
@@ -2009,6 +2195,7 @@ function ser(r,mode,forPrompt){
   if(!forPrompt&&r.color)o.color=r.color;
   const sc=mode==='permille'?(v,a)=>Math.round(v*1000):mode==='pixels'?(v,a)=>Math.round(v*a):(v)=>rd(v,4);
   const X=v=>sc(v,W),Y=v=>sc(v,H);
+  if(!forPrompt&&r.template)o.template=r.template; /* a placed shape not yet fitted: Points resizes it whole */
   if(!forPrompt&&r.moved)o.moved=[X(r.moved[0]),Y(r.moved[1])]; /* how far it was moved since it was fitted, for Back to place */
   let shape=s;if(s.type==='ellipse'&&(forPrompt||mode!=='normalized'))shape=toBox(s);
   if(shape.type==='box'){
@@ -2142,7 +2329,7 @@ function parseAnnotations(text,dims){
     let id=typeof o.id==='string'||isNum(o.id)?String(o.id):'';if(id&&seen.has(id))id='';if(id)seen.add(id);
     out.push({id,label:label.trim(),category:(cat||'area').slice(0,24),tags:tags.map(t=>t.trim()).filter(Boolean),
       color:/^#[0-9a-f]{6}$/i.test(o.color||'')?o.color:'',note:str('note','notes','description','essay','text','comment','body'),
-      confidence:isNum(o.confidence)?o.confidence:undefined,source:'import',shape,...(Array.isArray(o.moved)&&o.moved.length===2&&o.moved.every(isNum)&&(o.moved[0]||o.moved[1])?{moved:[sx(o.moved[0]),sy(o.moved[1])]}:{}),key:key.get(o),pkey:pkey.get(o),...(o.group===true||o.group==='true'?{group:true,...(o.placed===true?{placed:true}:{})}:{}),...(typeof o.cluster==='boolean'?{cluster:o.cluster}:Array.isArray(o.members)&&(o.group===true||o.group==='true')?{cluster:true}:{}),...(Array.isArray(o.members)?{mkeys:o.members.filter(x=>typeof x==='string'||isNum(x)).map(String)}:{})});
+      confidence:isNum(o.confidence)?o.confidence:undefined,source:'import',shape,...(typeof o.template==='string'&&TPL[o.template]&&shape&&shape.type==='polygon'?{template:o.template}:{}),...(Array.isArray(o.moved)&&o.moved.length===2&&o.moved.every(isNum)&&(o.moved[0]||o.moved[1])?{moved:[sx(o.moved[0]),sy(o.moved[1])]}:{}),key:key.get(o),pkey:pkey.get(o),...(o.group===true||o.group==='true'?{group:true,...(o.placed===true?{placed:true}:{})}:{}),...(typeof o.cluster==='boolean'?{cluster:o.cluster}:Array.isArray(o.members)&&(o.group===true||o.group==='true')?{cluster:true}:{}),...(Array.isArray(o.members)?{mkeys:o.members.filter(x=>typeof x==='string'||isNum(x)).map(String)}:{})});
   });
   if(skipped)warn.push(`${skipped} item${skipped>1?'s':''} had no usable shape and ${skipped>1?'were':'was'} skipped.`);
   return{regions:out,warnings:warn,mode,meta};
@@ -3707,10 +3894,12 @@ const showHelp=()=>modal({title:'How it works',html:LITE?LITEHELP():`
 <p style="margin:0 0 8px"><strong>Write.</strong> Write, at the top right, gives the selected zone’s note the whole window. With no zone selected it opens The Big Picture, the photo’s own title and story, which comes first in Read all and in every document; the Notes panel has the same note in a smaller box. Text is formatted as you write, and the Markdown symbols show only at the cursor. Its bar has the sections, the zone’s details, the photo (this zone or The Big Picture; Pin keeps them beside the text, and Open large or New tab shows the photo big, with navigation you can turn off) and the appearance. Format hides or shows the formatting bar. Everything fades while you type.</p>
 <p style="margin:0 0 8px"><strong>Map the people.</strong> The Map button (<kbd>M</kbd>) draws the zones as a numbered line drawing, over the photo or alone. For real silhouettes choose “Silhouettes of people and pets” in the Prompts tab, or trace with Lasso; Edit &rarr; Snap outlines tightens them to edges in the photo. Zones that are still boxes are dashed.</p>
 <p style="margin:0 0 8px"><strong>Read and share.</strong> View mode turns zones into clickable hotspots, and the Read all tab shows every note in marker order. File &rarr; Export saves the photo, zones and notes as a standalone page others can read, write in and send back, a clickable document, a PDF, a Word document, Markdown, a line-drawing map or an annotated picture. In the documents, the numbers on the picture are links to their sections. Save project (Ctrl+S) keeps a file you can open again later.</p>
-<p style="margin:0 0 8px"><strong>Details stay put.</strong> The app opens in View, where nothing on the photo can change. In Edit you draw new details and write, but a detail you already drew is locked: dragging over it pans the photo. Select it and use the buttons at the top right of the photo: <b>Move</b> (<kbd>G</kbd>) lets you drag the whole detail, showing only its outline; <b>Points</b> (<kbd>S</kbd>) shows its points to drag, and a double-click on an edge adds one or on a point removes it. A red frame shows it is unlocked; Done, <kbd>Esc</kbd> or a tap beside it locks it again. Under them, <b>Fit to edges</b> pulls the outline onto the clear edges in the photo (a box or an ellipse becomes a smooth traced outline), <b>Simplify</b> takes away about a third of an outline's points each time, and <b>Back to place</b> returns a moved detail to where it was drawn or last fitted. Undo is there too. On a touch screen two fingers always zoom and pan the photo and never move a detail.</p>
+<p style="margin:0 0 8px"><strong>Details stay put.</strong> The app opens in View, where nothing on the photo can change. In Edit you draw new details and write, but a detail you already drew is locked: dragging over it pans the photo. Select it and use the buttons at the top right of the photo: <b>Move</b> (<kbd>G</kbd>) lets you drag the whole detail, showing only its outline; <b>Points</b> (<kbd>S</kbd>) shows its points to drag, and a double-click on an edge adds one or on a point removes it. A red frame shows it is unlocked; Done, <kbd>Esc</kbd> or a tap beside it locks it again. Under them, <b>Fit to edges</b> pulls the outline onto the clear edges in the photo (a box or an ellipse becomes a smooth traced outline), <b>Simplify</b> takes away about a third of an outline's points each time, and <b>Back to place</b> returns a moved detail to where it was drawn or last fitted. <b>Join…</b> (<kbd>J</kbd>) makes one solid outline from details that touch or overlap: press it, tap the others, then press Join (or Shift-click them and choose Join into one). The first keeps its number and name, and the others' notes are added to its note. Undo is there too.</p>
+<p style="margin:0 0 8px"><strong>Shapes.</strong> <b>Shape ▾</b> (<kbd>H</kbd>) has rough outlines of a person, head and shoulders, a dog, a cat, a horse, a bird, a tree, a house, a barn and a car. Pick one and drag over the subject in the photo (or tap to drop it), then <b>Fit to edges</b> wraps it onto the subject. Until it is fitted, Points shows handles to stretch it and Flip mirrors it. On a touch screen two fingers always zoom and pan the photo and never move a detail.</p>
 <p style="margin:0 0 8px"><strong>Make room.</strong> Hide the notes panel with the tab on its edge or <kbd>\\</kbd>, and put the photo or the notes full screen from their Full screen buttons.</p>
 <table><tr><td><kbd>V</kbd> <kbd>B</kbd> <kbd>E</kbd> <kbd>P</kbd> <kbd>L</kbd> <kbd>O</kbd></td><td>Select, box, ellipse, outline, magnetic lasso, point</td></tr>
 <tr><td><kbd>G</kbd> / <kbd>S</kbd></td><td>Move the selected detail / show its points to reshape it. Press again or <kbd>Esc</kbd> to lock it</td></tr>
+<tr><td><kbd>J</kbd> / <kbd>H</kbd></td><td>Join details into one outline / place a shape</td></tr>
 <tr><td><kbd>Arrows</kbd></td><td>Step between details. While moving, nudge the detail (Shift for bigger steps)</td></tr>
 <tr><td><kbd>Del</kbd></td><td>Delete selected zone (its subzones move up a level)</td></tr>
 <tr><td><kbd>F</kbd> / <kbd>\\</kbd></td><td>Photo full screen / hide or show the notes panel</td></tr>
