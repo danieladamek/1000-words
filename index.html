@@ -1239,7 +1239,11 @@ function render(){
     const hnd=(x,y,n,cur)=>hit(x,y,n,cur)+`<rect class="h" data-h="${n}" x="${x*W-hs/2}" y="${y*H-hs/2}" width="${hs}" height="${hs}" style="cursor:${cur}"/>`;
     if(s.type==='box'||s.type==='ellipse'||sel.template){
       const b=bbox(s),mx=(b[0]+b[2])/2,my=(b[1]+b[3])/2;
-      out+=hnd(b[0],b[1],'nw',CUR.nw)+hnd(mx,b[1],'n',CUR.n)+hnd(b[2],b[1],'ne',CUR.ne)+hnd(b[2],my,'e',CUR.e)+hnd(b[2],b[3],'se',CUR.se)+hnd(mx,b[3],'s',CUR.s)+hnd(b[0],b[3],'sw',CUR.sw)+hnd(b[0],my,'w',CUR.w);
+      /* on a touch screen the finger targets sit outside the detail, so a drag from inside always moves it; a small detail keeps only its corners */
+      const sides=!fat||Math.min((b[2]-b[0])*W*k,(b[3]-b[1])*H*k)>=90,o=fat?16:0;
+      const hd=(x,y,n,dx,dy)=>fat?`<circle class="hh" data-h="${n}" cx="${x*W+dx*o/k}" cy="${y*H+dy*o/k}" r="${20/k}" style="cursor:${CUR[n]}"/>`+`<rect class="h" data-h="${n}" x="${x*W-hs/2}" y="${y*H-hs/2}" width="${hs}" height="${hs}" style="cursor:${CUR[n]}"/>`:hnd(x,y,n,CUR[n]);
+      out+=hd(b[0],b[1],'nw',-1,-1)+hd(b[2],b[1],'ne',1,-1)+hd(b[2],b[3],'se',1,1)+hd(b[0],b[3],'sw',-1,1);
+      if(sides)out+=hd(mx,b[1],'n',0,-1)+hd(b[2],my,'e',1,0)+hd(mx,b[3],'s',0,1)+hd(b[0],my,'w',-1,0);
     }else if(s.type==='polygon'){
       /* a finger needs a larger target than the dot; a dense traced outline keeps small ones so they do not cover each other */
       if(S.ptFor!==sel.id)S.ptSel=[];S.ptFor=sel.id;S.ptSel=S.ptSel.filter(i=>i<s.pts.length);const on=new Set(S.ptSel);
@@ -1639,7 +1643,7 @@ ov.addEventListener('dblclick',e=>{
 });
 /* while reshaping an outline: on a point, remove it; on an edge, add one */
 function reshapeDbl(p,hEl){
-  const sel=reshaping();if(!sel||sel.shape.type!=='polygon')return;
+  const sel=reshaping();if(!sel||sel.shape.type!=='polygon'||sel.template)return;
   if(hEl&&hEl.dataset.h[0]==='v'){
     if(sel.shape.pts.length>3)mutate(()=>{sel.shape.pts.splice(+hEl.dataset.h.slice(1),1);refit(sel);});return;
   }
@@ -1848,7 +1852,7 @@ function addRegion(shape,extra={}){
   if(kids.length)msg.push(`It surrounds ${kids.length===1?'1 detail':kids.length+' details'}, so ${r.group?'it is group '+numOf(r)+' and ':''}${kids.length===1?'that detail is':'they are'} now ${kids.map(numOf).join(', ')}.`);
   if(msg.length)$('#hint').textContent=msg.join(' ')+' To change that, use Inside detail in the notes panel.';
   /* story first: the cursor goes to the note, so typing (or W) never lands in the name */
-  setTimeout(()=>{const f=$('#padNote');if(f&&f.isConnected&&f.offsetParent){f.focus();}else{const l=$('#fLabel');if(l)l.focus();}},30);
+  if(!extra.noFocus)setTimeout(()=>{const f=$('#padNote');if(f&&f.isConnected&&f.offsetParent){f.focus();}else{const l=$('#fLabel');if(l)l.focus();}},30);
 }
 function select(id,o={}){if(id===PHOTO)id=null;S.sel=id;if(!o.keepMulti)S.multi=[];if(S.tab!=='notes'&&S.tab!=='read')setTab('notes');renderAll();if(o.noFollow||!followZone(id)){if(!o.noReveal)reveal(id);}}
 function reveal(id){
@@ -1871,7 +1875,7 @@ function updateTools(){
 }
 function updateHint(){
   const rs=reshaping();
-  if(rs){const nm=`${numOf(rs)} ${rs.label||'Untitled'}`;$('#hint').textContent=S.rsKind==='move'?`Moving ${nm}: drag it where it belongs. Done or Esc locks it again; Back to place returns it.`:rs.template?`Size of ${nm}: drag a handle to stretch the shape. Fit to edges or Simplify turns it into an outline with points to drag. Done or Esc locks it again.`:S.erasing?`Erasing points of ${nm}: drag over the outline to remove the points you touch; the ends join up. E or Esc stops.`:`Points of ${nm}: drag a ${rs.shape.type==='polygon'?'point':'handle'} to reshape it, or inside it to move it.${rs.shape.type==='polygon'?' Tap a point to select it (Shift-drag for several) and press Delete, or Erase (E) to wipe points away.':''}${rs.shape.type==='polygon'?' Double-click an edge to add a point, or a point to remove it.':''} Done or Esc locks it again.`;return;}
+  if(rs){const nm=`${numOf(rs)} ${rs.label||'Untitled'}`;$('#hint').textContent=S.rsKind==='move'?`Moving ${nm}: drag it where it belongs. Done or Esc locks it again; Back to place returns it.`:rs.template?`Adjusting ${nm}: drag inside it to move it, drag a handle to resize it. Fit to edges or Simplify turns it into an outline with points to drag. Done or Esc locks it again.`:S.erasing?`Erasing points of ${nm}: drag over the outline to remove the points you touch; the ends join up. E or Esc stops.`:`Points of ${nm}: drag a ${rs.shape.type==='polygon'?'point':'handle'} to reshape it, or inside it to move it.${rs.shape.type==='polygon'?' Tap a point to select it (Shift-drag for several) and press Delete, or Erase (E) to wipe points away.':''}${rs.shape.type==='polygon'?' Double-click an edge to add a point, or a point to remove it.':''} Done or Esc locks it again.`;return;}
   const hints={select:'Click a detail to select it. Drag to pan. Details stay put: to change the selected one, choose Move (G) or Points (S).',box:'Drag on the photo to draw a box.',ellipse:'Drag on the photo to draw an ellipse.',polygon:'Click to place points. Click the first point, press Enter or double-click to finish. Backspace removes the last point, Esc cancels.',shape:`Drag over the ${(TPL[S.tpl]||TPL.person).name.toLowerCase()} in the photo to place the shape over it, or tap to drop it. Then Fit to edges wraps it on. Shape ▾ (H) picks another.`,lasso:'Click on an edge, then trace around the subject: the line snaps to edges and drops anchors as you go. Click to add an anchor, hold Alt for a straight line. Click the first point, press Enter or double-click to finish. Backspace undoes the last anchor, Esc cancels.',point:'Click to drop a point.'};
   if(S.sub&&(!byId(S.sub)||S.tool==='select'||S.mode!=='edit'))S.sub=null;
   const sp=byId(S.sub);
@@ -1922,8 +1926,9 @@ function tplIcon(k){
   const t=TPL[k],s=Math.max(t.w,t.h),ox=(s-t.w)/2,oy=(s-t.h)/2,P=tplPts(k);
   return`<svg viewBox="-4 -4 ${s+8} ${s+8}" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="${shapeD({type:'polygon',pts:P.map(q=>[(ox+q[0]*t.w)/s,(oy+q[1]*t.h)/s])},s,s)}"/></svg>`;
 }
-function placeShape(k,shape){addRegion(shape,{category:TPL[k].cat,template:k});
-  $('#hint').textContent=`Placed a ${TPL[k].name.toLowerCase()} shape. Fit to edges wraps it onto the ${TPL[k].name.toLowerCase()} in the photo. Move (G) and Points (S) place and size it first; Flip mirrors it.`;}
+/* a placed shape opens unlocked in Points, ready to drag into place and stretch by its handles; the note waits */
+function placeShape(k,shape){addRegion(shape,{category:TPL[k].cat,template:k,noFocus:true});toggleReshape(true,'points');
+  const n=TPL[k].name.toLowerCase();$('#hint').textContent=`Placed a ${n} shape, ready to adjust: drag inside it to move it, drag a handle to resize it, Flip mirrors it. Fit to edges then wraps it onto the ${n} in the photo. Done or Esc locks it.`;}
 {const pop=$('#shapePop'),btn=$('#tShape');
   pop.innerHTML=Object.keys(TPL).map(k=>`<button class="btn" type="button" data-tpl="${k}" aria-pressed="false" title="${TPL[k].name}">${tplIcon(k)}<span>${TPL[k].name.replace('Head and shoulders','Head & shoulders')}</span></button>`).join('');
   const close=()=>{pop.hidden=true;btn.setAttribute('aria-expanded','false');};
