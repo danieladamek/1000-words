@@ -44,6 +44,7 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 ## Versions
 
+- **v0.36** (2026-12-17): Photo › Annotate (A) draws arrows, lines, boxes, ovals, text and speech bubbles onto the photo, in five colours and three sizes. Each mark can be moved, reshaped, recoloured, retyped or deleted while the bar is up; Done paints them into a new copy of the photo (so they show in every export and shared page) and Undo takes them all off again. Marks are not details and the file format is unchanged.
 - **v0.34** (2026-12-17): File › Close photo clears the photo, its details and notes and goes back to the welcome page, without opening another photo. It first asks you to save (Save first, then close; Close without saving; Cancel), and it also deletes the copy this browser keeps, so a reload does not bring the photo back.
 - **v0.33** (2026-12-17): the notes panel opens again by itself when you finish drawing a new detail, so its note is there to write in, and it stays open after that.
 - **v0.32** (2026-12-17): Every new detail (box, ellipse, outline, lasso or placed shape, not a point) opens unlocked in Points the moment it is drawn: drag inside to move it, drag handles or points to resize or reshape it. Done, `Esc` or a tap beside it locks it as before. The note is still focused for a drawn detail, so you can type straight away.
