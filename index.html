@@ -2319,6 +2319,13 @@ function finishPolygon(){
   const d=drag&&drag.draft;if(!d||d.pts.length<3){drag=null;render();return;}
   const pts=d.pts.map(p=>[rd(p[0]),rd(p[1])]);drag=null;addRegion({type:'polygon',pts});
 }
+/* A click anywhere off the photo (the dark margin, a toolbar, the notes) while an outline or a lasso is being drawn finishes it,
+   as long as it has enough points; it is never thrown away by a click. Esc still cancels it. */
+document.addEventListener('pointerdown',e=>{
+  if(!drag||drag.kind!=='create'||ov.contains(e.target))return;const d=drag.draft;
+  if(d.type==='polygon'&&d.pts.length>=3)finishPolygon();
+  else if(d.type==='lasso'&&lassoPts(d).length>=3)closeLasso();
+},true);
 /* ---------- magnetic lasso ----------
    Intelligent scissors on a downscaled copy of the photo, computed in this page:
    edge strength is a colour Sobel gradient, and the live path is the cheapest
@@ -2504,7 +2511,7 @@ function updateTools(){
 function updateHint(){
   const rs=reshaping();
   if(rs){const nm=`${numOf(rs)} ${rs.label||'Untitled'}`;$('#hint').textContent=S.rsKind==='move'?`Moving ${nm}: drag it where it belongs. Done or Esc locks it again; Back to place returns it.`:rs.template?`Adjusting ${nm}: drag inside it to move it, drag a handle to resize it. Fit to edges or Simplify turns it into an outline with points to drag. Done or Esc locks it again.`:S.erasing?`Erasing points of ${nm}: drag over the outline to remove the points you touch; the ends join up. E or Esc stops.`:`Points of ${nm}: drag a ${rs.shape.type==='polygon'?'point':'handle'} to reshape it, or inside it to move it.${rs.shape.type==='polygon'?' Tap a point to select it (Shift-drag for several) and press Delete, or Erase (E) to wipe points away.':''}${rs.shape.type==='polygon'?' Double-click an edge to add a point, or a point to remove it.':''} Done or Esc locks it again.`;return;}
-  const hints={select:'Click a detail to select it. Drag to pan. Details stay put: to change the selected one, choose Move (G) or Points (S).',box:'Drag on the photo to draw a box.',ellipse:'Drag on the photo to draw an ellipse.',polygon:'Click to place points. Click the first point, press Enter or double-click to finish. Backspace removes the last point, Esc cancels.',shape:`Drag over the ${(TPL[S.tpl]||TPL.person).name.toLowerCase()} in the photo to place the shape over it, or tap to drop it. Then Fit to edges wraps it on. Shape ▾ (H) picks another.`,lasso:'Click on an edge, then trace around the subject: the line snaps to edges and drops anchors as you go. Click to add an anchor, hold Alt for a straight line. Click the first point, press Enter or double-click to finish. Backspace undoes the last anchor, Esc cancels.',point:'Click to drop a point.'};
+  const hints={select:'Click a detail to select it. Drag to pan. Details stay put: to change the selected one, choose Move (G) or Points (S).',box:'Drag on the photo to draw a box.',ellipse:'Drag on the photo to draw an ellipse.',polygon:'Click to place points. Click the first point, press Enter, double-click or click off the photo to finish. Backspace removes the last point, Esc cancels.',shape:`Drag over the ${(TPL[S.tpl]||TPL.person).name.toLowerCase()} in the photo to place the shape over it, or tap to drop it. Then Fit to edges wraps it on. Shape ▾ (H) picks another.`,lasso:'Click on an edge, then trace around the subject: the line snaps to edges and drops anchors as you go. Click to add an anchor, hold Alt for a straight line. Click the first point, press Enter, double-click or click off the photo to finish. Backspace undoes the last anchor, Esc cancels.',point:'Click to drop a point.'};
   if(S.sub&&(!byId(S.sub)||S.tool==='select'||S.mode!=='edit'))S.sub=null;
   const sp=byId(S.sub);
   $('#hint').textContent=S.mode==='view'?'Click a detail to read its note. Left and right arrow keys step through details. Pinch or Ctrl+scroll to zoom.':(sp?`Drawing a detail inside ${numOf(sp)} ${sp.label||'Untitled'}. Esc cancels. `:'')+hints[S.tool];
