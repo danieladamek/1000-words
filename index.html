@@ -738,7 +738,7 @@ summary{cursor:pointer;font-weight:500}
 .padfmt select:hover{color:var(--ink)}
 .padbar .ppop{left:auto;right:0}.padbar #popPhoto{left:0;right:auto}.menu-v::after{content:'';display:inline-block;width:5px;height:5px;margin:0 1px 3px 7px;border:solid currentColor;border-width:0 1.4px 1.4px 0;transform:rotate(45deg);opacity:.7}
 /* the name, in whatever script face the device has; no font is loaded */
-.padmark{position:absolute;top:50%;left:0;transform:translateY(-50%);white-space:nowrap;pointer-events:none;color:var(--ink);line-height:0}
+.padmark{position:absolute;top:50%;left:0;transform:translateY(-50%);white-space:nowrap;pointer-events:none;color:var(--ink);line-height:0}.padmark{display:flex;align-items:center;gap:9px}.padmark.slim .wm{display:none}
 .padend{display:flex;align-items:center;gap:4px}.exmenu{width:320px;padding:6px}.exmenu button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:6px;cursor:pointer;color:var(--ink)}.exmenu button:hover,.exmenu button:focus-visible{background:var(--soft)}.exmenu b{font-weight:600}.exmenu span{display:block;font-size:12.5px;color:var(--muted)}.exmenu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
 @media (max-width:880px){.padbar{flex-wrap:wrap}.padbar i.wr{display:none}.padend{margin-left:auto}}
 .padbar i.bar,.padfmt i.bar{flex:none;width:1px;height:18px;background:var(--line);margin:0 6px}
@@ -775,7 +775,7 @@ summary{cursor:pointer;font-weight:500}
         <p class="muted zonly" style="margin:10px 0 0;font-size:12.5px">Pinned pictures stay open while you write. On the whole picture, click anyone to go to their section.</p>
       </div></div>
     <button type="button" class="pbtn" id="padFlow" aria-pressed="false" title="Show every section on one continuous page, or one section at a time">Continuous</button>
-    <span class="spacer"></span><span class="padmark" id="padMark"><svg class="wm" height="13" width="187" viewBox="-3 -84 1252 87" role="img" aria-label="A Thousand Words Worth"><use href="#wmA"/><use href="#wmB" x="607.1"/></svg></span>
+    <span class="spacer"></span><span class="padmark" id="padMark"><svg class="bookmark" width="30" height="20" viewBox="0 0 72 48" aria-hidden="true"><use href="#bookMark"/></svg><svg class="wm" height="13" width="187" viewBox="-3 -84 1252 87" role="img" aria-label="A Thousand Words Worth"><use href="#wmA"/><use href="#wmB" x="607.1"/></svg></span>
     <div class="pwrap zonly"><button type="button" class="pbtn menu-v" id="ppAtt" aria-expanded="false" aria-controls="popAtt" title="Name, category, tags, colour and group">More</button>
       <div class="ppop" id="popAtt" hidden><div id="padAttrs"></div></div></div>
     <i class="bar zonly" aria-hidden="true"></i>
@@ -3806,7 +3806,8 @@ padNote.addEventListener('keydown',e=>{
 /* the name sits in the middle of the bar; it moves over for the buttons, and stays away when there is no room */
 function padMark(){
   const m=$('#padMark'),bar=$('#padBar'),b=bar.getBoundingClientRect();m.style.visibility='hidden';m.style.left='0';if(!padOpen()||b.height>60)return;
-  const l=$('#padFlow').getBoundingClientRect().right-b.left+18,n=[...bar.children].slice([...bar.children].indexOf(m)+1).find(q=>q.offsetWidth),x=n.getBoundingClientRect().left-b.left-18,w=m.offsetWidth;
+  const l=$('#padFlow').getBoundingClientRect().right-b.left+18,n=[...bar.children].slice([...bar.children].indexOf(m)+1).find(q=>q.offsetWidth),x=n.getBoundingClientRect().left-b.left-18;
+  m.classList.remove('slim');let w=m.offsetWidth;if(x-l<w){m.classList.add('slim');w=m.offsetWidth;}
   if(x-l<w)return;m.style.left=Math.round(clamp((b.width-w)/2,l,x-w))+'px';m.style.visibility='';
 }
 if(window.ResizeObserver)new ResizeObserver(()=>padMark()).observe($('#padBar'));
