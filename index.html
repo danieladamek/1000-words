@@ -101,6 +101,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <button type="button" role="menuitem" data-cmd="welcome" data-full>Welcome page</button>
           <button type="button" role="menuitem" data-cmd="open" data-full>Open a photo or shared page…<kbd>Ctrl+O</kbd></button>
           <button type="button" role="menuitem" data-cmd="openProject" data-full>Open a project or shared page…</button>
+          <button type="button" role="menuitem" data-cmd="closePhoto" data-full data-needimg>Close photo…</button>
           <button type="button" role="menuitem" data-cmd="save" data-full data-needimg>Save project<kbd>Ctrl+S</kbd></button>
           <button type="button" role="menuitem" data-cmd="export" data-full data-needimg>Export…<kbd>Ctrl+E</kbd></button>
           <button type="button" role="menuitem" data-cmd="print" data-needimg>Print or save as PDF…<kbd>Ctrl+P</kbd></button>
@@ -4065,7 +4066,7 @@ const CMD={
   fsPhoto:()=>toggleFS($('#stage')),fsSide:()=>{showSide(true);toggleFS($('#side'));},panel:()=>showSide(!sideOpen()),wide:()=>{showSide(true);$('#wideBtn').click();},
   outlines:()=>$('#tOutline').click(),map:()=>$('#tMap').click(),snap:()=>snapOutlines(),silhouettes:()=>{showSide(true);setTab('prompts');$('#pTask').value='silhouettes';updatePromptUI();$('#pFocus').focus();},labels:()=>$('#tLabels').click(),spot:()=>$('#tSpot').click(),fit:()=>fitView(),fitZone:()=>fitZone(),
   prompts:()=>{showSide(true);setTab('prompts');},
-  copyPacket:()=>{showSide(true);setTab('prompts');setCopyStep(0);copyStepRun();},pdfPacket:()=>aiPacketPDF(),apiPacket:()=>apiDialog(),help:()=>showHelp(),privacy:()=>showPrivacy(),look:()=>lookDialog(),pAdjust:()=>openAdjust(),pSize:()=>sizeDialog(),pRotL:()=>rotPhoto(-1),pRotR:()=>rotPhoto(1),pFlipH:()=>flipPhoto(true),pFlipV:()=>flipPhoto(false),pCrop:()=>startCrop(),welcome:()=>showWelcome(),story:()=>openStory()
+  copyPacket:()=>{showSide(true);setTab('prompts');setCopyStep(0);copyStepRun();},pdfPacket:()=>aiPacketPDF(),apiPacket:()=>apiDialog(),help:()=>showHelp(),privacy:()=>showPrivacy(),look:()=>lookDialog(),pAdjust:()=>openAdjust(),pSize:()=>sizeDialog(),pRotL:()=>rotPhoto(-1),pRotR:()=>rotPhoto(1),pFlipH:()=>flipPhoto(true),pFlipV:()=>flipPhoto(false),pCrop:()=>startCrop(),welcome:()=>showWelcome(),closePhoto:()=>closePhoto(),story:()=>openStory()
 };
 function run(c){const f=CMD[c];if(f)f();}
 const showPrivacy=()=>modal({title:'Privacy',html:LITE?`<p style="margin:0 0 8px">This page is one file. The photo and notes are inside it, nothing is uploaded, and it makes no requests to any site.</p><p style="margin:0">Changes you have not saved are also kept in this browser on this device until you save. “Open in the full app” opens 1000wordsworth.com in a new tab and passes the photo and notes to it inside your browser; they are not uploaded there either.</p>`:`<p style="margin:0 0 8px">A Thousand Words Worth runs entirely in your browser. Your photos and notes are never uploaded: there is no server, no account and no tracking, and the page makes no requests to other sites.</p><p style="margin:0 0 8px">Your work is kept in this browser's storage on this device until you open another photo. Exported files are made on your device and go wherever you save or send them.</p><p class="muted" style="margin:0">The prompts, AI packets and API request files are for you to take to an AI tool yourself, together with your photo; the app never contacts one. Whatever you send there is covered by that tool's own privacy terms.</p>`,buttons:[{label:'OK',value:true,primary:true}]});
@@ -4354,7 +4355,7 @@ const showHelp=()=>modal({title:'How it works',html:LITE?LITEHELP():`
 <tr><td><kbd>Z</kbd></td><td>Fit the selected detail to the window (again for the whole photo). Double-clicking a detail in the list or, in View mode, on the photo does the same</td></tr>
 <tr><td><kbd>Enter</kbd> / <kbd>Esc</kbd></td><td>Finish or cancel an outline or lasso</td></tr>
 <tr><td><kbd>Alt</kbd></td><td>While using the lasso, draw a straight segment instead of following edges</td></tr></table>
-<p class="muted" style="margin:10px 0 0">Details are stored as fractions of the image size, so they stay in place if you swap in a smaller or larger copy of the same photo. Work is saved in this browser automatically.</p>`,buttons:[{label:'Got it',value:true,primary:true}]});
+<p class="muted" style="margin:10px 0 0">Details are stored as fractions of the image size, so they stay in place if you swap in a smaller or larger copy of the same photo. Work is saved in this browser automatically; File &rarr; Close photo clears it, after asking you to save.</p>`,buttons:[{label:'Got it',value:true,primary:true}]});
 
 /* ---------- sample ---------- */
 function sampleSVG(){
@@ -4415,6 +4416,21 @@ $('#stPic').addEventListener('click',e=>{const t=e.target.closest('[data-sid]');
 $('#stText').addEventListener('click',e=>{const a=e.target.closest('.xref');if(a){e.preventDefault();stGo(a.dataset.goto);return;}const x=e.target.closest('.stsec');if(x&&!e.target.closest('a'))stLight(x.dataset.sid);});
 
 /* ---------- welcome ---------- */
+/* Close photo: back to an empty start. The copy this browser keeps is deleted too, so a reload does not bring it back. */
+async function closePhoto(){
+  if(LITE||!S.img)return;closeMenus();
+  if(!S.sample){
+    const work=hasWork();
+    const v=await modal({title:'Close this photo?',html:work?`<p style="margin:0">Its details and notes (${esc(S.img.name)}, ${zoneCount()}) are kept only in this browser, and closing deletes them here. Save the project first if you want to keep them.</p>`:`<p style="margin:0">${esc(S.img.name)} closes, and this browser forgets it. The photo file itself is not touched.</p>`,
+      buttons:work?[{label:'Cancel',value:null},{label:'Close without saving',value:'close'},{label:'Save first, then close',value:'save',primary:true}]:[{label:'Cancel',value:null},{label:'Close photo',value:'close',primary:true}]});
+    if(!v)return;
+    if(v==='save'){try{await saveProject();}catch(e){await modal({title:'The project was not saved',html:'<p style="margin:0">Nothing was closed. Try File › Save project, then close the photo.</p>',buttons:[{label:'OK',value:true,primary:true}]});return;}}
+  }
+  clearTimeout(saveT);try{await idb.del('session');}catch(e){}
+  closeStory();closePad();
+  await loadSample();S.mode='edit';S.reshape=null;applyMode();
+  showWelcome();
+}
 const welcome=$('#welcome');
 function hideWelcome(){if(!welcome.hidden){welcome.hidden=true;}}
 function showWelcome(){
