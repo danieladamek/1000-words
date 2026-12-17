@@ -44,6 +44,7 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 ## Versions
 
+- **v0.36** (2026-12-17): Photo › Annotate (A) draws arrows, lines, boxes, ovals, text and speech bubbles onto the photo, in five colours and three sizes. Each mark can be moved, reshaped, recoloured, retyped or deleted while the bar is up; Done paints them into a new copy of the photo (so they show in every export and shared page) and Undo takes them all off again. Marks are not details and the file format is unchanged.
 - **v0.35** (2026-12-17): View and Edit are one tap away wherever you work: the switch now sits at the left of the toolbar on the photo (on every screen, not only phones) and again above the details list in the notes panel, and T switches from the keyboard. The top bar no longer carries it, and the toolbar's display options are now called Show ▾. Spell check: the note, label, category, tags, writing-pad titles and AI context fields ask the browser for its own built-in spell check (nothing leaves the browser); search boxes and JSON fields have it off.
 - **v0.34** (2026-12-17): File › Close photo clears the photo, its details and notes and goes back to the welcome page, without opening another photo. It first asks you to save (Save first, then close; Close without saving; Cancel), and it also deletes the copy this browser keeps, so a reload does not bring the photo back.
 - **v0.33** (2026-12-17): the notes panel opens again by itself when you finish drawing a new detail, so its note is there to write in, and it stays open after that.

@@ -142,6 +142,8 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <button type="button" role="menuitem" data-cmd="pFlipV" data-needimg>Flip vertical</button>
           <hr>
           <button type="button" role="menuitem" data-cmd="pCrop" data-needimg>Crop…<kbd>C</kbd></button>
+          <hr>
+          <button type="button" role="menuitem" data-cmd="pAnn" data-needimg>Annotate: arrows, text, bubbles…<kbd>A</kbd></button>
         </div></div>
       <div class="menu"><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">View</button>
         <div class="mlist" role="menu" hidden>
@@ -257,6 +259,26 @@ body.adjusting #ov,body.adjusting #mapcv{visibility:hidden}
 .adjrow output{text-align:right;font-variant-numeric:tabular-nums;color:#b3aa9f}
 .adjfoot{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 body.pbusy,body.pbusy *{cursor:progress!important}
+/* Annotate: marks drawn onto the photo (arrows, lines, boxes, ovals, text, speech bubbles) and their bar */
+body.annotating #dock,body.annotating #shbar,body.annotating #viewPop,body.annotating #shapePop{display:none!important}
+body.annotating #ov,body.annotating #mapcv{visibility:hidden}
+.annov .ahit{fill:none;stroke:transparent;pointer-events:stroke;cursor:move}
+.annov .abox{fill:transparent;pointer-events:all;cursor:move}
+.annov .asel{fill:none;stroke:#fff;stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}
+.annov .atip{fill:#c8372d}
+.annov text,.annov path{pointer-events:none}
+.annbar{gap:2px}.annbar .btn{padding:6px 9px}
+.annbar .annlbl{display:none}
+@media (max-width:600px){.annbar .annlbl2{display:none}}
+.annsw{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid transparent;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+.annsw::before{content:'';width:18px;height:18px;border-radius:50%;background:var(--sw);box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.annsw[aria-pressed="true"]{border-color:#f6f1ea}
+.annsz i{display:block;border-radius:50%;background:currentColor}
+.annbar .btn[aria-pressed="true"] svg{color:#171412}
+.anntx{position:absolute;z-index:3;margin:0;padding:0;border:1px dashed rgba(255,255,255,.85);border-radius:2px;background:rgba(0,0,0,.18);outline:none;resize:none;overflow:hidden;white-space:pre;font-weight:600;line-height:1.2;transform-origin:0 0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.anntx.inbub{background:transparent;text-align:center;white-space:pre-wrap;border-color:rgba(0,0,0,.25)}
+@media (max-width:600px){.annbar{flex-wrap:wrap;justify-content:space-between;border-radius:20px;row-gap:2px;width:calc(100% - 12px);bottom:6px;padding:4px 6px}.annbar .dsep{display:none}.annbar .btn{padding:6px 7px}
+  #annTools{flex-basis:100%;justify-content:space-between}.annbar .annact{order:5}.annbar .annfin{order:6;margin-left:auto}.annsw{width:34px;height:34px}}
 @media (max-width:600px){.adjpop{left:8px;right:8px;top:auto;bottom:8px;width:auto;padding:8px 12px;gap:0}.adjhead b{font-size:15px}.adjrow{grid-template-columns:76px minmax(0,1fr) 30px}.adjrow input{margin:3px 0!important}#adjCmp{order:5}
   .cropsz,#cropRatios{display:none!important}#cropSel{display:block}}
 @media (pointer:coarse){.adjrow input{margin:10px 0}}
@@ -395,6 +417,16 @@ body.pbusy,body.pbusy *{cursor:progress!important}
         <button class="btn" type="button" id="cropX" title="Leave the photo as it is (Esc)">Cancel</button>
         <button class="btn primary" type="button" id="cropGo" title="Crop to the frame (Enter). Undo puts it back">Crop</button>
       </div>
+      <div class="overlay dock cropbar annbar" id="annBar" role="toolbar" aria-label="Annotate the photo" hidden>
+        <span class="dgroup" id="annTools" role="group" aria-label="What to draw"><button class="btn" type="button" data-t="arrow" aria-pressed="false" aria-label="Arrow" title="Arrow: drag from where it starts to what it points at"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16L15 5"/><path d="M8.5 4.5H15.5V11.5"/></svg><span class="annlbl">Arrow</span></button><button class="btn" type="button" data-t="line" aria-pressed="false" aria-label="Line" title="Line: drag from one end to the other"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16L16 4"/></svg><span class="annlbl">Line</span></button><button class="btn" type="button" data-t="rect" aria-pressed="false" aria-label="Box" title="Box: drag from one corner to the other"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="13" height="10" rx="1"/></svg><span class="annlbl">Box</span></button><button class="btn" type="button" data-t="oval" aria-pressed="false" aria-label="Oval" title="Oval: drag across it"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="10" cy="10" rx="7" ry="5.2"/></svg><span class="annlbl">Oval</span></button><button class="btn" type="button" data-t="text" aria-pressed="false" aria-label="Text" title="Text: tap where it goes and type"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h10M10 5v11"/></svg><span class="annlbl">Text</span></button><button class="btn" type="button" data-t="bubble" aria-pressed="false" aria-label="Speech bubble" title="Speech bubble: tap or drag where it goes and type; drag its point to who is speaking"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4h11a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H10l-4 3.5V13H4.5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg><span class="annlbl">Speech bubble</span></button></span>
+        <i class="dsep" aria-hidden="true"></i>
+        <span class="dgroup" id="annCols" role="group" aria-label="Colour"><button class="annsw" type="button" data-c="#c8372d" aria-pressed="false" aria-label="Red" title="Red" style="--sw:#c8372d"></button><button class="annsw" type="button" data-c="#f5c518" aria-pressed="false" aria-label="Yellow" title="Yellow" style="--sw:#f5c518"></button><button class="annsw" type="button" data-c="#ffffff" aria-pressed="false" aria-label="White" title="White" style="--sw:#ffffff"></button><button class="annsw" type="button" data-c="#171412" aria-pressed="false" aria-label="Black" title="Black" style="--sw:#171412"></button><button class="annsw" type="button" data-c="#2f7de1" aria-pressed="false" aria-label="Blue" title="Blue" style="--sw:#2f7de1"></button></span>
+        <span class="dgroup" id="annSizes" role="group" aria-label="Size"><button class="btn annsz" type="button" data-s="0" aria-pressed="false" aria-label="Thin, small" title="Thin, small lines and text"><i style="width:4px;height:4px"></i></button><button class="btn annsz" type="button" data-s="1" aria-pressed="false" aria-label="Medium" title="Medium lines and text"><i style="width:7px;height:7px"></i></button><button class="btn annsz" type="button" data-s="2" aria-pressed="false" aria-label="Thick, large" title="Thick, large lines and text"><i style="width:11px;height:11px"></i></button></span>
+        <i class="dsep" aria-hidden="true"></i>
+        <span class="dgroup annact"><button class="btn" type="button" id="annEdit" title="Change the words (or double-click the text)" hidden>Edit text</button><button class="btn" type="button" id="annDel" aria-label="Delete" title="Delete this mark (Delete)" hidden><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 9h6.6l.7-9"/></svg><span class="annlbl2">Delete</span></button><button class="btn" type="button" id="annUndo" aria-label="Undo" title="Undo the last mark or change (Ctrl+Z)" disabled><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3L2.5 6l3 3"/><path d="M2.5 6H10a3.5 3.5 0 0 1 0 7H7"/></svg></button></span>
+        <span class="dgroup annfin"><button class="btn" type="button" id="annX" title="Leave the photo as it is (Esc)">Cancel</button>
+        <button class="btn primary" type="button" id="annGo" title="Draw the marks onto the photo (Enter). Undo takes them off again">Done</button></span>
+      </div>
       <div class="overlay adjpop" id="adjPop" role="dialog" aria-label="Adjust colour" hidden>
         <div class="adjhead"><b>Adjust colour</b><button class="btn" type="button" id="adjAuto" aria-pressed="false" title="Stretch the darkest and lightest tones and take out a colour cast, as for a faded print">Auto</button></div>
         <label class="adjrow"><span>Brightness</span><input type="range" min="-100" max="100" step="1" value="0" data-a="bri"><output>0</output></label>
@@ -413,6 +445,8 @@ body.pbusy,body.pbusy *{cursor:progress!important}
           <span class="corners" aria-hidden="true"></span>
           <svg id="ov" aria-label="Annotation layer"></svg>
           <svg id="cropov" class="cropov" preserveAspectRatio="none" aria-label="Crop frame" hidden></svg>
+          <svg id="annov" class="cropov annov" preserveAspectRatio="none" aria-label="Marks to draw on the photo" hidden></svg>
+          <textarea id="annTx" class="anntx" aria-label="Words for the mark" spellcheck="true" hidden></textarea>
         </div>
       </div>
       <div class="hint" id="hint"></div>
@@ -1149,7 +1183,7 @@ async function commitPhoto(c,fix,said){
   return true;
 }
 async function photoEdit(fn){
-  if(pBusy||!S.img||isRO()||LITE)return;
+  if(pBusy||!S.img||isRO()||LITE)return;if(fn!==doAnn&&annBusy())return;
   if(CROP.on&&fn!==doCrop)endCrop();if(ADJ.on&&fn!==doAdjust)closeAdjust(false);
   if(S.mode!=='edit')setMode('edit');if(S.joining){S.joining=null;S.multi=[];}
   pBusy=true;document.body.classList.add('pbusy');
@@ -1169,7 +1203,7 @@ function flipPhoto(horiz){photoEdit(async()=>{
 
 /* ---------- resize ---------- */
 async function sizeDialog(){
-  if(!S.img||pBusy)return;if(CROP.on)endCrop();if(ADJ.on)closeAdjust(false);
+  if(!S.img||pBusy||annBusy())return;if(CROP.on)endCrop();if(ADJ.on)closeAdjust(false);
   const W=S.img.w,H=S.img.h,MAX=8000,node=el('div',{});
   node.innerHTML=`<p class="muted" style="margin:0 0 12px">Now ${W} × ${H} pixels. A smaller photo makes lighter files to send; the details stay where they are.</p>
 <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><label class="field" style="margin:0">Width <input type="number" id="rsW" min="16" max="${MAX}" value="${W}" style="width:8em"></label><span style="padding-bottom:8px">×</span><label class="field" style="margin:0">Height <input type="number" id="rsH" min="16" max="${MAX}" value="${H}" style="width:8em"></label><span class="muted" style="padding-bottom:8px">pixels</span></div>
@@ -1197,7 +1231,7 @@ async function sizeDialog(){
    The frame is kept as [left, top, right, bottom] from 0 to 1. A detail cut by the frame is trimmed to it; one wholly outside goes. */
 const cropov=$('#cropov'),CROP={on:false,r:[0,0,1,1],ratio:0,tall:false,d:null};
 function startCrop(){
-  if(!S.img||pBusy||isRO()||LITE)return;if(ADJ.on)closeAdjust(false);
+  if(!S.img||pBusy||isRO()||LITE||annBusy())return;if(ADJ.on)closeAdjust(false);
   if(S.mode!=='edit')setMode('edit');S.reshape=null;drag=null;if(S.joining){S.joining=null;S.multi=[];}
   CROP.on=true;CROP.r=[0,0,1,1];CROP.ratio=0;CROP.tall=S.img.h>S.img.w;CROP.d=null;
   document.body.classList.add('cropping');$('#cropBar').hidden=false;syncCropBar();renderAll();
@@ -1332,7 +1366,7 @@ function adjPreview(){
   $('#adjAuto').setAttribute('aria-pressed',String(!!ADJ.lv));
 }
 function openAdjust(){
-  if(!S.img||pBusy||isRO()||LITE)return;if(CROP.on)endCrop();if(S.mode!=='edit')setMode('edit');
+  if(!S.img||pBusy||isRO()||LITE||annBusy())return;if(CROP.on)endCrop();if(S.mode!=='edit')setMode('edit');
   ADJ.on=true;ADJ.v={bri:0,con:0,sat:0,warm:0,sep:0};ADJ.lv=null;for(const i of $$('#adjPop input'))i.value=0;
   document.body.classList.add('adjusting');$('#adjPop').hidden=false;adjPreview();$('#adjPop input').focus();
 }
@@ -1365,6 +1399,264 @@ $('#adjX').onclick=()=>closeAdjust(false);$('#adjGo').onclick=()=>closeAdjust(tr
 {const cmp=$('#adjCmp'),on=e=>{e.preventDefault();photo.style.filter='';cmp.setAttribute('aria-pressed','true');},off=()=>{cmp.setAttribute('aria-pressed','false');if(ADJ.on)adjPreview();};
  cmp.addEventListener('pointerdown',on);cmp.addEventListener('pointerup',off);cmp.addEventListener('pointerleave',off);cmp.addEventListener('pointercancel',off);
  cmp.addEventListener('keydown',e=>{if(e.key===' '&&!e.repeat)on(e);});cmp.addEventListener('keyup',e=>{if(e.key===' ')off();});cmp.addEventListener('contextmenu',e=>e.preventDefault());}
+
+/* ---------- annotate ----------
+   Arrows, lines, boxes, ovals, text and speech bubbles drawn onto the photo itself, as with a photo viewer's markup tools. They are
+   not details: they have no notes and no numbers. While the bar is up each mark can be picked, moved, reshaped, recoloured or
+   deleted; Done paints them into a new copy of the photo, as a crop or a colour change does, so they show in every export and
+   shared page, and Undo takes them all off again in one step. Marks are kept in photo pixels while the bar is up. */
+const annov=$('#annov'),annTx=$('#annTx'),annCtx=el('canvas').getContext('2d');
+const ANN={on:false,m:[],sel:-1,tool:'arrow',col:'#c8372d',sz:1,d:null,h:[],f:[],ed:-1,edBefore:null,tap:null};
+const ANN_FF='-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+const annFont=px=>`600 ${px}px ${ANN_FF}`;
+const annLong=()=>Math.max(S.img.w,S.img.h);
+const annW=sz=>annLong()*[.0025,.005,.009][sz];
+const annFS=sz=>annLong()*[.026,.038,.058][sz];
+const mFS=m=>annFS(m.sz)*(m.t==='bubble'?.8:1);
+const annSnap=()=>JSON.stringify(ANN.m);
+const annLight=c=>{const n=parseInt(c.slice(1),16);return .2126*(n>>16&255)+.7152*(n>>8&255)+.0722*(n&255)>150;};
+function annLines(s,fs,maxw){
+  annCtx.font=annFont(fs);if(!maxw)return s.split('\n');const out=[];
+  for(const para of s.split('\n')){let line='';for(const w of para.split(/(\s+)/)){if(!w)continue;const t=line+w;if(line.trim()&&annCtx.measureText(t.trimEnd()).width>maxw){out.push(line.trimEnd());line=w.trimStart();}else line=t;}out.push(line.trimEnd());}
+  return out;
+}
+const annTextW=(lines,fs)=>{annCtx.font=annFont(fs);return Math.max(fs*.4,...lines.map(l=>annCtx.measureText(l).width));};
+const bubPad=m=>mFS(m)*.55;
+/* the box a mark takes up: [x, y, w, h] */
+function annBox(m){
+  if(m.t==='line'||m.t==='arrow')return[Math.min(m.a[0],m.b[0]),Math.min(m.a[1],m.b[1]),Math.abs(m.b[0]-m.a[0]),Math.abs(m.b[1]-m.a[1])];
+  if(m.t==='text'){const fs=mFS(m),L=m.s.split('\n');return[m.x,m.y,annTextW(L,fs),L.length*fs*1.2];}
+  return[m.x,m.y,m.w,m.h];
+}
+/* a mark as paths and text, drawn the same way over the photo while editing and into the photo on Done */
+function annOps(m){
+  const sw=annW(m.sz),f=v=>+v.toFixed(1),ops=[];
+  if(m.t==='line'||m.t==='arrow'){
+    const [ax,ay]=m.a,[bx,by]=m.b,L=Math.hypot(bx-ax,by-ay)||1,ux=(bx-ax)/L,uy=(by-ay)/L;
+    if(m.t==='arrow'){
+      const hl=Math.min(L*.5,sw*3.2+annLong()*.012),hw=hl*.55,cx=bx-ux*hl,cy=by-uy*hl;
+      ops.push({d:`M${f(ax)} ${f(ay)}L${f(bx-ux*hl*.7)} ${f(by-uy*hl*.7)}`,stroke:m.c,sw});
+      ops.push({d:`M${f(bx)} ${f(by)}L${f(cx-uy*hw)} ${f(cy+ux*hw)}L${f(cx+uy*hw)} ${f(cy-ux*hw)}Z`,fill:m.c,stroke:m.c,sw:sw*.6});
+    }else ops.push({d:`M${f(ax)} ${f(ay)}L${f(bx)} ${f(by)}`,stroke:m.c,sw});
+  }else if(m.t==='rect')ops.push({d:`M${f(m.x)} ${f(m.y)}h${f(m.w)}v${f(m.h)}h${f(-m.w)}Z`,stroke:m.c,sw});
+  else if(m.t==='oval'){const rx=m.w/2,ry=m.h/2;ops.push({d:`M${f(m.x)} ${f(m.y+ry)}a${f(rx)} ${f(ry)} 0 1 0 ${f(m.w)} 0a${f(rx)} ${f(ry)} 0 1 0 ${f(-m.w)} 0Z`,stroke:m.c,sw});}
+  else if(m.t==='text'){const fs=mFS(m);ops.push({text:m.s.split('\n'),x:m.x,y:m.y,fs,fill:m.c,halo:annLight(m.c)?'rgba(0,0,0,.6)':'rgba(255,255,255,.85)',hw:fs*.16,mid:false});}
+  else if(m.t==='bubble'){
+    const {x,y,w,h}=m,r=Math.min(w,h)*.3,[tx,ty]=m.tip,cx=x+w/2,cy=y+h/2;
+    const box=`M${f(x+r)} ${f(y)}H${f(x+w-r)}A${f(r)} ${f(r)} 0 0 1 ${f(x+w)} ${f(y+r)}V${f(y+h-r)}A${f(r)} ${f(r)} 0 0 1 ${f(x+w-r)} ${f(y+h)}H${f(x+r)}A${f(r)} ${f(r)} 0 0 1 ${f(x)} ${f(y+h-r)}V${f(y+r)}A${f(r)} ${f(r)} 0 0 1 ${f(x+r)} ${f(y)}Z`;
+    let tail='';
+    if(tx<x||tx>x+w||ty<y||ty>y+h){
+      const dx=tx-cx,dy=ty-cy,ix=Math.max(w/2-r,1),iy=Math.max(h/2-r,1),k=Math.min(ix/Math.max(Math.abs(dx),1e-6),iy/Math.max(Math.abs(dy),1e-6)),qx=cx+dx*k,qy=cy+dy*k,L=Math.hypot(dx,dy)||1,b=Math.min(w,h)*.17,px=-dy/L*b,py=dx/L*b;
+      tail=`M${f(qx+px)} ${f(qy+py)}L${f(tx)} ${f(ty)}L${f(qx-px)} ${f(qy-py)}Z`;
+    }
+    /* outline everything twice as thick, then fill: the fill hides the inner half and the seam where the point meets the box */
+    ops.push({d:box+tail,stroke:m.c,sw:sw*2});ops.push({d:box,fill:'#fff'});if(tail)ops.push({d:tail,fill:'#fff'});
+    const fs=mFS(m),L=annLines(m.s,fs,w-2*bubPad(m));
+    ops.push({text:L,x:cx,y:cy-L.length*fs*.6,fs,fill:'#171412',mid:true});
+  }
+  return ops;
+}
+function annSVG(ops,noText){
+  let o='';
+  for(const p of ops){
+    if(p.text){if(noText)continue;const a=p.mid?' text-anchor="middle"':'';
+      o+=`<text font-family='${ANN_FF}' font-weight="600" font-size="${+p.fs.toFixed(1)}" fill="${p.fill}"${a}${p.halo?` stroke="${p.halo}" stroke-width="${+p.hw.toFixed(1)}" stroke-linejoin="round" paint-order="stroke"`:''}>${p.text.map((l,i)=>`<tspan x="${+p.x.toFixed(1)}" y="${+(p.y+i*p.fs*1.2+p.fs*.95).toFixed(1)}">${esc(l)}</tspan>`).join('')}</text>`;continue;}
+    o+=`<path d="${p.d}" fill="${p.fill||'none'}" stroke="${p.stroke||'none'}"${p.stroke?` stroke-width="${+p.sw.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"`:''}/>`;
+  }
+  return o;
+}
+function annPaint(g,ops){
+  g.lineCap='round';g.lineJoin='round';
+  for(const p of ops){
+    if(p.text){g.font=annFont(p.fs);g.textAlign=p.mid?'center':'left';g.textBaseline='alphabetic';
+      p.text.forEach((l,i)=>{const y=p.y+i*p.fs*1.2+p.fs*.95;if(p.halo){g.strokeStyle=p.halo;g.lineWidth=p.hw;g.strokeText(l,p.x,y);}g.fillStyle=p.fill;g.fillText(l,p.x,y);});continue;}
+    const P=new Path2D(p.d);if(p.fill){g.fillStyle=p.fill;g.fill(P);}if(p.stroke){g.strokeStyle=p.stroke;g.lineWidth=p.sw;g.stroke(P);}
+  }
+}
+function drawAnn(){
+  if(!ANN.on||!S.img)return;
+  const W=S.img.w,H=S.img.h,k=S.zoom,coarse=matchMedia('(pointer:coarse)').matches,hs=(coarse?14:10)/k,hit=(coarse?44:20)/k,f=v=>+v.toFixed(1);
+  annov.setAttribute('viewBox',`0 0 ${W} ${H}`);annov.removeAttribute('hidden');
+  let o='';
+  ANN.m.forEach((m,i)=>{
+    const ops=annOps(m),b=annBox(m),sw=annW(m.sz);let h='';
+    if(m.t==='line'||m.t==='arrow')h=`<path class="ahit" d="M${f(m.a[0])} ${f(m.a[1])}L${f(m.b[0])} ${f(m.b[1])}" stroke-width="${f(Math.max(sw*1.5,hit*.8))}"/>`;
+    else if(m.t==='rect'||m.t==='oval')h=`<path class="ahit" d="${ops[0].d}" stroke-width="${f(Math.max(sw*1.5,hit*.8))}"/>`;
+    else h=`<rect class="abox" x="${f(b[0])}" y="${f(b[1])}" width="${f(Math.max(b[2],hit/2))}" height="${f(Math.max(b[3],hit/2))}"/>`;
+    o+=`<g data-i="${i}">${annSVG(ops,i===ANN.ed)}${h}</g>`;
+  });
+  const m=ANN.m[ANN.sel];
+  if(m&&!(ANN.d&&ANN.d.kind==='new')){
+    const hd=(n,x,y,c)=>`<g data-h="${n}" style="cursor:${c||'move'}"><rect class="chit" x="${f(x-hit/2)}" y="${f(y-hit/2)}" width="${f(hit)}" height="${f(hit)}"/><rect class="ch${n==='tip'?' atip':''}" x="${f(x-hs/2)}" y="${f(y-hs/2)}" width="${f(hs)}" height="${f(hs)}"/></g>`;
+    if(m.t==='line'||m.t==='arrow')o+=hd('a',...m.a)+hd('b',...m.b);
+    else{
+      const [x,y,w,h]=annBox(m),pd=m.t==='text'?mFS(m)*.15:0;
+      o+=`<rect class="asel" x="${f(x-pd)}" y="${f(y-pd)}" width="${f(w+2*pd)}" height="${f(h+2*pd)}"/>`;
+      if(m.t!=='text')for(const [n,hx,hy] of [['nw',x,y],['n',x+w/2,y],['ne',x+w,y],['e',x+w,y+h/2],['se',x+w,y+h],['s',x+w/2,y+h],['sw',x,y+h],['w',x,y+h/2]])if(n.length===2||Math.min(w,h)*k>(coarse?110:60))o+=hd(n,hx,hy,CUR[n]);
+      if(m.t==='bubble')o+=hd('tip',...m.tip);
+    }
+  }
+  annov.innerHTML=o;annPlaceTx();
+}
+/* the box for typing sits over the mark, at the photo's zoom; on a phone its type is kept at 16px or more and scaled down, so the page does not zoom in */
+function annPlaceTx(){
+  const m=ANN.m[ANN.ed];if(!m){annTx.hidden=true;return;}
+  const k=S.zoom,fs=mFS(m)*k,big=Math.max(16,fs),sc=fs/big,bub=m.t==='bubble';
+  annTx.classList.toggle('inbub',bub);annTx.hidden=false;
+  const L=bub?annLines(m.s,mFS(m),m.w-2*bubPad(m)):m.s.split('\n'),tw=annTextW(bub?[]:L,mFS(m))*k,lh=fs*1.2;
+  const w=bub?(m.w-2*bubPad(m))*k:Math.max(tw+fs*.6,fs*3),h=Math.max(1,L.length)*lh,x=bub?(m.x+bubPad(m))*k:m.x*k,y=bub?(m.y+m.h/2)*k-h/2:m.y*k;
+  Object.assign(annTx.style,{left:x+'px',top:y+'px',width:w/sc+'px',height:(h+2)/sc+'px',fontSize:big+'px',transform:`scale(${sc})`,color:bub?'#171412':m.c});
+}
+function annEdit(i){
+  const m=ANN.m[i];if(!m||(m.t!=='text'&&m.t!=='bubble'))return;
+  ANN.ed=i;ANN.sel=i;ANN.edBefore=ANN.edBefore||annSnap();annTx.value=m.s;drawAnn();annSync();
+  annTx.focus();try{annTx.setSelectionRange(m.s.length,m.s.length);}catch(_){}
+  $('#hint').textContent='Type the words. Enter starts a new line; click or tap outside, or press Esc, when you are done.';
+}
+function annEndText(){
+  const i=ANN.ed;if(i<0)return;const m=ANN.m[i];ANN.ed=-1;annTx.hidden=true;annTx.blur();
+  if(m&&!m.s.trim()){ANN.m.splice(i,1);ANN.sel=-1;}
+  else if(m&&m.t==='bubble'){const fs=mFS(m),n=annLines(m.s,fs,m.w-2*bubPad(m)).length,need=n*fs*1.2+2*bubPad(m);if(need>m.h){m.y-=(need-m.h)/2;m.h=need;}}
+  if(ANN.edBefore&&ANN.edBefore!==annSnap()){ANN.h.push(ANN.edBefore);ANN.f=[];}ANN.edBefore=null;
+  drawAnn();annSync();annHint();
+}
+annTx.addEventListener('input',()=>{const m=ANN.m[ANN.ed];if(!m)return;m.s=annTx.value;
+  if(m.t==='bubble'){const fs=mFS(m),n=annLines(m.s,fs,m.w-2*bubPad(m)).length,need=n*fs*1.2+2*bubPad(m);if(need>m.h){m.y-=(need-m.h)/2;m.h=need;}}
+  drawAnn();});
+annTx.addEventListener('blur',()=>{setTimeout(()=>{if(ANN.ed>=0&&document.activeElement!==annTx)annEndText();},0);});
+annTx.addEventListener('pointerdown',e=>e.stopPropagation());
+function annHint(){
+  if(!ANN.on)return;
+  const t={arrow:'Drag from where the arrow starts to what it points at.',line:'Drag from one end of the line to the other.',rect:'Drag from one corner of the box to the other.',oval:'Drag across the oval.',text:'Tap where the words go, then type.',bubble:'Tap or drag where the bubble goes, then type. Drag its red point to who is speaking.'}[ANN.tool];
+  $('#hint').textContent=ANN.sel>=0?'Drag the mark to move it, or its handles to reshape it. Colour and size change it; Delete removes it. Done puts the marks on the photo.':t+' Tap a mark to change it. Done puts the marks on the photo; Undo takes them off again.';
+}
+function annSync(){
+  const m=ANN.m[ANN.sel],c=m?m.c:ANN.col,z=m?m.sz:ANN.sz;
+  for(const b of $$('#annTools button'))b.setAttribute('aria-pressed',String(b.dataset.t===ANN.tool));
+  for(const b of $$('#annCols button'))b.setAttribute('aria-pressed',String(b.dataset.c===c));
+  for(const b of $$('#annSizes button'))b.setAttribute('aria-pressed',String(+b.dataset.s===z));
+  $('#annDel').hidden=!m;$('#annEdit').hidden=!m||(m.t!=='text'&&m.t!=='bubble')||ANN.ed>=0;$('#annUndo').disabled=!ANN.h.length;
+}
+/* while marks are being drawn, other photo changes wait: they would be lost or drawn in the wrong place */
+function annBusy(){if(!ANN.on)return false;$('#hint').textContent='Finish annotating first: Done puts the marks on the photo, Cancel leaves it as it was.';return true;}
+function annStart(){
+  if(ANN.on||!S.img||pBusy||isRO()||LITE)return;if(CROP.on)endCrop();if(ADJ.on)closeAdjust(false);
+  if(S.mode!=='edit')setMode('edit');S.reshape=null;drag=null;if(S.joining){S.joining=null;S.multi=[];}
+  Object.assign(ANN,{on:true,m:[],sel:-1,d:null,h:[],f:[],ed:-1,edBefore:null,tap:null});
+  document.body.classList.add('annotating');$('#annBar').hidden=false;annSync();renderAll();annHint();annFit();
+}
+/* on a phone the bar is taller than the dock: while it is up the whole photo is fitted above it */
+function annFit(){const bh=$('#annBar').offsetHeight;if(!S.fit||bh<70)return;const z=Math.min((vp.clientWidth-28)/S.img.w,(vp.clientHeight-40-bh)/S.img.h,4);setZoom(Math.max(z,.02));vp.scrollLeft=0;vp.scrollTop=0;}
+function annClose(){
+  ANN.on=false;ANN.d=null;ANN.ed=-1;ANN.m=[];ANN.sel=-1;annTx.hidden=true;document.body.classList.remove('annotating');$('#annBar').hidden=true;
+  annov.setAttribute('hidden','');annov.innerHTML='';if(S.img){if(S.fit)fitView();render();updateTools();}
+}
+async function annCancel(){
+  if(ANN.ed>=0)annEndText();
+  const n=ANN.m.length;if(n&&!await confirmBox('Throw away the marks?',`${n===1?'One mark is':n+' marks are'} not on the photo yet and will be lost.`,'Throw away'))return;
+  annClose();$('#hint').textContent='';
+}
+function annDone(){
+  if(ANN.ed>=0)annEndText();
+  if(!ANN.m.length){annClose();return;}
+  photoEdit(doAnn);
+}
+async function doAnn(){
+  const W=S.img.w,H=S.img.h,marks=ANN.m.slice(),c=await editCanvas(W,H,(g,im)=>{g.drawImage(im,0,0,W,H);for(const m of marks)annPaint(g,annOps(m));});
+  annClose();
+  await commitPhoto(c,null,`${marks.length===1?'One mark':marks.length+' marks'} drawn onto the photo.`);
+}
+function annPush(){ANN.h.push(annSnap());ANN.f=[];if(ANN.h.length>200)ANN.h.shift();}
+function annUndo(back=true){
+  if(ANN.ed>=0)annEndText();const from=back?ANN.h:ANN.f,to=back?ANN.f:ANN.h;if(!from.length)return;
+  to.push(annSnap());ANN.m=JSON.parse(from.pop());ANN.sel=-1;drawAnn();annSync();annHint();
+}
+function annDelete(){if(ANN.sel<0)return;if(ANN.ed>=0){ANN.ed=-1;annTx.hidden=true;}annPush();ANN.m.splice(ANN.sel,1);ANN.sel=-1;drawAnn();annSync();annHint();}
+const annShift=(m,dx,dy)=>{const n=JSON.parse(JSON.stringify(m));if(n.a){n.a=[n.a[0]+dx,n.a[1]+dy];n.b=[n.b[0]+dx,n.b[1]+dy];}else{n.x+=dx;n.y+=dy;}if(n.tip)n.tip=[n.tip[0]+dx,n.tip[1]+dy];return n;};
+function annNew(t,p){
+  const base={t,c:ANN.col,sz:ANN.sz};
+  if(t==='line'||t==='arrow')return{...base,a:[...p],b:[...p]};
+  if(t==='text')return{...base,x:p[0],y:p[1]-annFS(ANN.sz)*.6,s:''};
+  const m={...base,x:p[0],y:p[1],w:0,h:0};if(t==='bubble'){m.s='';m.tip=[...p];}return m;
+}
+/* a tap with no drag: a mark of a useful size at that spot */
+function annDefault(m,p){
+  const W=S.img.w,H=S.img.h,L=annLong();
+  if(m.t==='line'||m.t==='arrow'){const d=L*.12,sx=p[0]-d<0?1:-1,sy=p[1]+d*.7>H?-1:1;m.a=[p[0]+sx*d,p[1]+sy*d*.7];m.b=[...p];}
+  else if(m.t==='rect'||m.t==='oval'){const s=L*.14;m.x=clamp(p[0]-s/2,0,W-s);m.y=clamp(p[1]-s/2,0,H-s);m.w=s;m.h=s;}
+  else if(m.t==='bubble'){const fs=mFS(m),w=Math.min(fs*8,W*.9),h=fs*2.4;m.x=clamp(p[0]-w/2,0,W-w);m.y=clamp(p[1]-h/2,0,H-h);m.w=w;m.h=h;}
+  if(m.t==='bubble')m.tip=[m.x+m.w*.25,m.y+m.h+Math.max(m.h*.7,mFS(m)*1.4)];
+}
+function apt(e){const r=annov.getBoundingClientRect();return[(e.clientX-r.left)/r.width*S.img.w,(e.clientY-r.top)/r.height*S.img.h];}
+annov.addEventListener('pointerdown',e=>{
+  if(!ANN.on||pBusy||(e.pointerType==='mouse'&&e.button!==0)||TP.size>1)return;
+  e.stopPropagation();e.preventDefault();
+  if(spaceDown){ANN.d={id:e.pointerId,kind:'pan',x:e.clientX,y:e.clientY};try{annov.setPointerCapture(e.pointerId);}catch(_){}return;}
+  if(ANN.ed>=0)annEndText();
+  const p=apt(e),hd=e.target.closest('[data-h]'),g=e.target.closest('[data-i]'),before=annSnap();
+  if(hd&&ANN.m[ANN.sel])ANN.d={id:e.pointerId,kind:'h',h:hd.dataset.h,p0:p,m0:JSON.parse(JSON.stringify(ANN.m[ANN.sel])),before,moved:false};
+  else if(g){
+    const i=+g.dataset.i,now=Date.now(),again=ANN.tap&&ANN.tap.i===i&&now-ANN.tap.t<450;ANN.tap={i,t:now};
+    ANN.sel=i;if(again||e.detail>=2){ANN.tap=null;annEdit(i);return;}
+    ANN.d={id:e.pointerId,kind:'move',p0:p,m0:JSON.parse(JSON.stringify(ANN.m[i])),before,moved:false};
+  }else if(ANN.sel>=0){ANN.sel=-1;ANN.d={id:e.pointerId,kind:'none'};}
+  else{ANN.m.push(annNew(ANN.tool,p));ANN.sel=ANN.m.length-1;ANN.d={id:e.pointerId,kind:'new',p0:p,before,moved:false};}
+  try{annov.setPointerCapture(e.pointerId);}catch(_){}
+  drawAnn();annSync();annHint();
+});
+annov.addEventListener('pointermove',e=>{
+  const D=ANN.d;if(!D||D.id!==e.pointerId)return;e.stopPropagation();
+  if(D.kind==='pan'){panBy(e.clientX-D.x,e.clientY-D.y);D.x=e.clientX;D.y=e.clientY;return;}
+  if(pinch){if(D.kind==='new')ANN.m.pop(),ANN.sel=-1;else if(D.m0)ANN.m[ANN.sel]=D.m0;ANN.d=null;drawAnn();annSync();return;}
+  if(D.kind==='none')return;
+  const p=apt(e),W=S.img.w,H=S.img.h,px=[clamp(p[0],0,W),clamp(p[1],0,H)],dx=p[0]-D.p0[0],dy=p[1]-D.p0[1],tol=6/S.zoom;
+  if(!D.moved&&Math.hypot(dx,dy)<tol)return;D.moved=true;
+  const m=ANN.m[ANN.sel];if(!m)return;
+  if(D.kind==='new'){
+    if(m.t==='line'||m.t==='arrow')m.b=px;
+    else if(m.t!=='text'){m.x=Math.min(D.p0[0],px[0]);m.y=Math.min(D.p0[1],px[1]);m.w=Math.abs(px[0]-D.p0[0]);m.h=Math.abs(px[1]-D.p0[1]);if(m.t==='bubble')m.tip=[m.x+m.w*.25,m.y+m.h+Math.max(m.h*.7,mFS(m)*1.4)];}
+  }else if(D.kind==='move')ANN.m[ANN.sel]=annShift(D.m0,dx,dy);
+  else if(D.kind==='h'){
+    const h=D.h,o=D.m0;
+    if(h==='a'||h==='b'||h==='tip')m[h]=px;
+    else{let x0=o.x,y0=o.y,x1=o.x+o.w,y1=o.y+o.h;if(h.includes('w'))x0=px[0];if(h.includes('e'))x1=px[0];if(h.includes('n'))y0=px[1];if(h.includes('s'))y1=px[1];
+      m.x=Math.min(x0,x1);m.y=Math.min(y0,y1);m.w=Math.max(Math.abs(x1-x0),1);m.h=Math.max(Math.abs(y1-y0),1);}
+  }
+  drawAnn();
+});
+const annUp=e=>{
+  const D=ANN.d;if(!D||D.id!==e.pointerId)return;e.stopPropagation();ANN.d=null;
+  if(D.kind==='pan'||D.kind==='none'){drawAnn();return;}
+  const m=ANN.m[ANN.sel];
+  if(D.kind==='new'&&m){
+    const b=annBox(m),small=Math.max(b[2],b[3])<annLong()*.02;
+    if(m.t!=='text'&&(!D.moved||small))annDefault(m,D.p0);
+    if(m.t==='text'||m.t==='bubble'){ANN.edBefore=D.before;drawAnn();annEdit(ANN.sel);return;}
+  }
+  if(D.before!==annSnap()){ANN.h.push(D.before);ANN.f=[];}
+  drawAnn();annSync();annHint();
+};
+annov.addEventListener('pointerup',annUp);annov.addEventListener('pointercancel',annUp);
+$('#annTools').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(ANN.ed>=0)annEndText();ANN.tool=b.dataset.t;ANN.sel=-1;drawAnn();annSync();annHint();};
+$('#annCols').onclick=e=>{const b=e.target.closest('button');if(!b)return;ANN.col=b.dataset.c;const m=ANN.m[ANN.sel];if(m&&m.c!==ANN.col){annPush();m.c=ANN.col;}drawAnn();annSync();if(ANN.ed>=0)annTx.focus();};
+$('#annSizes').onclick=e=>{const b=e.target.closest('button');if(!b)return;ANN.sz=+b.dataset.s;const m=ANN.m[ANN.sel];if(m&&m.sz!==ANN.sz){annPush();m.sz=ANN.sz;if(m.t==='bubble'){const fs=mFS(m),n=annLines(m.s,fs,m.w-2*bubPad(m)).length,need=n*fs*1.2+2*bubPad(m);if(need>m.h){m.y-=(need-m.h)/2;m.h=need;}}}drawAnn();annSync();if(ANN.ed>=0)annTx.focus();};
+for(const id of ['#annCols','#annSizes'])$(id).addEventListener('pointerdown',e=>{if(ANN.ed>=0)e.preventDefault();}); /* keep typing while picking a colour or size */
+$('#annEdit').onclick=()=>annEdit(ANN.sel);$('#annDel').onclick=()=>annDelete();$('#annUndo').onclick=()=>annUndo();
+$('#annX').onclick=()=>annCancel();$('#annGo').onclick=()=>annDone();
+function annKeys(e){
+  if(!ANN.on||dlg.open)return false;
+  if(e.target===annTx){if(e.key==='Escape'){e.preventDefault();annEndText();}return true;}
+  const k=e.key,ctl=e.ctrlKey||e.metaKey;
+  if(ctl){const c=k.toLowerCase();if(c==='z'){e.preventDefault();annUndo(!e.shiftKey);return true;}if(c==='y'){e.preventDefault();annUndo(false);return true;}
+    if(/^[=+\-_0sep]$/.test(c))return false;e.preventDefault();return true;}
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return true;
+  if(k==='Enter'&&!e.target.closest('button')){e.preventDefault();annDone();return true;}
+  if(k==='Escape'){e.preventDefault();if(ANN.sel>=0){ANN.sel=-1;drawAnn();annSync();annHint();}else annCancel();return true;}
+  if(k==='Delete'||k==='Backspace'){e.preventDefault();annDelete();return true;}
+  if((k==='+'||k==='=')&&S.img){e.preventDefault();$('#zIn').click();return true;}
+  if(k==='-'){e.preventDefault();$('#zOut').click();return true;}
+  return true;
+}
 
 /* ---------- markdown ---------- */
 function mdInline(t){
@@ -1449,7 +1741,7 @@ function dataUrlToBlob(u){const m=u.match(/^data:([^,]*?)(;base64)?,(.*)$/s);if(
 
 async function setImage(url,name,blob,sample){
   const im=await loadHTMLImage(url);
-  dropImgs();if(CROP.on)endCrop();if(ADJ.on)closeAdjust(false);
+  dropImgs();if(CROP.on)endCrop();if(ADJ.on)closeAdjust(false);if(ANN.on)annClose();
   S.img=regImg({url,name:name||'image',w:im.naturalWidth,h:im.naturalHeight,blob:blob||null,blobUrl:blob?url:null});
   S.sample=!!sample;photo.src=url;ED.id=null;if(!sample)hideWelcome();
   canvas.hidden=false;fitView();renderAll();updatePromptUI();
@@ -1529,7 +1821,7 @@ function shapeD(s,W,H){
 const CUR={nw:'nwse-resize',se:'nwse-resize',ne:'nesw-resize',sw:'nesw-resize',n:'ns-resize',s:'ns-resize',e:'ew-resize',w:'ew-resize'};
 function render(){
   if(!S.img)return;
-  syncClusters();if(CROP.on)drawCrop();
+  syncClusters();if(CROP.on)drawCrop();if(ANN.on)drawAnn();
   const W=S.img.w,H=S.img.h,k=S.zoom;ov.setAttribute('viewBox',`0 0 ${W} ${H}`);$('#zZone').setAttribute('aria-pressed',String(!!S.zf&&!S.fit));
   const sel=byId(S.sel),view=S.mode==='view';let out='';
   if(S.spot&&sel&&!S.map&&!CROP.on)out+=`<defs><mask id="spot"><rect width="${W}" height="${H}" fill="#fff"/>${(S.multi.length?S.multi.map(byId).filter(Boolean):[sel]).flatMap(z=>isCluster(z)?members(z):[z,...descendants(z)]).filter(z=>!isCluster(z)).map(z=>shapeSVG(z.shape,'fill="#000"',k)).join('')}</mask></defs><rect width="${W}" height="${H}" fill="rgba(0,0,0,${view?.58:.4})" mask="url(#spot)" pointer-events="none"/>`;
@@ -2007,7 +2299,7 @@ vp.addEventListener('pointerdown',e=>{
     for(const id of TP.keys())try{vp.setPointerCapture(id);}catch(_){}
     pinch=pinchGeo();return;
   }
-  if(!ov.contains(e.target)&&!cropov.contains(e.target)){vpPan={id:e.pointerId,x:e.clientX,y:e.clientY};try{vp.setPointerCapture(e.pointerId);}catch(_){}}
+  if(!ov.contains(e.target)&&!cropov.contains(e.target)&&!annov.contains(e.target)){vpPan={id:e.pointerId,x:e.clientX,y:e.clientY};try{vp.setPointerCapture(e.pointerId);}catch(_){}}
 },true);
 vp.addEventListener('pointermove',e=>{
   if(!TP.has(e.pointerId))return;TP.set(e.pointerId,[e.clientX,e.clientY]);
@@ -2218,7 +2510,7 @@ function updateHint(){
   $('#hint').textContent=S.mode==='view'?'Click a detail to read its note. Left and right arrow keys step through details. Pinch or Ctrl+scroll to zoom.':(sp?`Drawing a detail inside ${numOf(sp)} ${sp.label||'Untitled'}. Esc cancels. `:'')+hints[S.tool];
 }
 $$('[data-tool]').forEach(b=>b.onclick=()=>{if(S.mode!=='edit')setMode('edit');S.tool=b.dataset.tool;drag=null;updateTools();});
-function setMode(m){S.mode=m;drag=null;S.reshape=null;if(S.joining){S.joining=null;S.multi=[];}if(m==='view'&&S.tool!=='select')S.tool='select';applyMode();}
+function setMode(m){if(m!==S.mode&&annBusy()){applyMode();return;}S.mode=m;drag=null;S.reshape=null;if(S.joining){S.joining=null;S.multi=[];}if(m==='view'&&S.tool!=='select')S.tool='select';applyMode();}
 function applyMode(){
   $('#tools').hidden=S.mode==='view';updateTools();renderAll();
 }
@@ -2528,6 +2820,7 @@ document.addEventListener('keydown',e=>{
   if(!document.getElementById('welcome').hidden&&!e.ctrlKey&&!e.metaKey)return; /* the welcome page is up: the photo's shortcuts wait */
   if(!document.getElementById('story').hidden){if(e.key==='Escape'){e.preventDefault();closeStory();}return;}
   if(padKeys(e))return;
+  if(annKeys(e))return;
   if(CROP.on&&!dlg.open){if(e.key==='Enter'){e.preventDefault();applyCrop();return;}if(e.key==='Escape'){e.preventDefault();endCrop();return;}if(!e.ctrlKey&&!e.metaKey)return;}
   if(ADJ.on&&!dlg.open){if(e.key==='Escape'){e.preventDefault();closeAdjust(false);return;}if(e.key==='Enter'&&!e.target.closest('button')){e.preventDefault();closeAdjust(true);return;}if(!e.ctrlKey&&!e.metaKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;}
   const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
@@ -2588,7 +2881,7 @@ document.addEventListener('keydown',e=>{
   if(k==='Escape'&&S.sub){S.sub=null;S.tool='select';drag=null;updateTools();return;}
   if(k==='Escape'){S.sel=null;S.multi=[];drag=null;renderAll();return;}
   if(S.mode!=='edit')return;
-  if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!LITE){if(k==='['){e.preventDefault();rotPhoto(-1);return;}if(k===']'){e.preventDefault();rotPhoto(1);return;}if(k==='c'||k==='C'){e.preventDefault();startCrop();return;}}
+  if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!LITE){if(k==='['){e.preventDefault();rotPhoto(-1);return;}if(k===']'){e.preventDefault();rotPhoto(1);return;}if(k==='c'||k==='C'){e.preventDefault();startCrop();return;}if(k==='a'||k==='A'){e.preventDefault();annStart();return;}}
   if((k==='e'||k==='E')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&ptEditable()){setErase(!S.erasing);return;}
   const map=LITE?{v:'select',b:'box',p:'polygon',o:'point'}:{v:'select',b:'box',e:'ellipse',p:'polygon',l:'lasso',o:'point'};
   if(map[k.toLowerCase()]&&!e.ctrlKey&&!e.metaKey){S.tool=map[k.toLowerCase()];drag=null;updateTools();return;}
@@ -4064,7 +4357,7 @@ const CMD={
   fsPhoto:()=>toggleFS($('#stage')),fsSide:()=>{showSide(true);toggleFS($('#side'));},panel:()=>showSide(!sideOpen()),wide:()=>{showSide(true);$('#wideBtn').click();},
   outlines:()=>$('#tOutline').click(),map:()=>$('#tMap').click(),snap:()=>snapOutlines(),silhouettes:()=>{showSide(true);setTab('prompts');$('#pTask').value='silhouettes';updatePromptUI();$('#pFocus').focus();},labels:()=>$('#tLabels').click(),spot:()=>$('#tSpot').click(),fit:()=>fitView(),fitZone:()=>fitZone(),
   prompts:()=>{showSide(true);setTab('prompts');},
-  copyPacket:()=>{showSide(true);setTab('prompts');setCopyStep(0);copyStepRun();},pdfPacket:()=>aiPacketPDF(),apiPacket:()=>apiDialog(),help:()=>showHelp(),privacy:()=>showPrivacy(),look:()=>lookDialog(),pAdjust:()=>openAdjust(),pSize:()=>sizeDialog(),pRotL:()=>rotPhoto(-1),pRotR:()=>rotPhoto(1),pFlipH:()=>flipPhoto(true),pFlipV:()=>flipPhoto(false),pCrop:()=>startCrop(),welcome:()=>showWelcome(),closePhoto:()=>closePhoto(),story:()=>openStory()
+  copyPacket:()=>{showSide(true);setTab('prompts');setCopyStep(0);copyStepRun();},pdfPacket:()=>aiPacketPDF(),apiPacket:()=>apiDialog(),help:()=>showHelp(),privacy:()=>showPrivacy(),look:()=>lookDialog(),pAdjust:()=>openAdjust(),pSize:()=>sizeDialog(),pRotL:()=>rotPhoto(-1),pRotR:()=>rotPhoto(1),pFlipH:()=>flipPhoto(true),pFlipV:()=>flipPhoto(false),pCrop:()=>startCrop(),pAnn:()=>annStart(),welcome:()=>showWelcome(),closePhoto:()=>closePhoto(),story:()=>openStory()
 };
 function run(c){const f=CMD[c];if(f)f();}
 const showPrivacy=()=>modal({title:'Privacy',html:LITE?`<p style="margin:0 0 8px">This page is one file. The photo and notes are inside it, nothing is uploaded, and it makes no requests to any site.</p><p style="margin:0">Changes you have not saved are also kept in this browser on this device until you save. “Open in the full app” opens 1000wordsworth.com in a new tab and passes the photo and notes to it inside your browser; they are not uploaded there either.</p>`:`<p style="margin:0 0 8px">A Thousand Words Worth runs entirely in your browser. Your photos and notes are never uploaded: there is no server, no account and no tracking, and the page makes no requests to other sites.</p><p style="margin:0 0 8px">Your work is kept in this browser's storage on this device until you open another photo. Exported files are made on your device and go wherever you save or send them.</p><p class="muted" style="margin:0">The prompts, AI packets and API request files are for you to take to an AI tool yourself, together with your photo; the app never contacts one. Whatever you send there is covered by that tool's own privacy terms.</p>`,buttons:[{label:'OK',value:true,primary:true}]});
@@ -4331,10 +4624,12 @@ const showHelp=()=>modal({title:'How it works',html:LITE?LITEHELP():`
 <p style="margin:0 0 8px"><strong>Details stay put.</strong> The app opens in View, where nothing on the photo can change. In Edit you draw new details and write. A new detail opens unlocked in Points, so you can move, resize or reshape it straight away; once you press Done, <kbd>Esc</kbd> or tap beside it, it is locked: dragging over it pans the photo. Select it and use the buttons at the top right of the photo: <b>Move</b> (<kbd>G</kbd>) lets you drag the whole detail, showing only its outline; <b>Points</b> (<kbd>S</kbd>) shows its points to drag; you can also drag the detail from inside. A double-click on an edge adds a point. To remove points, tap one (Shift-click, or drag a box round several with the mouse) and press Delete, or turn on <b>Erase</b> (<kbd>E</kbd>) and drag over them; either way the ends join up. A red frame shows it is unlocked; Done, <kbd>Esc</kbd> or a tap beside it locks it again. Under them, <b>Fit to edges</b> pulls the outline onto the clear edges in the photo (a box or an ellipse becomes a smooth traced outline), <b>Simplify</b> takes away about a third of an outline's points each time, and <b>Back to place</b> returns a moved detail to where it was drawn or last fitted. <b>Join…</b> (<kbd>J</kbd>) makes one solid outline from details that touch or overlap: press it, tap the others, then press Join (or Shift-click them and choose Join into one). The first keeps its number and name, and the others' notes are added to its note. Undo is there too.</p>
 <p style="margin:0 0 8px"><strong>Shapes.</strong> <b>Shape ▾</b> (<kbd>H</kbd>) has rough outlines of a person, head and shoulders, a dog, a cat, a horse, a bird, a tree, a house, a barn and a car. Pick one and drag over the subject in the photo (or tap to drop it), then <b>Fit to edges</b> wraps it onto the subject. Until it is fitted, Points shows handles to stretch it and Flip mirrors it. On a touch screen two fingers always zoom and pan the photo and never move a detail.</p>
 <p style="margin:0 0 8px"><strong>Fix the photo.</strong> The Photo menu rotates, flips, crops and resizes the photo and adjusts its colour: brightness, contrast, saturation, warmth and sepia, or Auto for a faded print. The details move with the photo, so they stay on what they mark; a detail left wholly outside a crop is removed. Undo takes any of these back. The changes are made in your browser, and the photo you opened stays as it was on your computer.</p>
+<p style="margin:0 0 8px"><strong>Draw on the photo.</strong> Photo › Annotate (<kbd>A</kbd>) draws arrows, lines, boxes, ovals, text and speech bubbles onto the photo itself, in five colours and three sizes. Tap a mark to move it, reshape it by its handles or change its colour; double-click a text or bubble to change the words. Done puts the marks into the photo, so they show wherever it goes; Undo takes them all off again. Marks are not details: they have no notes or numbers.</p>
 <p style="margin:0 0 8px"><strong>Make room.</strong> Hide the notes panel with the tab on its edge or <kbd>\\</kbd>, and put the photo or the notes full screen from their Full screen buttons.</p>
 <table><tr><td><kbd>V</kbd> <kbd>B</kbd> <kbd>E</kbd> <kbd>P</kbd> <kbd>L</kbd> <kbd>O</kbd></td><td>Select, box, ellipse, outline, magnetic lasso, point</td></tr>
 <tr><td><kbd>G</kbd> / <kbd>S</kbd></td><td>Move the selected detail / show its points to reshape it. Press again or <kbd>Esc</kbd> to lock it</td></tr>
 <tr><td><kbd>[</kbd> / <kbd>]</kbd> / <kbd>C</kbd></td><td>Rotate the photo left / right / crop it (Enter crops, Esc cancels). Details turn and crop with the photo</td></tr>
+<tr><td><kbd>A</kbd></td><td>Annotate: draw arrows, text and speech bubbles onto the photo (Enter puts them on, Delete removes the chosen mark)</td></tr>
 <tr><td><kbd>J</kbd> / <kbd>H</kbd></td><td>Join details into one outline / place a shape</td></tr>
 <tr><td><kbd>E</kbd> / <kbd>Del</kbd></td><td>While editing points: erase points by dragging over them / delete the selected points</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Select all details (all points while editing points)</td></tr>
