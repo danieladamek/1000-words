@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>1000 Words Site Editor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/editor.css">
+</head>
+<body>
+<header class="bar">
+  <strong>1000 Words Site Editor</strong>
+  <span id="state" role="status">Loading…</span>
+  <span class="gap"></span>
+  <button type="button" id="undo" disabled>Undo</button>
+  <button type="button" id="changes">Changes</button>
+  <button type="button" id="publish" class="primary">Publish to staging</button>
+  <button type="button" id="golive" class="danger">Go live</button>
+</header>
+<p class="notice" id="notice" hidden></p>
+<main>
+  <section class="app" aria-label="The app">
+    <div class="appbar">
+      <button type="button" id="pick" aria-pressed="true" title="When on, clicking words in the app finds them in the list. Hold Cmd or Ctrl and click to use the app as normal.">Pick words: on</button>
+      <span id="pickHint">Click any words in the app. Hold Cmd and click to open menus.</span>
+      <span class="gap"></span>
+      <button type="button" id="reload">Reload the app</button>
+    </div>
+    <iframe id="app" src="/app/" title="A Thousand Words Worth, as it will look"></iframe>
+  </section>
+  <section class="words" aria-label="Wording">
+    <div class="find">
+      <label for="q" class="vh">Find wording</label>
+      <input type="search" id="q" placeholder="Find wording…" autocomplete="off" spellcheck="false">
+      <label for="where" class="vh">Place</label>
+      <select id="where"></select>
+    </div>
+    <p id="found" role="status"></p>
+    <div id="list"></div>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg" aria-labelledby="dlgT"><h2 id="dlgT"></h2><div id="dlgB"></div><div id="dlgF" class="foot"></div></dialog>
+<script src="/editor.js"></script>
+</body>
+</html>

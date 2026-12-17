@@ -101,6 +101,14 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 A single `index.html` with no build step and no dependencies. Open it in a browser, or serve the folder with any static server.
 
+### Site Editor
+
+Double-click `edit.command` on the Mac (or run `python3 _editor/editor.py`; Python standard library only). It opens http://localhost:8040 with the app on the left and a searchable list of its wording on the right: the welcome page, menus, buttons, tooltips, help, messages, the sample story and the search description. Click words in the app to find them, change them, then **Publish to staging** (saves a version and pushes the `staging` branch) and **Go live** (copies `staging` to `main`, which GitHub Pages publishes).
+
+It is kept apart from the app. Everything is in `_editor/`, and `index.html` neither knows about it nor carries any marks for it: the app is shown exactly as it is on disk, and `_editor/wording.py` finds the words in the source. Only wording can change. Publish takes the wording out of the old and new file and stops if what is left, the code, differs at all. The prompts sent to AI models are locked.
+
+`python3 _editor/editor.py --check` runs the checks from the command line; `python3 _editor/test_editor.py` runs the editor's own tests.
+
 ## License
 
 MIT. A GrandsTech product.
