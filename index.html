@@ -2186,6 +2186,8 @@ function addRegion(shape,extra={}){
   if(kids.length)msg.push(`It surrounds ${kids.length===1?'1 detail':kids.length+' details'}, so ${r.group?'it is group '+numOf(r)+' and ':''}${kids.length===1?'that detail is':'they are'} now ${kids.map(numOf).join(', ')}.`);
   if(msg.length)$('#hint').textContent=msg.join(' ')+' To change that, use Inside detail in the notes panel.';
   /* story first: the cursor goes to the note, so typing (or W) never lands in the name */
+  /* the notes panel comes back for a new detail, so its note is there to write (shapes too, where the panel shows its name and category) */
+  if(!sideOpen())showSide(true);
   if(!extra.noFocus)setTimeout(()=>{const f=$('#padNote');if(f&&f.isConnected&&f.offsetParent){f.focus();}else{const l=$('#fLabel');if(l)l.focus();}},30);
 }
 function select(id,o={}){if(id===PHOTO)id=null;S.sel=id;if(!o.keepMulti)S.multi=[];if(S.tab!=='notes'&&S.tab!=='read')setTab('notes');renderAll();if(o.noFollow||!followZone(id)){if(!o.noReveal)reveal(id);}}
