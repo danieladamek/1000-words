@@ -145,8 +145,8 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
         </div></div>
       <div class="menu"><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">View</button>
         <div class="mlist" role="menu" hidden>
-          <button type="button" role="menuitemradio" data-cmd="modeEdit" data-edit>Edit mode</button>
-          <button type="button" role="menuitemradio" data-cmd="modeView" data-edit>View mode</button>
+          <button type="button" role="menuitemradio" data-cmd="modeEdit" data-edit>Edit mode<kbd>T</kbd></button>
+          <button type="button" role="menuitemradio" data-cmd="modeView" data-edit>View mode<kbd>T</kbd></button>
           <button type="button" role="menuitem" data-cmd="story" data-needimg>Story: read it all beside the photo<kbd>R</kbd></button>
           <button type="button" role="menuitem" data-cmd="read">Read all notes in the panel</button>
           <button type="button" role="menuitem" data-cmd="pad" data-edit data-needimg>Write in the writing pad<kbd>W</kbd></button>
@@ -188,10 +188,6 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
     <span class="imgname" id="imgName"></span><span class="imgname" id="liteState" role="status" data-lite></span>
     <span class="spacer"></span>
     <button class="btn tb" id="openBtn" type="button" data-edit data-full title="Open a photo, a shared page or a project (Ctrl+O)">Open</button>
-    <div class="seg" role="group" aria-label="Mode" data-edit>
-      <button type="button" id="modeEdit" aria-pressed="true">Edit</button>
-      <button type="button" id="modeView" aria-pressed="false">View</button>
-    </div>
     <button class="btn" id="storyBtn" type="button" title="Read the whole story beside the photo (R)">Story</button>
     <button class="btn" id="exportBtn" type="button" data-full title="Send a page, print or PDF, or keep a backup (Ctrl+E for every format)">Share</button>
     <button class="btn" id="liteOpen" type="button" data-lite data-edit title="Continue in A Thousand Words Worth, with every detail, AI and export tool. Nothing is uploaded">Open in the full app</button>
@@ -329,7 +325,7 @@ body.pbusy,body.pbusy *{cursor:progress!important}
 .dbname:empty{display:none}
 .dock #ebMove[aria-pressed="true"],.dock #ebPoints[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 .dock #ebErase[aria-pressed="true"]{background:#f6f1ea;color:#171412}
-.dock .mseg{display:none;flex:none;border-color:rgba(255,255,255,.18);margin-right:4px}
+.dock .mseg{display:inline-flex;flex:none;border-color:rgba(255,255,255,.18);margin-right:4px}
 .dock .mseg button{background:transparent;color:#d3cabe}
 .dock .mseg button[aria-pressed="true"]{background:#f6f1ea;color:#171412}
 #undoGrp[hidden]+.dsep{display:none}
@@ -350,14 +346,10 @@ body.pbusy,body.pbusy *{cursor:progress!important}
 .stage.reshaping::after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--accent);pointer-events:none;z-index:2}
 .canvas.reshape .z.sel{cursor:move}
 .hh{fill:transparent;stroke:none;touch-action:none}
-@media (max-width:600px){
-  .top .seg[aria-label="Mode"]{display:none}
-  .dock .mseg{display:inline-flex}
-}
 </style>
     <section class="stage" id="stage" aria-label="Photo">
       <div class="overlay dock" id="dock" role="toolbar" aria-label="Photo tools">
-        <div class="seg mseg" role="group" aria-label="Mode"><button type="button" data-mode="view" aria-pressed="true">View</button><button type="button" data-mode="edit" aria-pressed="false">Edit</button></div>
+        <div class="seg mseg" role="group" aria-label="Mode" data-edit><button type="button" id="modeView" data-mode="view" aria-pressed="true" title="Read the notes: tap a detail to see it (T switches)">View</button><button type="button" id="modeEdit" data-mode="edit" aria-pressed="false" title="Draw details and write their notes (T switches)">Edit</button></div>
         <span class="dgroup" id="undoGrp" data-edit hidden><button class="btn" type="button" id="ebUndo" aria-label="Undo" title="Undo the last change (Ctrl+Z)"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3 2.5 6l3 3"/><path d="M2.5 6h7a4 4 0 0 1 0 8H7"/></svg><span class="vh-only">Undo</span></button></span><i class="dsep" aria-hidden="true"></i>
         <div class="dgroup tools" id="tools" role="group" aria-label="Add a detail">
           <button class="btn" type="button" data-tool="select" aria-pressed="true" title="Select a detail (V). Drag the photo to look around">Select <kbd>V</kbd></button>
@@ -374,7 +366,7 @@ body.pbusy,body.pbusy *{cursor:progress!important}
         <button class="btn" type="button" id="zZone" title="Fit the selected detail to the window (Z). Press again to see the whole photo" disabled>Detail</button>
         <button class="btn" type="button" id="zIn" aria-label="Zoom in" title="Zoom in (Ctrl++)">+</button>
         <i class="dsep" aria-hidden="true"></i>
-        <button class="btn" type="button" id="viewMore" aria-expanded="false" aria-controls="viewPop" title="Outlines, labels, map and spotlight">View ▾</button>
+        <button class="btn" type="button" id="viewMore" aria-expanded="false" aria-controls="viewPop" title="Show outlines, labels, the map and the spotlight">Show ▾</button>
         <button class="btn fsb" type="button" id="fsPhoto" title="Show the photo full screen (F)"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg><span>Full screen</span></button>
       </div>
       <div class="overlay dpop" id="viewPop" role="group" aria-label="View options" hidden>
@@ -441,6 +433,13 @@ html.corners-on .corners{display:block}
 .tab{padding:8px 10px}
 .tabtools{margin-left:auto;margin-bottom:4px;display:flex;gap:4px}
 .tabtools .btn{padding:4px 7px;min-height:28px}
+/* the View / Edit switch beside the notes, so writing and reading are one tap apart */
+.listhead .pseg{flex:none}
+.listhead .pseg button{padding:4px 12px;font-size:13.5px;color:var(--ink)}
+.listhead .pseg button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+/* with the switch in the dock too, Full screen keeps only its icon where the dock is tight */
+@media (max-width:1700px){.dock .fsb span{display:none}}
+@media (max-width:1500px) and (pointer:fine){.dock .btn,.dock .mseg button{padding:6px 9px}}
 .vh-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .fsb{display:inline-flex;align-items:center;gap:5px}
 .readhead{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line)}
@@ -527,7 +526,7 @@ summary{cursor:pointer;font-weight:500}
 
       <div class="pane on" id="tab-notes" role="tabpanel" aria-labelledby="tb-notes">
         <div class="listbox">
-          <div class="listhead"><input id="q" type="search" placeholder="Filter details" aria-label="Filter details"><span id="count" class="muted"></span></div>
+          <div class="listhead"><input id="q" type="search" spellcheck="false" placeholder="Filter details" aria-label="Filter details"><span id="count" class="muted"></span><span class="seg pseg" role="group" aria-label="Mode" data-edit><button type="button" data-mode="view" aria-pressed="true" title="Read the notes (T switches)">View</button><button type="button" data-mode="edit" aria-pressed="false" title="Write notes and change details (T switches)">Edit</button></span></div>
           <div class="photorow"><button type="button" class="item" id="photoRow" title="The Big Picture: read or write about the photo as a whole"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="1" width="14" height="12" rx="1.6"/><path d="M1.5 11l4-4.5 3 3 2-2 4 4"/><circle cx="11" cy="4.3" r="1.1"/></svg><span class="itx" id="photoName"></span><span class="chip" id="photoHas" title="Has a note">note</span><span class="chip bigname" id="photoChip"></span></button></div>
           <ul class="list" id="list"></ul>
         </div>
@@ -540,11 +539,11 @@ summary{cursor:pointer;font-weight:500}
               <div class="row"><span class="lbl" id="noteLbl">Note</span><span class="muted" id="wc"></span><span class="spacer"></span><button type="button" class="btn sm primary" id="padBtn" title="Open this note in the writing pad (W, or Enter with the detail selected)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10.8 2.2l3 3L5.5 13.5l-3.8.8.8-3.8z"/></svg>Full page</button></div>
               <div id="noteHome"><div class="ed" id="padNote" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note" spellcheck="true" data-empty="Start writing…"></div></div>
             </div>
-            <div class="field"><label for="fLabel" id="labelLbl">Label</label><input type="text" id="fLabel" placeholder="Short name for this detail"></div>
+            <div class="field"><label for="fLabel" id="labelLbl">Label</label><input type="text" id="fLabel" spellcheck="true" placeholder="Short name for this detail"></div>
             <div id="attrs">
             <div class="row" style="margin-bottom:12px">
-              <div class="field" style="flex:1;min-width:130px;margin:0"><label for="fCat">Category</label><input type="text" id="fCat" list="cats" placeholder="person, animal, object..."><datalist id="cats"><option>person</option><option>animal</option><option>object</option><option>text</option><option>area</option><option>other</option></datalist></div>
-              <div class="field" style="flex:1.4;min-width:140px;margin:0"><label for="fTags">Tags (comma separated)</label><input type="text" id="fTags" placeholder="front row, family"></div>
+              <div class="field" style="flex:1;min-width:130px;margin:0"><label for="fCat">Category</label><input type="text" id="fCat" spellcheck="true" list="cats" placeholder="person, animal, object..."><datalist id="cats"><option>person</option><option>animal</option><option>object</option><option>text</option><option>area</option><option>other</option></datalist></div>
+              <div class="field" style="flex:1.4;min-width:140px;margin:0"><label for="fTags">Tags (comma separated)</label><input type="text" id="fTags" spellcheck="true" placeholder="front row, family"></div>
             </div>
             <div class="field full-zone"><label for="fParent">Inside detail</label><select id="fParent"></select><p class="warn" id="outWarn" hidden></p>
               <div class="row" style="gap:6px;margin-top:8px;flex-wrap:nowrap"><input type="checkbox" id="fSuper"><span><label for="fSuper">Group</label> <span class="muted">(lettered A, B, C when it is not inside another detail)</span></span></div>
@@ -575,7 +574,7 @@ summary{cursor:pointer;font-weight:500}
           <section class="sec">
             <h3>Import details from an AI reply</h3>
             <p class="muted" style="margin:0 0 8px">Paste the model's whole reply or just its JSON. Prose around the JSON, code fences and trailing commas are handled.</p>
-            <textarea id="impText" rows="7" class="out" placeholder='{"schema":"photo-annotations/1","regions":[ ... ]}'></textarea>
+            <textarea id="impText" spellcheck="false" rows="7" class="out" placeholder='{"schema":"photo-annotations/1","regions":[ ... ]}'></textarea>
             <div class="row" style="margin-top:8px">
               <select id="impMode" style="width:auto" aria-label="How to merge">
                 <option value="add">Add to existing details</option>
@@ -598,7 +597,7 @@ summary{cursor:pointer;font-weight:500}
               <button class="btn" id="exMd" type="button">All notes as Markdown</button>
             </div>
             <p class="muted" style="margin:8px 0">The standalone page is one file with your photo and notes in a simple viewer and editor. Anyone can open it offline, write in it, save it and send it on, or open it in the full app with one click.</p>
-            <textarea id="outText" class="out" rows="8" readonly aria-label="Export output" placeholder="Export output appears here"></textarea>
+            <textarea id="outText" spellcheck="false" class="out" rows="8" readonly aria-label="Export output" placeholder="Export output appears here"></textarea>
             <div class="row" style="margin-top:8px"><button class="btn" id="outCopy" type="button" disabled>Copy</button><button class="btn" id="outDl" type="button" disabled>Download</button><span class="muted" id="outInfo"></span></div>
           </section>
           <section class="sec">
@@ -624,16 +623,16 @@ summary{cursor:pointer;font-weight:500}
               <option value="custom">Something else (describe below)</option><option value="update">Write notes for the details I already drew</option>
               <option value="spec">Format spec only, for custom instructions</option>
             </select></div>
-          <div class="field"><label for="pFocus" id="pFocusLbl">Narrow it down (optional)</label><input type="text" id="pFocus" placeholder="e.g. back row only, or chairs and windows"></div>
+          <div class="field"><label for="pFocus" id="pFocusLbl">Narrow it down (optional)</label><input type="text" id="pFocus" spellcheck="true" placeholder="e.g. back row only, or chairs and windows"></div>
           <label class="row" id="pKeepRow" style="gap:6px;margin-bottom:12px;flex-wrap:nowrap" hidden><input type="checkbox" id="pKeep" checked><span>Trace the details I already have <span class="muted">(keeps their numbers, labels and notes)</span></span></label>
           <div class="row" id="pShapeRow">
             <div class="field" style="flex:1;min-width:120px"><label for="pShape">Outlines</label><select id="pShape"><option value="box">Boxes</option><option value="both">Boxes and polygons</option></select></div>
             <div class="field" style="flex:1;min-width:120px"><label for="pNote">Notes</label><select id="pNote"><option value="none">No notes</option><option value="line" selected>One line</option><option value="para">A paragraph</option><option value="essay">An essay</option></select></div>
           </div>
-          <div class="field"><label for="pCtx">Context for the model (optional)</label><textarea id="pCtx" rows="3" placeholder="Occasion, place, date, names you know. Example: Family reunion, Florida, November 2010. Front row left to right: ..."></textarea></div>
+          <div class="field"><label for="pCtx">Context for the model (optional)</label><textarea id="pCtx" spellcheck="true" rows="3" placeholder="Occasion, place, date, names you know. Example: Family reunion, Florida, November 2010. Front row left to right: ..."></textarea></div>
           <label class="row" style="gap:6px;margin-bottom:6px;flex-wrap:nowrap"><input type="checkbox" id="pVerify" checked><span>Ask it to draw and check its own details if it can run code</span></label>
           <label class="row" style="gap:6px;margin-bottom:12px;flex-wrap:nowrap"><input type="checkbox" id="pGrid"><span>I will also attach the grid copy of the photo (more precise)</span></label>
-          <textarea id="pOut" class="out" rows="12" readonly aria-label="Generated prompt"></textarea>
+          <textarea id="pOut" spellcheck="false" class="out" rows="12" readonly aria-label="Generated prompt"></textarea>
           <div class="row" style="margin-top:8px"><button class="btn primary" id="pCopy" type="button">Copy prompt, then photo</button><button class="btn" id="pGridBtn" type="button">Make grid copy of photo</button><button class="btn" id="pToImport" type="button">Go to Import</button></div>
           <div class="row" style="margin-top:6px"><span class="muted">Or take it as one file:</span><button class="btn sm" id="pPdf" type="button">AI packet (PDF)</button><button class="btn sm" id="pApi" type="button">API request (.json)</button></div>
           <div class="status" id="pStatus" role="status" aria-live="polite"></div>
@@ -782,18 +781,18 @@ summary{cursor:pointer;font-weight:500}
     <button type="button" class="pbtn" data-fm="ol" title="Numbered list (Ctrl+Shift+7)" aria-label="Numbered list"><svg width="17" height="14" viewBox="0 0 17 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 2h9M7 7h9M7 12h9"/><g fill="currentColor" stroke="none" font-size="6.5" font-family="system-ui,sans-serif"><text x="0" y="4.5">1</text><text x="0" y="9.5">2</text><text x="0" y="14">3</text></g></svg></button>
     <button type="button" class="pbtn" data-fm="q" title="Quote (Ctrl+Shift+9)" aria-label="Quote"><svg width="17" height="14" viewBox="0 0 17 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1.5 0v14" stroke-width="2.4"/><path d="M6 3h10M6 7h10M6 11h6"/></svg></button><i class="bar"></i>
     <div class="pwrap"><button type="button" class="pbtn" id="fmLink" aria-expanded="false" aria-controls="popLink" title="Link to a section or a web page (Ctrl+K)">Link</button>
-      <div class="ppop" id="popLink" hidden><input type="text" id="lkQ" placeholder="Find a section, or paste a web address" aria-label="Find a section, or paste a web address"><ul class="list" id="lkList"></ul></div></div>
+      <div class="ppop" id="popLink" hidden><input type="text" id="lkQ" spellcheck="false" placeholder="Find a section, or paste a web address" aria-label="Find a section, or paste a web address"><ul class="list" id="lkList"></ul></div></div>
     <button type="button" class="pbtn" data-fm="hr" title="Dividing line">Divider</button><i class="bar"></i>
     <button type="button" class="pbtn" id="fmUndo" title="Undo (Ctrl+Z)">Undo</button><button type="button" class="pbtn" id="fmRedo" title="Redo (Ctrl+Shift+Z)">Redo</button>
   </div>
   <figure class="padpic" id="padAll" data-pic="all" hidden><canvas id="padAllCv" role="img" aria-label="The Big Picture: the photo with this section’s detail lit. Click a detail to go to its section."></canvas><figcaption><span class="itx bigname"></span><button type="button" class="pbtn" data-ph="big" data-pic="all" title="A large view with zoom and navigation">Large</button><button type="button" class="pbtn" data-ph="pin" data-pic="all">Pin</button><button type="button" class="pbtn" data-ph="x" data-pic="all" aria-label="Close The Big Picture">×</button></figcaption></figure>
   <figure class="padpic" id="padPic" data-pic="zone" hidden><img id="padImg" alt=""><figcaption><span class="itx" id="padCap"></span><button type="button" class="pbtn" data-ph="pin" data-pic="zone" title="Keep the picture open while you write and move between sections">Pin</button><button type="button" class="pbtn" data-ph="x" data-pic="zone" aria-label="Close the picture">×</button></figcaption></figure>
   <div class="padbody"><aside class="padtoc" id="padToc" aria-label="Sections" hidden>
-    <div class="tochead"><input type="search" id="padQ" placeholder="Find a section" aria-label="Find a section"><button type="button" class="pbtn" id="tocFold" aria-label="Fold the list of sections away" title="Fold away">«</button></div>
+    <div class="tochead"><input type="search" id="padQ" spellcheck="false" placeholder="Find a section" aria-label="Find a section"><button type="button" class="pbtn" id="tocFold" aria-label="Fold the list of sections away" title="Fold away">«</button></div>
     <ul class="list" id="padList"></ul><p class="tocmsg" id="tocMsg" role="status"></p></aside>
   <div class="padscroll" id="padScroll"><figure class="padhero" id="padHero"><canvas id="padHeroCv" role="img" aria-label="The photo. Click a detail to go to its section."></canvas><button type="button" class="pbtn" data-ph="big" data-pic="all" title="A large view with zoom and navigation">Large</button></figure><div id="flowPre"></div><div class="padcol" id="padCol">
-    <p class="padnum"><span class="dot" id="padDot"></span><span id="padNum"></span></p><input class="padname" id="padName" type="text" maxlength="80" autocomplete="off" aria-label="Name of this section" title="Click to rename this section">
-    <textarea class="padtitle" id="padTitle" rows="1" placeholder="Untitled" aria-label="Section title"></textarea>
+    <p class="padnum"><span class="dot" id="padDot"></span><span id="padNum"></span></p><input class="padname" id="padName" type="text" spellcheck="true" maxlength="80" autocomplete="off" aria-label="Name of this section" title="Click to rename this section">
+    <textarea class="padtitle" id="padTitle" spellcheck="true" rows="1" placeholder="Untitled" aria-label="Section title"></textarea>
   </div><div id="flowPost"></div></div>
   <button type="button" id="padDown" title="The name and the story are under the photo" hidden>Write ↓</button></div>
   <div class="padfoot" id="padFoot"><button type="button" class="pbtn" id="padPrev" title="Previous section (Ctrl+Shift+Enter)"></button><span id="padWC" role="status"></span><button type="button" class="pbtn" id="padNext" title="Next section (Ctrl+Enter)"></button></div>
@@ -2221,10 +2220,8 @@ function updateHint(){
 $$('[data-tool]').forEach(b=>b.onclick=()=>{if(S.mode!=='edit')setMode('edit');S.tool=b.dataset.tool;drag=null;updateTools();});
 function setMode(m){S.mode=m;drag=null;S.reshape=null;if(S.joining){S.joining=null;S.multi=[];}if(m==='view'&&S.tool!=='select')S.tool='select';applyMode();}
 function applyMode(){
-  $('#modeEdit').setAttribute('aria-pressed',String(S.mode==='edit'));$('#modeView').setAttribute('aria-pressed',String(S.mode==='view'));
   $('#tools').hidden=S.mode==='view';updateTools();renderAll();
 }
-$('#modeEdit').dataset.mode='edit';$('#modeView').dataset.mode='view';
 $$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $('#ebUndo').onclick=()=>undo();$('#ebMove').onclick=()=>toggleReshape(null,'move');$('#ebPoints').onclick=()=>toggleReshape(null,'points');
 $('#ebErase').onclick=()=>setErase(!S.erasing);$('#ebDelPts').onclick=()=>delPts();$('#ebFit').onclick=()=>fitSel();$('#ebSimp').onclick=()=>simplifySel();$('#ebHome').onclick=()=>backToPlace();
@@ -2440,7 +2437,7 @@ function renderEditor(){
   $('#edForm').hidden=view||!(r||ph);$('#vwForm').hidden=!view||!(r||(ph&&!none));$('#edEmpty').hidden=!!r;
   $('#attrs').hidden=$('#zoneBtns').hidden=!r;$('#labelLbl').textContent=r?'Label':'Name of the photo';$('#fLabel').placeholder=r?'Short name for this detail':plainTitle();
   $('#noteLbl').textContent=r?'What do you remember?':bigName();padNote.dataset.empty=r?'Who or what is this? What happened here? How does it make you feel?':'The story of the photo: the day, the place, the occasion…';
-  $('#edEmpty').textContent=!S.regions.length&&LITE&&!isRO()?(view?'There are no details yet. To write about someone or something in the photo, choose Edit at the top and draw a detail on it.':'To write about someone or something in the photo, draw a detail on it with Box, Outline or Point.'):view?(S.regions.length?'Click a detail on the photo, or pick one from the list, to read its note.':''):LITE?'Select a detail to edit it, or draw a new one with Box, Outline or Point.':'Select a detail to edit it, or draw a new one with the Box, Ellipse, Outline, Lasso or Point tool. You can also import details from an AI model in the Data tab.';
+  $('#edEmpty').textContent=!S.regions.length&&LITE&&!isRO()?(view?'There are no details yet. To write about someone or something in the photo, choose Edit on the photo\u2019s toolbar or above the notes, and draw a detail on it.':'To write about someone or something in the photo, draw a detail on it with Box, Outline or Point.'):view?(S.regions.length?'Click a detail on the photo, or pick one from the list, to read its note.':''):LITE?'Select a detail to edit it, or draw a new one with Box, Outline or Point.':'Select a detail to edit it, or draw a new one with the Box, Ellipse, Outline, Lasso or Point tool. You can also import details from an AI model in the Data tab.';
   if(!r){if(!ph)return;
     if(view){$('#vLabel').textContent=docTitle();$('#vChips').innerHTML=`<span class="chip">${esc(bigName())}</span>`;$('#vNote').innerHTML=S.photo.note.trim()?md(S.photo.note):'<p class="muted">Nothing written about the photo yet.</p>';$('#vPos').textContent=bigName();}
     else{if($('#fLabel')!==document.activeElement)$('#fLabel').value=S.photo.label||plainTitle();edLoad(S.photo);updateWC();}
@@ -2576,6 +2573,7 @@ document.addEventListener('keydown',e=>{
     if((k==='m'||k==='M')&&S.img){e.preventDefault();$('#tMap').click();return;}
     if((k==='w'||k==='W')&&S.img&&!document.body.classList.contains('ro')){e.preventDefault();openPad();return;}
     if((k==='r'||k==='R')&&S.img){e.preventDefault();openStory();return;}
+    if((k==='t'||k==='T')&&S.img&&!document.body.classList.contains('ro')){e.preventDefault();setMode(S.mode==='edit'?'view':'edit');return;}
     if((k==='z'||k==='Z')&&S.img&&byId(S.sel)){e.preventDefault();fitZone();return;}
   }
   if(S.mode==='view'||!S.sel||!reshaping()){
@@ -4323,7 +4321,7 @@ const LITEHELP=()=>isRO()?`<p style="margin:0 0 8px">Click a number on the photo
 <p style="margin:0 0 8px"><strong>Read.</strong> Beside the photo, click a number or a name in the list to read its note. Read all shows every note in order. Choose View at the top to read without changing anything.</p>
 <p style="margin:0 0 8px"><strong>Save and share.</strong> Save puts your changes into the file itself. In Chrome and Edge it asks once where to save, and after that keeps that file up to date; other browsers put a new copy in your downloads. Send the saved file to anyone: it opens in any browser on any computer.</p>
 <p style="margin:0 0 8px"><strong>Do more.</strong> Open in the full app takes everything here to A Thousand Words Worth, which has the full tools for details, AI prompts and Word, PDF and map exports.</p>
-<table><tr><td><kbd>W</kbd></td><td>Writing pad</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save</td></tr><tr><td><kbd>Arrows</kbd></td><td>When reading, step between details</td></tr><tr><td><kbd>V</kbd> <kbd>B</kbd> <kbd>P</kbd> <kbd>O</kbd></td><td>When editing: select, box, outline, point</td></tr><tr><td><kbd>G</kbd> <kbd>S</kbd></td><td>When editing: move the selected detail, or show its points</td></tr><tr><td><kbd>Z</kbd> / <kbd>F</kbd> / <kbd>M</kbd></td><td>Fit the detail / photo full screen / line-drawing map</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo (Shift to redo)</td></tr></table>`;
+<table><tr><td><kbd>T</kbd></td><td>Switch between View and Edit</td></tr><tr><td><kbd>W</kbd></td><td>Writing pad</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save</td></tr><tr><td><kbd>Arrows</kbd></td><td>When reading, step between details</td></tr><tr><td><kbd>V</kbd> <kbd>B</kbd> <kbd>P</kbd> <kbd>O</kbd></td><td>When editing: select, box, outline, point</td></tr><tr><td><kbd>G</kbd> <kbd>S</kbd></td><td>When editing: move the selected detail, or show its points</td></tr><tr><td><kbd>Z</kbd> / <kbd>F</kbd> / <kbd>M</kbd></td><td>Fit the detail / photo full screen / line-drawing map</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo (Shift to redo)</td></tr></table>`;
 const showHelp=()=>modal({title:'How it works',html:LITE?LITEHELP():`
 <p style="margin:0 0 8px"><strong>Annotate by hand.</strong> Open a photo, pick Box, Ellipse, Outline, Lasso or Point, draw on it, then press Write (<kbd>W</kbd> or <kbd>Enter</kbd>). A zone can hold a sentence or a full essay. Use [[3]] in a note to link to zone 3. A zone you draw inside another one becomes its subzone, numbered under it as 3.1, 3.2 (inside several, it goes under the smallest). Draw a zone around others, or Shift-click several and press Group them, and they form a group, lettered A, B, with those zones as A.1, A.2. Change any of this with Inside zone and the Group tick box, or use Add subzone to put a zone under one it does not fit inside.</p>
 <p style="margin:0 0 8px"><strong>Annotate with an AI.</strong> In the Prompts tab choose a tool and what to find, copy the prompt into that tool with your photo, then paste the reply into Data &rarr; Import. Fix rough outlines with Fit to edges or Points. To get notes written for zones you drew yourself, choose "Write notes for the zones I already drew" and import with "Update existing zones by id".</p>
@@ -4352,6 +4350,7 @@ const showHelp=()=>modal({title:'How it works',html:LITE?LITEHELP():`
 <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate detail</td></tr>
 <tr><td><kbd>Shift</kbd>+click, <kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Select several details, then group them (lettered A, B)</td></tr>
 <tr><td><kbd>Ctrl</kbd>+scroll</td><td>Zoom at the pointer</td></tr>
+<tr><td><kbd>T</kbd></td><td>Switch between View and Edit. The switch is also at the left of the toolbar on the photo and at the top of the notes panel</td></tr>
 <tr><td><kbd>Z</kbd></td><td>Fit the selected detail to the window (again for the whole photo). Double-clicking a detail in the list or, in View mode, on the photo does the same</td></tr>
 <tr><td><kbd>Enter</kbd> / <kbd>Esc</kbd></td><td>Finish or cancel an outline or lasso</td></tr>
 <tr><td><kbd>Alt</kbd></td><td>While using the lasso, draw a straight segment instead of following edges</td></tr></table>
