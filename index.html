@@ -1728,7 +1728,7 @@ function modal({title,html,node,buttons}){
   return new Promise(res=>{
     $('#dlgT').textContent=title;const b=$('#dlgB');b.replaceChildren();
     if(node)b.append(node);else b.innerHTML=html||'';
-    $('#dlgF').replaceChildren(...buttons.map(x=>{const n=el('button',{class:'btn'+(x.primary?' primary':''),type:'button'},x.label);n.onclick=()=>{dlg.close();res(x.value);};return n;}));
+    $('#dlgF').replaceChildren(...buttons.map(x=>{const n=el('button',{class:'btn'+(x.primary?' primary':''),type:'button',...(x.id?{id:x.id}:{})},x.label);n.onclick=()=>{dlg.close();res(x.value);};return n;}));
     dlg.onclose=()=>{if(!dlg.open)res(null);};dlg.showModal(); /* a close event left over from a previous dialog arrives while this one is open: ignore it */
   });
 }
@@ -3293,6 +3293,147 @@ async function printHTML(html){
   setTimeout(()=>f.remove(),60000);
 }
 
+/* ---------- PDF file, built in the browser ----------
+   Printing does not hand the page a file, and a phone's share sheet needs one, so Share makes the PDF itself.
+   Each page is drawn on a canvas, so any language or emoji in a note looks as it does here; the pictures go in at full size.
+   The numbers on the picture link to their sections, and each section links back to the picture. */
+const PDF_W=612,PDF_H=792,PDF_K=2; /* US Letter in points; canvas pixels per point */
+const jpegBytes=c=>{const u=c.toDataURL('image/jpeg',.88),b=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;};
+async function pdfBlob(o){
+  const TR=zoneTree(),NM=numMap(),M=50,CW=PDF_W-2*M,K=PDF_K,links=o.links!==false;
+  const SERIF="Georgia,'Times New Roman',serif",SANS="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif",MONO="ui-monospace,Menlo,Consolas,monospace",GREY='#6f675e',TEXT='#171412';
+  const covers=[];for(const base of coversOf(o))covers.push({base,c:await annotatedCanvas(o.maxDim||2000,{...o,base,key:false})});
+  const clean=o.crops?await annotatedCanvas(o.maxDim||2000,{numbers:false}):null;
+  const pages=[],dests={};let g=null,pg=null,y=M;
+  /* a finished page becomes a JPEG at once: phones run out of canvas memory if every page waits */
+  const done=()=>{if(pg&&pg.c){pg.jpg=jpegBytes(pg.c);pg.cw=pg.c.width;pg.ch=pg.c.height;pg.c.width=pg.c.height=0;pg.c=null;}};
+  const newPage=()=>{done();const c=el('canvas');c.width=PDF_W*K;c.height=PDF_H*K;g=c.getContext('2d');g.scale(K,K);g.fillStyle='#fff';g.fillRect(0,0,PDF_W,PDF_H);pg={c,links:[],imgs:[]};pages.push(pg);y=M;};
+  const need=h=>{if(y+h>PDF_H-M&&y>M)newPage();};
+  const mark=name=>{dests[name]={p:pages.length-1,y:Math.max(0,y-8)};};
+  const link=(x,yy,w,h,to)=>{if(links&&to)pg.links.push({x,y:yy,w,h,to});};
+  const fontOf=(r,size,fam)=>`${r.i?'italic ':''}${r.b?700:400} ${r.code?size*.9:size}px ${r.code?MONO:fam}`;
+  /* break styled runs into lines, one line at a time, so a close-up beside the text can narrow the first lines */
+  const breaker=(runs,size,fam)=>{
+    const toks=[];for(const r of runs){if(r.br){toks.push({br:1});continue;}for(const t of String(r.t).split(/(\s+)/))if(t)toks.push({...r,t:/^\s+$/.test(t)?' ':t});}
+    let i=0;
+    return {more:()=>i<toks.length,next(width){
+      const line=[];let x=0;
+      while(i<toks.length&&toks[i].t===' ')i++;
+      while(i<toks.length){
+        const tk=toks[i];if(tk.br){i++;break;}
+        g.font=fontOf(tk,size,fam);const w=g.measureText(tk.t).width;
+        if(x+w>width&&tk.t!==' '){
+          if(line.length)break;
+          let k=1;while(k<tk.t.length&&g.measureText(tk.t.slice(0,k+1)).width<=width)k++;
+          line.push({...tk,t:tk.t.slice(0,k),x,w:g.measureText(tk.t.slice(0,k)).width});toks[i]={...tk,t:tk.t.slice(k)};break;
+        }
+        line.push({...tk,x,w});x+=w;i++;
+      }
+      while(line.length&&line[line.length-1].t===' ')line.pop();
+      return line;
+    }};
+  };
+  const drawLine=(line,x0,size,fam,color)=>{
+    for(const s of line){g.font=fontOf(s,size,fam);g.fillStyle=s.link?'#8a4a33':color;g.fillText(s.t,x0+s.x,y+size);
+      if(s.link){g.fillRect(x0+s.x,y+size+1.5,s.w,.6);link(x0+s.x,y,s.w,size*1.3,s.link);}}
+  };
+  /* write runs as a paragraph; wide(y) gives the width free at that height */
+  const para=(runs,{x0=M,size=11.5,fam=SERIF,color=TEXT,lh=size*1.45,wide=()=>CW-(x0-M),bar=null,first=null}={})=>{
+    const br=breaker(runs,size,fam);let n=0;
+    while(br.more()){need(lh);const top=y,line=br.next(wide(y));if(!line.length&&!br.more())break;
+      if(first&&!n++)first(top);drawLine(line,x0,size,fam,color);if(bar){g.fillStyle='#d8d1c6';g.fillRect(x0-10,top,2,lh);}y+=lh;}
+  };
+  /* a note: the app's own Markdown, read back as blocks of styled runs */
+  const noteBlocks=src=>{
+    const box=el('div');box.innerHTML=md(src);const out=[];
+    const inl=(n,st,runs)=>{for(const c of n.childNodes){
+      if(c.nodeType===3){runs.push({...st,t:c.nodeValue.replace(/\s+/g,' ')});continue;}if(c.nodeType!==1)continue;
+      const t=c.tagName,s={...st};if(t==='BR'){runs.push({br:1});continue;}
+      if(t==='STRONG'||t==='B')s.b=1;if(t==='EM'||t==='I')s.i=1;if(t==='CODE')s.code=1;
+      if(t==='A'){if(c.dataset.goto){const nm=NM.get(c.dataset.goto);if(nm)s.link=zAnchor(nm);s.i=1;}else if(/^https?:/.test(c.getAttribute('href')||''))s.link={uri:c.getAttribute('href')};}
+      inl(c,s,runs);}return runs;};
+    for(const b of box.children){const t=b.tagName;
+      if(t==='UL'||t==='OL')[...b.children].forEach((li,k)=>out.push({k:'li',mark:t==='OL'?(k+1)+'.':'•',runs:inl(li,{},[])}));
+      else if(t==='HR')out.push({k:'hr'});
+      else out.push({k:/^H\d$/.test(t)?'h':t==='BLOCKQUOTE'?'q':'p',runs:inl(b,{},[])});}
+    return out;
+  };
+  const writeNote=(src,x0,wide)=>{
+    const bl=noteBlocks(src);if(!bl.length){para([{t:'No note.',i:1}],{x0,wide,color:GREY});return;}
+    for(const b of bl){
+      if(b.k==='hr'){need(14);g.fillStyle='#e4dfd6';g.fillRect(x0,y+6,wide(y),.8);y+=14;continue;}
+      if(b.k==='h'){y+=4;need(36);para(b.runs.map(r=>({...r,b:1})),{x0,wide,size:12.5});y+=2;continue;}
+      if(b.k==='q'){para(b.runs,{x0:x0+12,wide:yy=>wide(yy)-12,color:GREY,bar:1});y+=5;continue;}
+      if(b.k==='li'){para(b.runs,{x0:x0+16,wide:yy=>wide(yy)-16,first:top=>{g.font=`400 11.5px ${SERIF}`;g.fillStyle=TEXT;g.fillText(b.mark,x0+2,top+11.5);}});y+=2;continue;}
+      para(b.runs,{x0,wide});y+=6;
+    }
+  };
+  newPage();
+  /* the picture, then the title */
+  covers.forEach(({base,c},i)=>{
+    const room=PDF_H-2*M-(i===covers.length-1?70:0),k=Math.min(CW/c.width,room/c.height),w=c.width*k,h=c.height*k;need(h);
+    const x=M+(CW-w)/2;pg.imgs.push({c,x,y,w,h});g.strokeStyle='#e4dfd6';g.lineWidth=.5;g.strokeRect(x,y,w,h);
+    if(i===covers.length-1)mark('map');
+    for(const m of c.marks)link(x+(m.x-m.w/2)*w,y+(m.y-m.h/2)*h,m.w*w,m.h*h,zAnchor(NM.get(m.r.id)));
+    y+=h+16;
+  });
+  para([{t:docTitle(),b:1}],{size:20,lh:25});
+  const meta=docMeta();if(meta)para([{t:meta}],{size:9.5,fam:SANS,color:GREY});
+  y+=12;
+  if(S.photo.note.trim()){need(40);para([{t:bigName(),b:1}],{size:15,lh:20});y+=2;writeNote(S.photo.note,M,()=>CW);y+=8;}
+  /* each detail: number, name, tags, close-up, note */
+  for(const {r,n,d} of TR){
+    const x0=M+Math.min(d,3)*16,W=PDF_W-M-x0;
+    const crop=o.crops?cropCanvas(clean,r,600):null,ck=crop?Math.min(130/crop.width,130/crop.height):0,cw=crop?crop.width*ck:0,ch=crop?crop.height*ck:0;
+    need(d?44:50+(crop?Math.min(ch,90):0));
+    g.fillStyle='#e4dfd6';g.fillRect(x0,y,W,.8);y+=10;mark(zAnchor(n));
+    const size=d?12.5:14.5;g.font=`600 9.5px ${SANS}`;const bw=Math.max(18,g.measureText(n).width+10),bh=18;
+    g.fillStyle=r.color||GREY;g.beginPath();g.roundRect?g.roundRect(x0,y,bw,bh,9):g.rect(x0,y,bw,bh);g.fill();
+    g.fillStyle='#fff';g.textAlign='center';g.fillText(n,x0+bw/2,y+12.5);g.textAlign='start';
+    let back=0;if(links){g.font=`400 8.5px ${SANS}`;const t=`↑ ${covers.length===1&&covers[0].base==='photo'?'Photo':'Map'}`;back=g.measureText(t).width;g.fillStyle=GREY;g.fillText(t,PDF_W-M-back,y+12);link(PDF_W-M-back-4,y,back+8,bh,'map');}
+    y+=(bh-size*1.3)/2;para([{t:r.label||'Untitled',b:1}],{x0:x0+bw+8,size,lh:size*1.3,wide:()=>W-bw-8-back-10});y+=3;
+    const chips=chipsOf(r).join(' · ');if(chips){para([{t:chips}],{x0,size:9,fam:SANS,color:GREY});}
+    y+=4;let wide=()=>W;
+    let cp=null,cb=0;
+    if(crop){need(ch);cp=pg;cb=y+ch+8;pg.imgs.push({c:crop,x:PDF_W-M-cw,y,w:cw,h:ch});g.strokeStyle='#e4dfd6';g.lineWidth=.5;g.strokeRect(PDF_W-M-cw,y,cw,ch);wide=yy=>pg===cp&&yy<cb?W-cw-14:W;}
+    writeNote(r.note,x0,wide);
+    if(pg===cp)y=Math.max(y,cb);
+    y+=8;
+  }
+  need(20);g.font=`400 8.5px ${SANS}`;g.fillStyle='#8a93a0';g.fillText('Made with A Thousand Words Worth',M,y+10);
+  done();
+  return pdfFile(pages,dests,docTitle());
+}
+/* write the PDF: one JPEG per page under its pictures, and links from places on a page to places in the file */
+function pdfFile(pages,dests,title){
+  const enc=new TextEncoder(),parts=[],offs=[];let off=0,nobj=3;
+  const put=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);off+=b.length;};
+  const obj=(n,body,stream)=>{offs[n]=off;put(`${n} 0 obj\n${body}\n`);if(stream){put('stream\n');put(stream);put('\nendstream\n');}put('endobj\n');};
+  const hex=s=>'<FEFF'+[...String(s)].map(c=>{let h='';for(let i=0;i<c.length;i++)h+=c.charCodeAt(i).toString(16).padStart(4,'0');return h;}).join('').toUpperCase()+'>';
+  const pid=pages.map(()=>++nobj),Y=y=>(PDF_H-y).toFixed(2);
+  put(new Uint8Array([37,80,68,70,45,49,46,52,10,37,226,227,207,211,10]));
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,`<< /Type /Pages /Kids [${pid.map(n=>n+' 0 R').join(' ')}] /Count ${pages.length} >>`);
+  obj(3,`<< /Title ${hex(title)} /Producer (A Thousand Words Worth) >>`);
+  pages.forEach((p,i)=>{
+    const ims=[{bytes:p.jpg,w:p.cw,h:p.ch,x:0,y:0,W:PDF_W,H:PDF_H},...p.imgs.map(q=>({bytes:jpegBytes(q.c),w:q.c.width,h:q.c.height,x:q.x,y:q.y,W:q.w,H:q.h}))];
+    const ids=ims.map(()=>++nobj),cid=++nobj;
+    ims.forEach((m,k)=>obj(ids[k],`<< /Type /XObject /Subtype /Image /Width ${m.w} /Height ${m.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${m.bytes.length} >>`,m.bytes));
+    const cs=ims.map((m,k)=>`q ${m.W.toFixed(2)} 0 0 ${m.H.toFixed(2)} ${m.x.toFixed(2)} ${(PDF_H-m.y-m.H).toFixed(2)} cm /I${k} Do Q`).join('\n');
+    obj(cid,`<< /Length ${enc.encode(cs).length} >>`,enc.encode(cs));
+    const an=p.links.map(l=>{
+      const rect=`/Rect [${l.x.toFixed(2)} ${Y(l.y+l.h)} ${(l.x+l.w).toFixed(2)} ${Y(l.y)}]`;
+      if(typeof l.to==='string'){const d=dests[l.to];return d?`<< /Type /Annot /Subtype /Link ${rect} /Border [0 0 0] /Dest [${pid[d.p]} 0 R /XYZ 0 ${Y(d.y)} null] >>`:'';}
+      let u='';try{u=new URL(l.to.uri).href.replace(/[^\x21-\x7e]/g,encodeURIComponent).replace(/[()\\]/g,'\\$&');}catch(e){return'';}
+      return `<< /Type /Annot /Subtype /Link ${rect} /Border [0 0 0] /A << /S /URI /URI (${u}) >> >>`;
+    }).filter(Boolean);
+    obj(pid[i],`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PDF_W} ${PDF_H}] /Resources << /XObject << ${ids.map((n,k)=>`/I${k} ${n} 0 R`).join(' ')} >> >> /Contents ${cid} 0 R${an.length?` /Annots [${an.join(' ')}]`:''} >>`);
+  });
+  const xref=off;put(`xref\n0 ${nobj+1}\n0000000000 65535 f \n`+Array.from({length:nobj},(_,i)=>String(offs[i+1]).padStart(10,'0')+' 00000 n \n').join(''));
+  put(`trailer\n<< /Size ${nobj+1} /Root 1 0 R /Info 3 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+
 /* ---------- Word (.docx), built in the browser ---------- */
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
 function crc32(a){let c=0xFFFFFFFF;for(let i=0;i<a.length;i++)c=CRC[(c^a[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
@@ -3455,7 +3596,7 @@ const FORMATS=[
 function exportForm(){
   let pref={};try{pref=JSON.parse(localStorage.getItem('tw.export')||'{}');}catch(e){}
   const f=el('form',{class:'exf'});f.onsubmit=e=>e.preventDefault();
-  f.innerHTML=`<p class="muted" style="margin:0 0 10px">Made in your browser; nothing is uploaded. The photo goes inside every file except “Details only”.</p><div class="exlist">${FORMATS.map(x=>`<label class="exopt"><input type="radio" name="fmt" value="${x.id}"><span><b>${esc(x.name)}</b><br><span class="muted">${esc(x.desc)}</span></span></label>`).join('')}</div>
+  f.innerHTML=`<p class="muted" style="margin:0 0 10px">Made in your browser; nothing is uploaded. The photo goes inside every file except “Details only”.</p><div class="exlist">${FORMATS.map(x=>`<label class="exopt"><input type="radio" name="fmt" value="${x.id}"><span><b>${esc(x.name)}</b><br><span class="muted">${esc(x.desc)}${x.id==='pdf'&&canShareType(XTYPE.pdf)?' Share… sends it as a PDF file, ready for a text message or email.':''}</span></span></label>`).join('')}</div>
 <div class="row exrow">
 <label class="row" data-o="cover" style="gap:6px">Picture at the top <select name="cover" style="width:auto"><option value="photo">Photo</option><option value="map">Line-drawing map</option><option value="both">Photo, then map</option></select></label>
 <label class="row" data-o="maptype" style="gap:6px">Type <select name="maptype" style="width:auto"><option value="svg">SVG (sharp at any size)</option><option value="png">PNG</option></select></label>
@@ -3477,35 +3618,56 @@ function exportForm(){
 async function exportDialog(){
   if(!S.img)return;closeMenus();
   const f=exportForm(),E=f.elements;
-  const sync=()=>{const x=FORMATS.find(q=>q.id===E.fmt.value);const cv=x.opts.includes('cover')&&!(x.opts.includes('embed')&&!E.embed.checked),off={outlines:cv&&E.cover.value==='map',cover:!cv,size:x.id==='map'&&E.maptype.value==='svg'};$$('[data-o]',f).forEach(n=>n.hidden=!x.opts.includes(n.dataset.o)||!!off[n.dataset.o]);$$('.exopt',f).forEach(n=>n.classList.toggle('on',n.querySelector('input').checked));const b=$('#dlgF .primary');if(b)b.textContent=x.go;};
+  const sync=()=>{const x=FORMATS.find(q=>q.id===E.fmt.value);const cv=x.opts.includes('cover')&&!(x.opts.includes('embed')&&!E.embed.checked),off={outlines:cv&&E.cover.value==='map',cover:!cv,size:x.id==='map'&&E.maptype.value==='svg'};$$('[data-o]',f).forEach(n=>n.hidden=!x.opts.includes(n.dataset.o)||!!off[n.dataset.o]);$$('.exopt',f).forEach(n=>n.classList.toggle('on',n.querySelector('input').checked));const b=$('#dlgF .primary');if(b)b.textContent=x.go;const sh=$('#exShare');if(sh)sh.hidden=!canShareType(fileType({...exportOpts(E),fmt:x.id}));};
   f.addEventListener('change',sync);
-  const p=modal({title:'Export',node:f,buttons:[{label:'Cancel',value:false},{label:'Download',value:true,primary:true}]});
+  const p=modal({title:'Export',node:f,buttons:[{label:'Cancel',value:false},{label:'Share…',value:'share',id:'exShare'},{label:'Download',value:true,primary:true}]});
   sync();
-  if(!(await p))return;
+  const v=await p;if(!v)return;
   const o=exportOpts(E);
   try{localStorage.setItem('tw.export',JSON.stringify(o));}catch(e){}
-  return exportNow(o);
+  return exportNow({...o,share:v==='share'});
 }
 const exportOpts=E=>({fmt:E.fmt.value,size:E.size.value,imgtype:E.imgtype.value,editable:E.editable.checked,crops:E.crops.checked,embed:E.embed.checked,key:E.key.checked,numbers:E.numbers.checked,outlines:E.outlines.checked,cover:E.cover.value,maptype:E.maptype.value,links:E.links.checked});
 async function exportNow(o){
   try{await runExport(o);}catch(e){await modal({title:'Export failed',html:`<p style="margin:0">${esc(e.message||String(e))}</p>`,buttons:[{label:'OK',value:true,primary:true}]});}
 }
-async function runExport(o){
-  const mx=SIZES[o.size]||2400,b=baseName();
+/* the file each format makes; PDF here is a real file (pdfBlob), for sharing, where Print… goes through the print window */
+const XTYPE={html:['-annotated.html','text/html'],doc:['-document.html','text/html'],pdf:['.pdf','application/pdf'],docx:['.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],md:['-notes.md','text/markdown'],project:['-project.json','application/json'],zones:['-details.json','application/json']};
+const fileType=o=>o.fmt==='map'?(o.maptype==='svg'?['-map.svg','image/svg+xml']:['-map.png','image/png']):o.fmt==='img'?(o.imgtype==='jpg'?['-annotated.jpg','image/jpeg']:['-annotated.png','image/png']):XTYPE[o.fmt]||null;
+async function exportFile(o){
+  const mx=SIZES[o.size]||2400,t=fileType(o);if(!t)return null;
+  let d;
   switch(o.fmt){
-    case 'html':return download(b+'-annotated.html','text/html',await shareablePage(mx,o.editable,o.cover==='photo'?'photo':'both'));
-    case 'doc':return download(b+'-document.html','text/html',await docHTML({...o,links:true,file:true,maxDim:Math.min(mx,2400)}));
-    case 'map':if(o.maptype==='svg')return download(b+'-map.svg','image/svg+xml',mapSVG({key:o.key}));
-      return download(b+'-map.png','',await canvasBlob(await annotatedCanvas(mx,{base:'map',key:o.key}),'image/png'));
-    case 'pdf':return printDoc({...o,maxDim:Math.min(mx,2400)});
-    case 'docx':return download(b+'.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document',await docxBlob({...o,maxDim:Math.min(mx,2400)}));
-    case 'md':return download(b+'-notes.md','text/markdown',await notesMarkdown({...o,maxDim:mx}));
-    case 'img':{const c=await annotatedCanvas(mx,o),jpg=o.imgtype==='jpg';return download(b+'-annotated.'+(jpg?'jpg':'png'),'',await canvasBlob(c,jpg?'image/jpeg':'image/png',.92));}
-    case 'project':return download(b+'-project.json','application/json',JSON.stringify(projectDoc(await imageDataUrl(mx))));
-    case 'zones':return download(b+'-details.json','application/json',JSON.stringify(docFor('normalized'),null,2));
-    case 'aipdf':return printHTML(await aiPacketHTML());
-    case 'api':return apiDialog();
+    case 'html':d=await shareablePage(mx,o.editable,o.cover==='photo'?'photo':'both');break;
+    case 'doc':d=await docHTML({...o,links:true,file:true,maxDim:Math.min(mx,2400)});break;
+    case 'map':d=o.maptype==='svg'?mapSVG({key:o.key}):await canvasBlob(await annotatedCanvas(mx,{base:'map',key:o.key}),'image/png');break;
+    case 'pdf':d=await pdfBlob({...o,maxDim:Math.min(mx,2400)});break;
+    case 'docx':d=await docxBlob({...o,maxDim:Math.min(mx,2400)});break;
+    case 'md':d=await notesMarkdown({...o,maxDim:mx});break;
+    case 'img':{const c=await annotatedCanvas(mx,o),jpg=o.imgtype==='jpg';d=await canvasBlob(c,jpg?'image/jpeg':'image/png',.92);break;}
+    case 'project':d=JSON.stringify(projectDoc(await imageDataUrl(mx)));break;
+    case 'zones':d=JSON.stringify(docFor('normalized'),null,2);break;
   }
+  return new File([d],baseName()+t[0],{type:t[1]});
+}
+async function runExport(o){
+  if(o.fmt==='pdf'&&!o.share)return printDoc({...o,maxDim:Math.min(SIZES[o.size]||2400,2400)});
+  if(o.fmt==='aipdf')return printHTML(await aiPacketHTML());
+  if(o.fmt==='api')return apiDialog();
+  const f=await exportFile(o);if(!f)return;
+  return o.share?shareFile(f):download(f.name,f.type,f);
+}
+/* Share: the device's own share sheet (Messages, Mail, AirDrop…). The file is handed to the app the person picks; nothing is uploaded by this page. */
+function canShareType(t){try{return !!(t&&navigator.share&&navigator.canShare&&navigator.canShare({files:[new File([''],'photo'+t[0],{type:t[1]})]}));}catch(e){return false;}}
+async function shareFile(f){
+  if(!canShareType([f.name.replace(/^.*?(\.[^.]+)$/,'$1'),f.type]))return download(f.name,f.type,f);
+  try{await navigator.share({files:[f]});return;}
+  catch(e){if(e&&e.name==='AbortError')return;if(!e||e.name!=='NotAllowedError')throw e;}
+  /* making the file took long enough that the browser no longer counts the tap: one more tap shares it */
+  const kb=f.size/1024,n=el('div'),go=el('button',{class:'btn primary',type:'button',style:'font-size:16px;padding:12px 20px'},'Share…');
+  n.innerHTML=`<p style="margin:0 0 14px">${esc(f.name)} (${kb<1024?Math.round(kb)+' KB':(kb/1024).toFixed(1)+' MB'}) is made. Tap Share to pick Messages, Mail or another app.</p>`;n.append(go);
+  go.onclick=()=>{navigator.share({files:[f]}).catch(e=>{if(e&&e.name!=='AbortError')download(f.name,f.type,f);});dlg.close();};
+  if(await modal({title:'Ready to share',node:n,buttons:[{label:'Cancel',value:null},{label:'Download instead',value:true}]}))download(f.name,f.type,f);
 }
 /* the writing pad's Export menu: one click, with the options last used in the dialog */
 $('#popEx').onclick=async e=>{
@@ -3516,10 +3678,11 @@ $('#popEx').onclick=async e=>{
 /* Share: three choices people understand; every format is one click further */
 async function shareDialog(){
   if(!S.img)return;closeMenus();
-  const ic={send:'<path d="M4 12l16-8-6 16-2-6z"/>',print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>',keep:'<path d="M12 3v12M7 10l5 5 5-5M4 19h16"/>'};
+  const ic={text:'<path d="M4 5h16v11H9l-5 4z"/>',send:'<path d="M4 12l16-8-6 16-2-6z"/>',print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>',keep:'<path d="M12 3v12M7 10l5 5 5-5M4 19h16"/>'};
   const opts=[['html','send','Send a page','One file with the photo and the story. It opens in any browser, even offline, and they can add their own memories.'],
               ['pdf','print','Print or PDF','The photo with its numbers, then each detail’s story, laid out like a book. Choose “Save as PDF” in the print window.'],
               ['project','keep','Keep a backup','Everything, to open again here or on another computer with File › Open a project.']];
+  if(canShareType(XTYPE.pdf))opts.unshift(['text','text','Text or email it','A PDF of the photo with its numbers and every story, sent with Messages, Mail or any app on this device.']);
   const E=exportForm().elements,hasMap=S.regions.some(r=>!isCluster(r));
   const node=el('div',{class:'share'});
   node.innerHTML=`<p class="muted" style="margin:0 0 14px">Made on this device. Nothing is uploaded.</p><div class="shopts">${opts.map(([f,k,t,d])=>`<button type="button" class="shopt" data-f="${f}"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${ic[k]}</svg><b>${t}</b><span>${d}</span></button>`).join('')}</div><label class="row" style="gap:6px;margin:14px 0 0;flex-wrap:nowrap"><input type="checkbox" id="shMap"${hasMap?'':' disabled'}><span>Include the numbered line drawing <span class="muted">(the outlines on white, as a key to who and what is where)</span></span></label><p style="margin:16px 0 0"><button type="button" class="linkbtn" id="shAll">All formats: Word, Markdown, the line drawing, an annotated picture, data for AI tools…</button></p>`;
@@ -3530,7 +3693,7 @@ async function shareDialog(){
   if(pick==='all')return exportDialog();
   if(!pick)return;
   const o=exportOpts(E);if(hasMap){o.cover=$('#shMap',node).checked?(o.cover==='map'?'map':'both'):'photo';let p={};try{p=JSON.parse(localStorage.getItem('tw.export')||'{}');p.cover=o.cover;localStorage.setItem('tw.export',JSON.stringify(p));}catch(e){}}
-  return exportNow({...o,fmt:pick});
+  return exportNow(pick==='text'?{...o,fmt:'pdf',share:true}:{...o,fmt:pick});
 }
 $('#exportBtn').onclick=shareDialog;$('#exDlgBtn').onclick=exportDialog;$('#readPrint').onclick=()=>printDoc({});
 
