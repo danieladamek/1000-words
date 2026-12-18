@@ -873,7 +873,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   .mbtn{padding:6px 7px}
   #openBtn{display:none}
   .top #writeBtn{position:sticky;right:0;z-index:1;box-shadow:-10px 0 12px #171412}
-  .top .mlist{position:fixed;top:52px;left:8px;right:8px;min-width:0;max-height:calc(100vh - 70px);overflow:auto}
+  .mlist.mfloat{position:fixed;top:var(--mtop,52px);left:8px;right:8px;min-width:0;max-height:calc(100dvh - var(--mtop,52px) - 16px);overflow:auto;z-index:60}
   .stage{height:58vh}
 }
 @media (pointer:coarse){.dock .btn{padding:10px 14px;font-size:14.5px}.dock{bottom:10px}}
@@ -2865,7 +2865,7 @@ document.addEventListener('keydown',e=>{
     if(e.key==='Backspace'){e.preventDefault();drag.draft.pts.pop();if(!drag.draft.pts.length)drag=null;render();return;}
   }
   const k=e.key;
-  if(k==='Escape'&&(e.defaultPrevented||menus.some(m=>!m.querySelector('.mlist').hidden))){closeMenus();return;}
+  if(k==='Escape'&&(e.defaultPrevented||menus.some(m=>!m._l.hidden))){closeMenus();return;}
   if(k==='Escape'&&pseudoFS){exitFS();return;}
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey){
     if((k==='+'||k==='=')&&S.img){e.preventDefault();$('#zIn').click();return;}
@@ -4327,7 +4327,11 @@ function padKeys(e){
 /* ---------- menus ---------- */
 const menus=$$('.menu');
 const mItems=l=>[...l.querySelectorAll('button')].filter(b=>!b.disabled&&b.offsetParent!==null);
-function closeMenus(except){menus.forEach(m=>{if(m===except)return;m.querySelector('.mbtn').setAttribute('aria-expanded','false');m.querySelector('.mlist').hidden=true;});}
+menus.forEach(m=>{m._l=m.querySelector('.mlist');});
+/* phones: the header scrolls sideways, and iPhone Safari clips anything inside a scroller, fixed or not,
+   so an open menu's list moves to <body> while it is open and goes back when it closes */
+const phoneMenus=matchMedia('(max-width:600px)');
+function closeMenus(except){menus.forEach(m=>{if(m===except)return;m.querySelector('.mbtn').setAttribute('aria-expanded','false');const l=m._l;l.hidden=true;if(l.parentNode!==m){l.classList.remove('mfloat');m.append(l);}});}
 function syncMenus(){
   const ed=S.mode==='edit';
   $$('[data-needimg]').forEach(b=>b.disabled=!S.img);
@@ -4338,12 +4342,14 @@ function syncMenus(){
   chk('modeEdit',ed);chk('modeView',!ed);chk('outlines',S.outlines);chk('spot',S.spot);
   $('#mPanel').firstChild.textContent=sideOpen()?'Hide notes panel':'Show notes panel';
 }
-function openMenu(m,focus){closeMenus(m);syncMenus();m.querySelector('.mbtn').setAttribute('aria-expanded','true');const l=m.querySelector('.mlist');l.hidden=false;if(focus){const it=mItems(l)[0];if(it)it.focus();}}
+function openMenu(m,focus){closeMenus(m);syncMenus();m.querySelector('.mbtn').setAttribute('aria-expanded','true');const l=m._l;
+  if(phoneMenus.matches){const t=m.closest('.top');l.style.setProperty('--mtop',Math.round((t?t.getBoundingClientRect().bottom:48)+4)+'px');l.classList.add('mfloat');document.body.append(l);}
+  l.hidden=false;if(focus){const it=mItems(l)[0];if(it)it.focus();}}
 menus.forEach(m=>{
-  const b=m.querySelector('.mbtn'),l=m.querySelector('.mlist');
+  const b=m.querySelector('.mbtn'),l=m._l;
   b.onclick=()=>l.hidden?openMenu(m,false):closeMenus();
   b.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();openMenu(m,true);}};
-  b.onmouseenter=()=>{if(menus.some(x=>x!==m&&!x.querySelector('.mlist').hidden))openMenu(m,false);};
+  b.onpointerenter=e=>{if(e.pointerType==='mouse'&&menus.some(x=>x!==m&&!x._l.hidden))openMenu(m,false);};
   l.onkeydown=e=>{
     const it=mItems(l),i=it.indexOf(document.activeElement);
     if(e.key==='ArrowDown'){e.preventDefault();it[(i+1)%it.length].focus();}
@@ -4354,7 +4360,7 @@ menus.forEach(m=>{
   };
   l.onclick=e=>{const it=e.target.closest('[data-cmd]');if(!it||it.disabled)return;closeMenus();b.focus();run(it.dataset.cmd);};
 });
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('.menu'))closeMenus();});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.menu,.mlist'))closeMenus();});
 const CMD={
   liteSave:()=>liteSave(),liteSaveAs:()=>liteSave(true),liteOpen:()=>liteOpen(),
   open:()=>$('#fileIn').click(),openProject:()=>$('#projIn').click(),save:saveProject,export:exportDialog,print:()=>printDoc({}),
