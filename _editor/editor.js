@@ -12,6 +12,7 @@ const btn = (label, onclick, cls = '') => el('button', { type: 'button', textCon
 const clip = (s, n = 110) => (s.length > n ? s.slice(0, n) + '…' : s);
 
 let items = [], openId = null, picked = null;   // picked: ids found by clicking in the app
+let page = 'app/index.html';                    // the page being edited
 let draft = null;                               // what is typed for openId and not saved yet
 
 // ---------- server
@@ -64,7 +65,7 @@ async function refresh() {
 
 // ---------- the list
 async function loadItems() {
-  const r = await get('wording');
+  const r = await get('wording?page=' + encodeURIComponent(page));
   if (!r.ok) { toast(r.message, true); return; }
   items = r.items;
   const sel = $('#where'), was = sel.value, counts = new Map();
@@ -123,7 +124,7 @@ function edit(id) {
 }
 async function saveItem(i, text) {
   if (text.trim() === i.text.trim()) { close(); return; }
-  const r = await post('text', { id: i.id, old: i.text, new: text });
+  const r = await post('text', { page, id: i.id, old: i.text, new: text });
   if (!r.ok) { toast(r.message, true); return; }
   openId = draft = null;
   toast('Saved.');
@@ -134,7 +135,27 @@ async function saveItem(i, text) {
 // ---------- the app in the frame
 const frame = $('#app');
 let pickOn = true, target = null;
-const reloadApp = () => { target = null; frame.contentWindow.location.reload(); };
+const address = () => '/' + page.replace(/index\.html$/, '');
+const reloadApp = () => {
+  target = null;
+  if (frame.contentWindow.location.pathname === address()) frame.contentWindow.location.reload(); else frame.src = address();
+};
+async function loadPages() {
+  const r = await get('pages');
+  if (!r.ok) { toast(r.message, true); return; }
+  $('#page').replaceChildren(...r.pages.map(p => new Option(p.name, p.page)));
+  $('#page').value = page;
+}
+/* Show another page, in the frame and in the list. */
+async function openPage(next, inFrame) {
+  page = next;
+  picked = openId = draft = null;
+  $('#page').value = page;
+  $('#q').value = '';
+  if (!inFrame) frame.src = address();
+  await loadItems();
+}
+$('#page').onchange = () => { if (leave()) openPage($('#page').value); else $('#page').value = page; };
 /* Show a saved change where it was clicked, so the open menu or dialog stays open. The file on disk is already changed. */
 function patch(old, now) {
   const t = target;
@@ -153,7 +174,7 @@ function lookUp(node, x, y) {
     : doc.caretPositionFromPoint ? { startContainer: (doc.caretPositionFromPoint(x, y) || {}).offsetNode } : null;
   let text = at && at.startContainer && at.startContainer.nodeType === 3 && node.contains(at.startContainer) ? at.startContainer : null;
   if (!text || !text.data.trim()) text = [...node.childNodes].find(n => n.nodeType === 3 && n.data.trim()) || null;
-  const region = (REGIONS.find(([s]) => node.closest(s)) || [])[1];
+  const region = page !== 'app/index.html' ? 'This page' : (REGIONS.find(([s]) => node.closest(s)) || [])[1];
   const nearby = list => { const here = list.filter(i => i.place === region); return here.length ? here : list; };
   const same = s => nearby(items.filter(i => norm(i.text) === norm(s)));
   if (text) {
@@ -170,15 +191,22 @@ function lookUp(node, x, y) {
 }
 frame.addEventListener('load', () => {
   const doc = frame.contentDocument;
+  /* a link followed in the frame leads to another page: the list goes with it */
+  const now = (frame.contentWindow.location.pathname + 'index.html').slice(1);
+  if (now !== page && [...$('#page').options].some(o => o.value === now)) openPage(now, true);
   const mine = e => pickOn && !e.metaKey && !e.ctrlKey;
   for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'dblclick', 'click']) {
     doc.addEventListener(type, e => {
+      if (type === 'click' && (e.metaKey || e.ctrlKey)) {      // follow a link here in the frame, not in a tab of its own
+        const link = e.target.closest('a[href]');
+        if (link && new URL(link.href).origin === location.origin) { e.preventDefault(); if (leave()) frame.contentWindow.location.href = link.href; }
+      }
       if (!mine(e)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       if (type !== 'click' || !leave()) return;
       const hit = lookUp(e.target.nodeType === 1 ? e.target : e.target.parentElement, e.clientX, e.clientY);
-      if (!hit.ids.length) { toast('Those words are not in the list: they may be yours, put there by the code, or an AI prompt, which is locked.'); return; }
+      if (!hit.ids.length) { toast('Those words are not in the list: they may be yours, put there by the code, an AI prompt, which is locked, or the top or foot shared by every page, which Claude changes.'); return; }
       target = hit.text;
       picked = hit.ids;
       openId = draft = null;
@@ -190,7 +218,7 @@ function setPick(on) {
   pickOn = on;
   $('#pick').setAttribute('aria-pressed', on);
   $('#pick').textContent = on ? 'Pick words: on' : 'Pick words: off';
-  $('#pickHint').textContent = on ? 'Click any words in the app. Hold Cmd and click to open menus.' : 'The app works as normal.';
+  $('#pickHint').textContent = on ? 'Click any words. Hold Cmd and click to open menus and links.' : 'The page works as normal.';
 }
 
 // ---------- publishing
@@ -257,7 +285,7 @@ const copy = t => navigator.clipboard.writeText(t).then(() => toast('Copied. Pas
 async function showChanges() {
   const s = await refresh();
   if (!s) return;
-  dialog('Unpublished changes', s.log.length ? bullets(s.log.map(c => `${c.time} ${describe(c)}`)) : say(s.changed ? 'index.html has changes that were not made in this editor.' : 'No unpublished changes.'),
+  dialog('Unpublished changes', s.log.length ? bullets(s.log.map(c => `${c.time} ${describe(c)}`)) : say(s.changed ? 'There are changes that were not made in this editor.' : 'No unpublished changes.'),
     s.changed ? btn('Discard all…', () => dialog('Discard every unpublished change?', say('This returns all the wording to the last saved version. It cannot be undone.'),
       btn('Cancel', closeDialog), btn('Discard all', async () => result(await post('discard'), 'Not discarded'), 'danger')), 'danger') : null,
     s.log.length ? btn('Copy summary for Claude', () => copy('Unpublished wording changes to 1000 Words:\n' + s.log.map(c => `- ${c.place}: “${c.old}” → “${c.new}”`).join('\n'))) : null,
@@ -283,3 +311,4 @@ $('#golive').onclick = goLive;
 addEventListener('beforeunload', e => { if (unsaved()) e.preventDefault(); });
 refresh();
 loadItems();
+loadPages();

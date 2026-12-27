@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+<channel>
+<title>Moments, from A Thousand Words Worth</title>
+<link>https://1000wordsworth.com/moments/</link>
+<description>Photos and the stories they hold.</description>
+<language>en</language>
+<!-- POSTS -->
+<item>
+<title>One Last Walk at Cape Henlopen</title>
+<link>https://1000wordsworth.com/moments/one-last-walk-at-cape-henlopen/</link>
+<guid>https://1000wordsworth.com/moments/one-last-walk-at-cape-henlopen/</guid>
+<pubDate>Sun, 27 Dec 2026 12:00:00 +0000</pubDate>
+<description>A family, a wet dog and a sailboat, at the end of an afternoon by the sea. An example made for this site: the people and the photo are invented.</description>
+</item>
+<!-- /POSTS -->
+</channel>
+</rss>

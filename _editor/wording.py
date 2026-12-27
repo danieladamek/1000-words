@@ -1,4 +1,4 @@
-"""Finds the wording in index.html, with exact source positions, and changes one piece at a time.
+"""Finds the wording in app/index.html, and in the website's own pages, with exact source positions, and changes one piece at a time.
 
 The app is one file, and it exports copies of its own source, so nothing may be marked up in the page to make it editable.
 Instead this reads the source and lists every piece of wording it can be sure about:
@@ -170,7 +170,13 @@ def prose(text):
 
 
 # ------------------------------------------------------------------ scanning
-def place(stack):
+def is_site_page(src):
+    return '<script type="application/json" id="embedded-data">' not in src
+
+
+def place(stack, site=False):
+    if site:
+        return "This page"
     names = [n for el in reversed(stack) for n in ([el["id"]] + el["cls"]) if n]
     for key, label in PLACES:
         if key in names:
@@ -191,13 +197,16 @@ def html_runs(src, a, b):
 
 
 def scan(src):
-    """Every piece of wording, in source order: {id, kind, s, e, text, place, tag?}."""
+    """Every piece of wording, in source order: {id, kind, s, e, text, place, tag?}. A page of the website has no app script."""
     items = []
 
     def add(kind, s, e, text, where, **more):
+        # the top and foot are the same on every page, so they are not changed on one page alone
+        if site and {"header", "footer"} & {el["name"] for el in stack}:
+            return
         items.append(dict({"kind": kind, "s": s, "e": e, "text": text, "place": where}, **more))
 
-    stack, pos, script = [], 0, None
+    stack, pos, script, site = [], 0, None, is_site_page(src)
     for m in TOKEN.finditer(src):
         raw = src[pos:m.start()]
         if raw.strip() and stack:
@@ -206,7 +215,7 @@ def scan(src):
             text = norm(html.unescape(src[s:e]))
             # keyboard keys, drawn letters, and the no-JavaScript notice the app replaces in shared pages are not offered
             if LETTERS.search(text) and not {"kbd", "svg", "output"} & set(names) and not any(el["id"] == "plain" for el in stack):
-                where = "Browser tab and search results" if "head" in names else place(stack)
+                where = "Browser tab and search results" if "head" in names else place(stack, site)
                 add("html", s, e, text, where)
         pos, tok = m.end(), m.group(0)
         low = tok[:8].lower()
@@ -240,12 +249,12 @@ def scan(src):
             for a in ATTR.finditer(tok):
                 if a.group(1).lower() in WORD_ATTRS and LETTERS.search(a.group(2)):
                     add("attr", m.start() + a.start(2), m.start() + a.end(2), norm(html.unescape(a.group(2))),
-                        place(stack + [el]), tag={"title": "tooltip", "placeholder": "hint in an empty box"}.get(
+                        place(stack + [el], site), tag={"title": "tooltip", "placeholder": "hint in an empty box"}.get(
                             a.group(1).lower(), "read aloud by screen readers"))
         if name not in VOID and not tok.endswith("/>"):
             stack.append(el)
-    if not script:
-        raise Problem("The app's script was not found in index.html.")
+    if not script and not site:
+        raise Problem("The app's script was not found in app/index.html.")
     for n, it in enumerate(items):
         it["id"] = n
     return items
