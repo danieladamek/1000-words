@@ -62,7 +62,7 @@ try:
     ok("<script>alert" not in page and "<b>Day" not in page and "Kate’s &lt;b&gt;Day" in page, "words can't become code")
     ok("<ul>\n<li>one</li>\n<li>two</li>\n</ul>\n<ol>\n<li>first</li>\n</ol>\n<blockquote>" in page and 'href="https://example.com/?a=1&amp;b=2"' in page, "lists, quotes and links")
     posts = moment.between(listing, "POSTS")
-    ok(posts.index(slug) < posts.index("one-last-walk") and "one-last-walk" not in moment.between(get("index.html"), "LATEST MOMENT"), "goes first in the list and on the front page")
+    ok(posts.index(slug) < posts.index("one-last-walk") and get("index.html") == before["index.html"], "goes first in the list, and leaves the front page alone")
     ok(len(xml.dom.minidom.parseString(feed.encode()).getElementsByTagName("item")) == 2, "and in the feed")
     moment.make(doc, "Changed", date=datetime.date(2027, 1, 2))
     ok(get("moments/index.html").count('<article class="tile">') == 2 and "Changed" in get("moments/index.html") and get("index.xml").count("<item>") == 2, "again replaces it, without a second copy")

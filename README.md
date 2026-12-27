@@ -46,12 +46,12 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 | Address | File | What it is |
 | --- | --- | --- |
-| `/` | `index.html` | The front page: a live example, the apps, the newest Moment |
+| `/` | `index.html` | The front page: a live example and the apps |
 | `/app/` | `app/index.html` | The app, one self-contained file |
 | `/instructions/` | `instructions/index.html` | How to use the app |
 | `/moments/` | `moments/` | The blog: photos and their stories, one folder each; the feed is `index.xml` |
 
-**A new Moment:** in the app, Share › Send a page (or Keep a backup). Then `python3 _tools/moment.py "that file.html" --about "One line for the list."` makes the post, puts it first in the list, on the front page and in the feed, and takes the location and camera details out of the photo. Commit and push to publish.
+**A new Moment:** in the app, Share › Send a page (or Keep a backup). Then `python3 _tools/moment.py "that file.html" --about "One line for the list."` makes the post, puts it first in the list and in the feed, and takes the location and camera details out of the photo. Commit and push to publish.
 
 **Tests:** serve the folder with `python3 -m http.server 8765`, then `node tests/site-test.js` (needs Playwright); `python3 tests/test_moment.py`; `python3 _editor/test_editor.py`.
 
