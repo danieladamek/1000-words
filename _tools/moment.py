@@ -5,7 +5,7 @@
   python3 _tools/moment.py story.json --about "…" --slug beach-day --date 2026-12-27
 
 The file is a page or a backup saved from the app (Share, then Send a page or Keep a backup). The post is written to
-moments/<slug>/, added to the top of the Moments page and the feed, and shown on the front page. Running it again for the same
+moments/<slug>/, added to the top of the Moments page and the feed. Running it again for the same
 slug replaces that post. Nothing is published: commit and push as usual.
 
 What a photo carries besides the picture (where it was taken, when, with what) is taken out before it is saved here.
@@ -391,27 +391,25 @@ def make(doc, about, slug=None, date=None, title=None):
         stop("There are no words in that file yet.")
     if 'id="whole"' not in sections[0]:
         sections.insert(0, '<section id="whole"></section>')
-    listing, front, feed = read("moments/index.html"), read("index.html"), read("index.xml")
+    listing, feed = read("moments/index.html"), read("index.xml")
     name = "photo." + KINDS[mime]
     where = "/moments/%s/" % slug
     fill = dict(title=esc(title), about=esc(about), slug=slug, site=SITE, date=date.isoformat(), day=day, photo=name)
     page = PAGE.format(header=between(listing, "HEADER").replace(' aria-current="page"', ' aria-current="true"'), footer=between(listing, "FOOTER"),
                        picture=picture(where + name, w, h, details, title), sections="\n".join(sections), **fill)
     tile = ('<article class="tile">\n<a href="{where}" aria-hidden="true" tabindex="-1"><img src="{where}{photo}" alt="" width="{w}" height="{h}" loading="lazy"></a>\n'
-            '<div class="tile-body">\n<h3><a href="{where}">{title}</a></h3>\n<p class="date">{day}</p>\n<p>{about}</p>\n'
-            '<p class="actions"><a href="{where}">Read</a>{more}</p>\n</div>\n</article>')
+            '<div class="tile-body">\n<h2><a href="{where}">{title}</a></h2>\n<p class="date">{day}</p>\n<p>{about}</p>\n'
+            '<p class="actions"><a href="{where}">Read</a></p>\n</div>\n</article>')
     item = ("<item>\n<title>{title}</title>\n<link>{site}{where}</link>\n<guid>{site}{where}</guid>\n<pubDate>{when}</pubDate>\n"
             "<description>{about}</description>\n</item>").format(
                 when=email.utils.format_datetime(datetime.datetime(date.year, date.month, date.day, 12, tzinfo=datetime.timezone.utc)), where=where, **fill)
-    posts = [tile.format(where=where, w=w, h=h, more="", **fill).replace("h3>", "h2>")] + entries(between(listing, "POSTS"), slug)
+    posts = [tile.format(where=where, w=w, h=h, **fill)] + entries(between(listing, "POSTS"), slug)
     out = os.path.join(ROOT, "moments", slug)
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, name), "wb") as f:
         f.write(raw)
     write("moments/%s/index.html" % slug, page)
     write("moments/index.html", between(listing, "POSTS", "\n".join(posts)))
-    write("index.html", between(front, "LATEST MOMENT", tile.format(
-        where=where, w=w, h=h, more=' <a href="/moments/">All Moments</a>', **fill)))
     write("index.xml", between(feed, "POSTS", "\n".join([item] + entries(between(feed, "POSTS"), slug))))
     return slug, len(raw)
 
@@ -419,7 +417,7 @@ def make(doc, about, slug=None, date=None, title=None):
 def main():
     ap = argparse.ArgumentParser(description="Turn a story saved from the app into a Moments post.")
     ap.add_argument("file")
-    ap.add_argument("--about", required=True, help="one or two sentences for the list, the front page and shared links")
+    ap.add_argument("--about", required=True, help="one or two sentences for the list and shared links")
     ap.add_argument("--slug", help="the end of its address; made from the title if left out")
     ap.add_argument("--title", help="use another title than the photo's")
     ap.add_argument("--date", type=datetime.date.fromisoformat, help="YYYY-MM-DD; today if left out")
