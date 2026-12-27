@@ -50,7 +50,9 @@ html:not(.js),html:not(.js) body{height:auto;overflow:auto;background:#fff;color
 <style>
 .app{height:100%;display:grid;grid-template-rows:auto 1fr;min-height:0}
 .top{display:flex;align-items:center;gap:10px;padding:7px 12px;background:#171412;color:#f6f1ea;border-bottom:1px solid #000;flex-wrap:wrap;position:relative;z-index:30}
-.brand{display:inline-flex;align-items:center;gap:10px;margin-right:10px;white-space:nowrap;color:#f6f1ea}
+.homelink{text-decoration:none}
+@media (max-width:1080px){.top .mbtn{padding-left:8px;padding-right:8px}.top .brand{margin-right:0}}
+.brand{text-decoration:none;display:inline-flex;align-items:center;gap:10px;margin-right:10px;white-space:nowrap;color:#f6f1ea}
 .wm{display:block;flex:none}
 #keepState.bad{color:#ffb4a0;font-weight:600}
 .imgname{color:#a79f95;max-width:30ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -94,8 +96,9 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
 </style>
 <div class="app" id="app">
   <header class="top">
-    <span class="brand"><svg class="bookmark" width="39" height="26" viewBox="0 0 72 48" aria-hidden="true"><use href="#bookMark"/></svg><svg class="wm" height="15" width="216" viewBox="-3 -84 1252 87" role="img" aria-label="A Thousand Words Worth"><use href="#wmA"/><use href="#wmB" x="607.1"/></svg></span>
+    <a class="brand" data-home><svg class="bookmark" width="39" height="26" viewBox="0 0 72 48" aria-hidden="true"><use href="#bookMark"/></svg><svg class="wm" height="15" width="216" viewBox="-3 -84 1252 87" role="img" aria-label="A Thousand Words Worth"><use href="#wmA"/><use href="#wmB" x="607.1"/></svg></a>
     <nav class="menubar" id="menubar" aria-label="Main menu">
+      <a class="mbtn homelink" data-home data-full>Home</a>
       <div class="menu"><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">File</button>
         <div class="mlist" role="menu" hidden>
           <button type="button" role="menuitem" data-cmd="liteSave" data-lite data-edit>Save<kbd>Ctrl+S</kbd></button>
@@ -114,6 +117,8 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <hr data-full>
           <button type="button" role="menuitem" data-cmd="closePhoto" data-full data-needown>Close photo</button>
           <button type="button" role="menuitem" data-cmd="deletePhoto" data-full data-needown class="mdanger">Delete this photo…</button>
+          <hr data-full>
+          <button type="button" role="menuitem" data-cmd="siteHome" data-full>Home page</button>
         </div></div>
       <div class="menu" data-edit><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">Edit</button>
         <div class="mlist" role="menu" hidden>
@@ -192,7 +197,6 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <button type="button" role="menuitem" data-cmd="privacy">Privacy</button>
           <hr data-full>
           <button type="button" role="menuitem" data-cmd="siteGuide" data-full>Instructions on the website ↗</button>
-          <button type="button" role="menuitem" data-cmd="siteHome" data-full>Website home page ↗</button>
         </div></div>
     </nav>
     <input type="file" id="fileIn" accept="image/*" hidden>
@@ -879,9 +883,9 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   .top{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:6px 0 6px 8px;scrollbar-width:none}
   .top::-webkit-scrollbar{display:none}
   .top>*{flex:none}
-  .brand{gap:0;margin-right:0}.brand .wm{display:none}
-  .mbtn{padding:6px 7px}
-  #openBtn{display:none}
+  .brand{gap:0;margin-right:0;padding:9px 4px 9px 0}.brand .wm{display:none}
+  .top .mbtn{padding:6px 7px}
+  #openBtn,.homelink{display:none}
   .top #writeBtn{position:sticky;right:0;z-index:1;box-shadow:-10px 0 12px #171412}
   .mlist.mfloat{position:fixed;top:var(--mtop,52px);left:8px;right:8px;min-width:0;max-height:calc(100dvh - var(--mtop,52px) - 16px);overflow:auto;z-index:60}
   .stage{height:58vh}
@@ -900,8 +904,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .wdrop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--bg))}
 .wdrop .btn.primary{font-size:17px;padding:12px 24px;border-radius:999px}
 .wlinks{display:flex;flex-wrap:wrap;gap:6px 22px}
-.wlinks button{border:0;background:none;padding:6px 0;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;cursor:pointer;font-size:15px}
-.wlinks button:hover{text-decoration-color:var(--accent)}
+.wlinks button,.wlinks a{border:0;background:none;padding:6px 0;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;cursor:pointer;font-size:15px}
+.wlinks button:hover,.wlinks a:hover{text-decoration-color:var(--accent)}
 .wpriv{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;margin:0}
 .welcome .wr{background:var(--stage);background-image:var(--dtex,none);color:#ece5db;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:clamp(28px,5vw,72px)}
 .wr .whead{color:#b3aa9f;font-size:14px;font-weight:400;margin:0}
@@ -933,11 +937,11 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 </style>
 <section class="welcome" id="welcome" aria-label="Welcome" hidden>
   <div class="wl">
-    <a class="wbrand" id="wHome" title="Website home page"><svg class="bookmark" width="96" height="64" viewBox="0 0 72 48" aria-hidden="true"><use href="#bookMark"/></svg><svg class="wm" height="64" width="206" viewBox="-3 -84 645 200" role="img" aria-label="A Thousand Words Worth"><use href="#wmA"/><use href="#wmB" y="112"/></svg></a>
+    <a class="wbrand" data-home><svg class="bookmark" width="96" height="64" viewBox="0 0 72 48" aria-hidden="true"><use href="#bookMark"/></svg><svg class="wm" height="64" width="206" viewBox="-3 -84 645 200" role="img" aria-label="A Thousand Words Worth"><use href="#wmA"/><use href="#wmB" y="112"/></svg></a>
     <h1>What story does that photo hold for you to tell?</h1>
     <p class="wsub">Give your attention to the people, places, and things you find. Write down the thoughts and feelings they give back to you.</p>
     <div class="wdrop" id="wDrop"><button type="button" class="btn primary" id="wOpen">Choose a photo</button><span class="muted">or drop one here</span></div>
-    <div class="wlinks"><button type="button" id="wProj">Open a backup or shared page</button><button type="button" id="wSample">Try it with a sample</button><button type="button" id="wHelp">How it works</button></div>
+    <div class="wlinks"><button type="button" id="wProj">Open a backup or shared page</button><button type="button" id="wSample">Try it with a sample</button><button type="button" id="wHelp">How it works</button><a data-home>Home page</a></div>
     <p class="wpriv"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>Your photos and words stay on this device. Nothing is uploaded.</p>
   </div>
   <div class="wr"><h2 class="whead" id="wHead">On this device</h2><div class="wshelf" id="wShelf"></div><p class="wfoot" id="wFoot" hidden></p></div>
@@ -4580,11 +4584,13 @@ const CMD={
   fsPhoto:()=>toggleFS($('#stage')),fsSide:()=>{showSide(true);toggleFS($('#side'));},panel:()=>showSide(!sideOpen()),wide:()=>{showSide(true);$('#wideBtn').click();},
   outlines:()=>$('#tOutline').click(),map:()=>$('#tMap').click(),snap:()=>snapOutlines(),silhouettes:()=>{showSide(true);setTab('prompts');$('#pTask').value='silhouettes';updatePromptUI();$('#pFocus').focus();},labels:()=>$('#tLabels').click(),spot:()=>$('#tSpot').click(),fit:()=>fitView(),fitZone:()=>fitZone(),
   prompts:()=>{showSide(true);setTab('prompts');},
-  copyPacket:()=>{showSide(true);setTab('prompts');setCopyStep(0);copyStepRun();},pdfPacket:()=>aiPacketPDF(),apiPacket:()=>apiDialog(),help:()=>showHelp(),privacy:()=>showPrivacy(),look:()=>lookDialog(),pAdjust:()=>openAdjust(),pSize:()=>sizeDialog(),pRotL:()=>rotPhoto(-1),pRotR:()=>rotPhoto(1),pFlipH:()=>flipPhoto(true),pFlipV:()=>flipPhoto(false),pCrop:()=>startCrop(),pAnn:()=>annStart(),siteGuide:()=>openSite('instructions/'),siteHome:()=>openSite(''),welcome:()=>showWelcome(),closePhoto:()=>closePhoto(),deletePhoto:()=>deletePhoto(KEPT.id),pSwap:()=>$('#swapIn').click(),story:()=>openStory()
+  copyPacket:()=>{showSide(true);setTab('prompts');setCopyStep(0);copyStepRun();},pdfPacket:()=>aiPacketPDF(),apiPacket:()=>apiDialog(),help:()=>showHelp(),privacy:()=>showPrivacy(),look:()=>lookDialog(),pAdjust:()=>openAdjust(),pSize:()=>sizeDialog(),pRotL:()=>rotPhoto(-1),pRotR:()=>rotPhoto(1),pFlipH:()=>flipPhoto(true),pFlipV:()=>flipPhoto(false),pCrop:()=>startCrop(),pAnn:()=>annStart(),siteGuide:()=>openSite('instructions/'),siteHome:()=>goHome(),welcome:()=>showWelcome(),closePhoto:()=>closePhoto(),deletePhoto:()=>deletePhoto(KEPT.id),pSwap:()=>$('#swapIn').click(),story:()=>openStory()
 };
 /* the website around the app, in a tab of its own so the photo stays open here. Served, the app is one folder below the front page; a downloaded copy goes to the live site */
 const siteAt=p=>/^https?:$/.test(location.protocol)?new URL('../'+p,location.href).href:SITE_URL+p,openSite=p=>open(siteAt(p),'_blank','noopener');
-$('#wHome').href=siteAt('');
+/* Home: the website's front page, in this tab. The photo is saved first, so it is in My photos on the way back. A shared page has no home */
+const goHome=()=>flushSave().then(()=>{location.href=siteAt('');});
+if(!LITE)$$('[data-home]').forEach(a=>{a.href=siteAt('');a.title='Home page';a.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();goHome();};});
 function run(c){const f=CMD[c];if(f)f();}
 const showPrivacy=()=>modal({title:'Privacy',html:LITE?`<p style="margin:0 0 8px">This page is one file. The photo and notes are inside it, nothing is uploaded, and it makes no requests to any site.</p><p style="margin:0">Changes you have not saved are also kept in this browser on this device until you save. “Open in the full app” opens 1000wordsworth.com in a new tab and passes the photo and notes to it inside your browser; they are not uploaded there either.</p>`:`<p style="margin:0 0 8px">A Thousand Words Worth runs entirely in your browser. Your photos and notes are never uploaded: there is no server, no account and no tracking, and the page makes no requests to other sites.</p><p style="margin:0 0 8px">Your photos and stories are kept in this browser's storage on this device until you delete them in My photos or clear the browser's data. Exported files are made on your device and go wherever you save or send them.</p><p class="muted" style="margin:0">The prompts, AI packets and API request files are for you to take to an AI tool yourself, together with your photo; the app never contacts one. Whatever you send there is covered by that tool's own privacy terms.</p>`,buttons:[{label:'OK',value:true,primary:true}]});
 
