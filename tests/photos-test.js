@@ -152,6 +152,7 @@ const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (
     const f = path.join(fs.mkdtempSync('/tmp/photos-'), 'page.html'); await d.saveAs(f);
     const q = await c.newPage(); await q.goto('file://' + f); await q.waitForTimeout(1200);
     t.ok(/Sent on/.test(await q.title()) && !await q.isVisible('#welcome') && !await q.isVisible('#keepState'), 'opens on its own');
+    t.ok(await q.$eval('.top .brand', e => !e.href) && !await q.isVisible('.homelink'), 'has no link home, which would lead away from unsaved words');
     await q.close();
     await p.setInputFiles('#projIn', f); await p.waitForTimeout(1200); await t.saved();
     await t.menu('welcome'); t.ok((await t.shelf()).length === 2, 'and opens in the app as a photo of its own');

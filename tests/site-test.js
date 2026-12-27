@@ -73,7 +73,7 @@ const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (
     const c = await context({ viewport: { width: 1280, height: 800 } }), p = await c.newPage(), errs = [];
     p.on('pageerror', e => errs.push(e.message));
     await p.goto(HERE + '/app/');
-    check(await p.isVisible('#welcome') && await p.getAttribute('#wHome', 'href') === HERE + '/', 'the app starts, and its logo leads to the front page');
+    check(await p.isVisible('#welcome') && await p.getAttribute('.wbrand', 'href') === HERE + '/', 'the app starts, and its logo leads to the front page');
     await p.goto(LIVE + '/#edit');
     await p.waitForSelector('#pickPage');
     check(p.url() === LIVE + '/app/', 'the old #edit address reaches the app and asks for the file');
@@ -96,7 +96,35 @@ const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (
     await c.close();
   };
 
-  await Promise.all([everyPage('desktop', { viewport: { width: 1280, height: 800 }, deviceScaleFactor: PICS ? 2 : 1 }), everyPage('phone', devices['iPhone 13']), app()]);
+  /* the way home with a photo open: it saves first, and a shared page has none */
+  const home = async (tag, opt) => {
+    const c = await context(opt), p = await c.newPage(), errs = [];
+    p.on('pageerror', e => errs.push(e.message));
+    const open = async () => { await p.goto(HERE + '/app/'); await p.waitForSelector('#list li', { state: 'attached' }); };
+    const isHome = async () => { await p.waitForURL(HERE + '/', { timeout: 8000 }).catch(() => 0); return p.url() === HERE + '/'; };
+    await open();
+    await p.setInputFiles('#fileIn', path.join(ROOT, 'instructions/shots/view.webp'));
+    await p.waitForFunction(() => document.querySelector('#welcome').hidden);
+    await p.waitForFunction(() => document.querySelector('#keepState').textContent === 'Saved');
+    const box = await p.locator('.top .brand').boundingBox();
+    if (PICS) await p.screenshot({ path: `${PICS}/${tag}-home.png` });
+    check(tag === 'phone' ? box.height >= 40 && box.width >= 40 : await p.isVisible('.homelink'), `${tag} the way home is easy to see and press`);
+    await p.evaluate(() => { document.querySelector('#photoRow').click(); const f = document.querySelector('#fLabel'); f.value = 'Typed just before leaving'; f.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('.top .brand').click(); });
+    check(await isHome(), `${tag} the logo leads home from an open photo`);
+    await open();
+    check((await p.innerText('#wShelf')).includes('Typed just before leaving') || (await p.inputValue('#fLabel')) === 'Typed just before leaving', `${tag} what was typed last is kept`);
+    if (await p.isVisible('#welcome')) await p.click('.wlinks [data-home]'); else await p.click(tag === 'phone' ? '.top .brand' : '.homelink');
+    check(await isHome(), `${tag} Home leads home`);
+    await open();
+    if (await p.isVisible('#welcome')) await p.click('.wgo');
+    await p.waitForFunction(() => document.querySelector('#welcome').hidden);
+    await p.click('#menubar .mbtn:has-text("File")'); await p.click('[data-cmd="siteHome"]');
+    check(await isHome(), `${tag} File › Home page leads home`);
+    check(!errs.length, `${tag} no errors on the way home ${errs}`);
+    await c.close();
+  };
+
+  await Promise.all([everyPage('desktop', { viewport: { width: 1280, height: 800 }, deviceScaleFactor: PICS ? 2 : 1 }), everyPage('phone', devices['iPhone 13']), app(), home('desktop', { viewport: { width: 1280, height: 800 } }), home('phone', devices['iPhone 13'])]);
   await b.close();
   console.log(failed ? `${failed} FAILED` : 'ALL PASS');
   process.exit(failed ? 1 : 0);
