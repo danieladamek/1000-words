@@ -52,7 +52,9 @@ html:not(.js),html:not(.js) body{height:auto;overflow:auto;background:#fff;color
 .top{display:flex;align-items:center;gap:10px;padding:7px 12px;background:#171412;color:#f6f1ea;border-bottom:1px solid #000;flex-wrap:wrap;position:relative;z-index:30}
 .brand{display:inline-flex;align-items:center;gap:10px;margin-right:10px;white-space:nowrap;color:#f6f1ea}
 .wm{display:block;flex:none}
+#keepState.bad{color:#ffb4a0;font-weight:600}
 .imgname{color:#a79f95;max-width:30ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:1400px){#imgName{max-width:15ch}}
 @media (max-width:1180px){#imgName{display:none}}
 .top .btn{background:transparent;color:#ece5db;border-color:#3d3530}
 .top .btn:hover{background:#2f2a26}
@@ -99,16 +101,19 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <button type="button" role="menuitem" data-cmd="liteSave" data-lite data-edit>Save<kbd>Ctrl+S</kbd></button>
           <button type="button" role="menuitem" data-cmd="liteSaveAs" data-lite data-edit>Save as…</button>
           <button type="button" role="menuitem" data-cmd="liteOpen" data-lite data-edit>Open in the full app</button>
-          <button type="button" role="menuitem" data-cmd="welcome" data-full>Welcome page</button>
-          <button type="button" role="menuitem" data-cmd="open" data-full>Open a photo or shared page…<kbd>Ctrl+O</kbd></button>
-          <button type="button" role="menuitem" data-cmd="openProject" data-full>Open a project or shared page…</button>
-          <button type="button" role="menuitem" data-cmd="closePhoto" data-full data-needimg>Close photo…</button>
-          <button type="button" role="menuitem" data-cmd="save" data-full data-needimg>Save project<kbd>Ctrl+S</kbd></button>
+          <button type="button" role="menuitem" data-cmd="welcome" data-full>My photos<kbd>Ctrl+O</kbd></button>
+          <button type="button" role="menuitem" data-cmd="open" data-full>New from a photo…</button>
+          <button type="button" role="menuitem" data-cmd="openProject" data-full>Open a backup or shared page…</button>
+          <hr data-full>
+          <button type="button" role="menuitem" data-cmd="save" data-full data-needimg>Save a backup<kbd>Ctrl+S</kbd></button>
           <button type="button" role="menuitem" data-cmd="export" data-full data-needimg>Export…<kbd>Ctrl+E</kbd></button>
           <button type="button" role="menuitem" data-cmd="print" data-needimg>Print or save as PDF…<kbd>Ctrl+P</kbd></button>
           <hr data-full>
           <button type="button" role="menuitem" data-cmd="import" data-full data-edit>Import an AI reply…</button>
           <button type="button" role="menuitem" data-cmd="clear" data-full data-edit class="mdanger">Delete all details…</button>
+          <hr data-full>
+          <button type="button" role="menuitem" data-cmd="closePhoto" data-full data-needown>Close photo</button>
+          <button type="button" role="menuitem" data-cmd="deletePhoto" data-full data-needown class="mdanger">Delete this photo…</button>
         </div></div>
       <div class="menu" data-edit><button type="button" class="mbtn" aria-haspopup="true" aria-expanded="false">Edit</button>
         <div class="mlist" role="menu" hidden>
@@ -136,6 +141,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
         <div class="mlist" role="menu" hidden>
           <button type="button" role="menuitem" data-cmd="pAdjust" data-needimg>Adjust colour…</button>
           <button type="button" role="menuitem" data-cmd="pSize" data-needimg>Adjust size…</button>
+          <button type="button" role="menuitem" data-cmd="pSwap" data-needimg>Use another copy of this photo…</button>
           <hr>
           <button type="button" role="menuitem" data-cmd="pRotL" data-needimg>Rotate left<kbd>[</kbd></button>
           <button type="button" role="menuitem" data-cmd="pRotR" data-needimg>Rotate right<kbd>]</kbd></button>
@@ -189,11 +195,12 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-b
           <button type="button" role="menuitem" data-cmd="siteHome" data-full>Website home page ↗</button>
         </div></div>
     </nav>
-    <input type="file" id="fileIn" accept="image/*,.html,.htm,.json,text/html,application/json" hidden>
+    <input type="file" id="fileIn" accept="image/*" hidden>
+    <input type="file" id="swapIn" accept="image/*" hidden>
     <input type="file" id="projIn" accept=".json,.html,.htm,application/json,text/html" hidden>
-    <span class="imgname" id="imgName"></span><span class="imgname" id="liteState" role="status" data-lite></span>
+    <span class="imgname" id="imgName"></span><span class="imgname" id="liteState" role="status" data-lite></span><span class="imgname" id="keepState" data-full></span>
     <span class="spacer"></span>
-    <button class="btn tb" id="openBtn" type="button" data-edit data-full title="Open a photo, a shared page or a project (Ctrl+O)">Open</button>
+    <button class="btn tb" id="openBtn" type="button" data-edit data-full title="Every photo kept in this browser, and where to start or open another (Ctrl+O)">My photos</button>
     <button class="btn" id="storyBtn" type="button" title="Read the whole story beside the photo (R)">Story</button>
     <button class="btn" id="exportBtn" type="button" data-full title="Send a page, print or PDF, or keep a backup (Ctrl+E for every format)">Share</button>
     <button class="btn" id="liteOpen" type="button" data-lite data-edit title="Continue in A Thousand Words Worth, with every detail, AI and export tool. Nothing is uploaded">Open in the full app</button>
@@ -897,16 +904,32 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .wlinks button:hover{text-decoration-color:var(--accent)}
 .wpriv{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;margin:0}
 .welcome .wr{background:var(--stage);background-image:var(--dtex,none);color:#ece5db;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:clamp(28px,5vw,72px)}
-.wr .whead{color:#b3aa9f;font-size:14px;margin:0}
+.wr .whead{color:#b3aa9f;font-size:14px;font-weight:400;margin:0}
 .wshelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px}
-.wcard{display:flex;flex-direction:column;text-align:left;border:0;padding:0;border-radius:12px;overflow:hidden;background:#221e1b;color:#ece5db;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.4)}
-.wcard img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#2a2521}
-.wcard span{padding:12px 14px;font-size:13px;color:#a79f95}
-.wcard b{display:block;font-family:var(--serif);font-size:17px;font-weight:600;color:#f6f1ea;margin-bottom:2px}
-.wcard.new{background:none;border:2px dashed #4a423c;box-shadow:none;align-items:center;justify-content:center;min-height:180px;color:#b3aa9f;font-size:15px}
+.wcard{position:relative;display:flex;flex-direction:column;text-align:left;border:0;padding:0;border-radius:12px;overflow:hidden;background:#221e1b;color:#ece5db;box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.wgo{display:flex;flex-direction:column;flex:1;text-align:left;border:0;padding:0;background:none;color:inherit;cursor:pointer;min-width:0}
+.wgo:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.wcard img,.wnopic{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#2a2521}
+.wgo>span:last-child{padding:12px 14px;font-size:13px;line-height:1.5;color:#b3aa9f;overflow-wrap:anywhere}
+.wcard b{display:block;font-family:var(--serif);font-size:17px;line-height:1.3;font-weight:600;color:#f6f1ea;margin-bottom:2px}
+.wcard i{display:block;font-style:normal}
+.wcard i.ask{color:#e9b49b}
+.wcard .wnow{position:absolute;left:10px;top:10px;padding:3px 10px;border-radius:999px;background:var(--accent);color:#fff;font-size:12.5px;font-weight:600;pointer-events:none}
+.wdel{position:absolute;right:8px;top:8px;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(23,20,18,.72);color:#f6f1ea;cursor:pointer}
+.wdel:hover{background:var(--danger);color:#fff}
+.wdel:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.wfoot{color:#b3aa9f;font-size:14px;line-height:1.5;margin:0;max-width:60ch}
+.wcard.new{cursor:pointer;background:none;border:2px dashed #4a423c;box-shadow:none;align-items:center;justify-content:center;min-height:180px;color:#b3aa9f;font-size:15px}
 .wcard:hover{outline:2px solid var(--accent);outline-offset:2px}
 .wcard:focus-visible{outline:2px solid #fff;outline-offset:2px}
-@media (max-width:820px){.welcome{grid-template-columns:minmax(0,1fr);overflow:auto}.welcome .wr{padding-bottom:40px}}
+/* with photos on the shelf, the shelf leads: the greeting steps back, and on a phone it comes after */
+.welcome .wr{justify-content:flex-start;overflow:auto}
+.welcome .wr:before,.welcome .wr:after{content:"";margin:auto}
+.welcome.has{grid-template-columns:minmax(320px,.62fr) minmax(0,1.38fr)}
+.welcome.has .wl{padding:clamp(28px,3.4vw,60px)}
+.welcome.has h1{font-size:clamp(28px,2.7vw,40px)}
+.welcome.has .whead{font-family:var(--serif);font-size:26px;font-weight:600;color:#f6f1ea}
+@media (max-width:820px){.welcome,.welcome.has{grid-template-columns:minmax(0,1fr);overflow:auto}.welcome .wr{overflow:visible;padding-bottom:40px}.welcome.has .wr{order:-1;padding:22px 18px 28px}.welcome.has .wshelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.welcome.has .wcard.new{min-height:64px;grid-column:1/-1}.welcome.has .wgo>span:last-child{padding:10px 11px}}
 </style>
 <section class="welcome" id="welcome" aria-label="Welcome" hidden>
   <div class="wl">
@@ -914,10 +937,10 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     <h1>What story does that photo hold for you to tell?</h1>
     <p class="wsub">Give your attention to the people, places, and things you find. Write down the thoughts and feelings they give back to you.</p>
     <div class="wdrop" id="wDrop"><button type="button" class="btn primary" id="wOpen">Choose a photo</button><span class="muted">or drop one here</span></div>
-    <div class="wlinks"><button type="button" id="wProj">Open a saved story or shared page</button><button type="button" id="wSample">Try it with a sample</button><button type="button" id="wHelp">How it works</button></div>
+    <div class="wlinks"><button type="button" id="wProj">Open a backup or shared page</button><button type="button" id="wSample">Try it with a sample</button><button type="button" id="wHelp">How it works</button></div>
     <p class="wpriv"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>Your photos and words stay on this device. Nothing is uploaded.</p>
   </div>
-  <div class="wr"><p class="whead">On this device</p><div class="wshelf" id="wShelf"></div></div>
+  <div class="wr"><h2 class="whead" id="wHead">On this device</h2><div class="wshelf" id="wShelf"></div><p class="wfoot" id="wFoot" hidden></p></div>
 </section>
 
 <style>
@@ -1731,7 +1754,7 @@ function modal({title,html,node,buttons}){
   return new Promise(res=>{
     $('#dlgT').textContent=title;const b=$('#dlgB');b.replaceChildren();
     if(node)b.append(node);else b.innerHTML=html||'';
-    $('#dlgF').replaceChildren(...buttons.map(x=>{const n=el('button',{class:'btn'+(x.primary?' primary':''),type:'button',...(x.id?{id:x.id}:{})},x.label);n.onclick=()=>{dlg.close();res(x.value);};return n;}));
+    $('#dlgF').replaceChildren(...buttons.map(x=>{const n=el('button',{class:'btn'+(x.primary?' primary':'')+(x.danger?' danger':''),type:'button',...(x.id?{id:x.id}:{})},x.label);n.onclick=()=>{dlg.close();res(x.value);};return n;}));
     dlg.onclose=()=>{if(!dlg.open)res(null);};dlg.showModal(); /* a close event left over from a previous dialog arrives while this one is open: ignore it */
   });
 }
@@ -1746,25 +1769,37 @@ function dataUrlToBlob(u){const m=u.match(/^data:([^,]*?)(;base64)?,(.*)$/s);if(
 
 async function setImage(url,name,blob,sample){
   const im=await loadHTMLImage(url);
-  dropImgs();if(CROP.on)endCrop();if(ADJ.on)closeAdjust(false);if(ANN.on)annClose();
+  const old=S.img;dropImgs();if(CROP.on)endCrop();if(ADJ.on)closeAdjust(false);if(ANN.on)annClose();
+  /* only the open photo stays in memory: let the one before it go once nothing on screen uses it */
+  if(old&&old.blobUrl)setTimeout(()=>URL.revokeObjectURL(old.blobUrl),3000);
   S.img=regImg({url,name:name||'image',w:im.naturalWidth,h:im.naturalHeight,blob:blob||null,blobUrl:blob?url:null});
   S.sample=!!sample;photo.src=url;ED.id=null;if(!sample)hideWelcome();
   canvas.hidden=false;fitView();renderAll();updatePromptUI();
 }
+/* a photo always starts a story of its own; what was open stays in My photos */
 async function openFile(file){
-  if(LITE)return;
-  if(file&&(/\.(html?|json)$/i.test(file.name)||/^(text\/html|application\/json)/.test(file.type))){await openProjFile(file);return;}
-  if(!file||!/^image\//.test(file.type)){setStatus('#impStatus','That file is not an image.','err');return;}
-  /* check that it opens before anything is replaced */
+  if(LITE||!file)return;
+  if(/\.(html?|json)$/i.test(file.name)||/^(text\/html|application\/json)/.test(file.type)){await openProjFile(file);return;}
+  const url=await photoUrl(file);if(!url)return;
+  const ok=await swapPhoto(async()=>{setPhoto();S.regions=[];freshStart();await setImage(url,file.name,file,false);});
+  if(!ok){URL.revokeObjectURL(url);return;}
+  startMode();await flushSave();
+}
+/* check that a file opens as a photo before anything is changed */
+async function photoUrl(file){
   const url=URL.createObjectURL(file);
-  try{await loadHTMLImage(url);}catch(e){URL.revokeObjectURL(url);await modal({title:'Could not open that photo',html:'<p style="margin:0">This browser cannot read the file. Try a JPEG or PNG copy. What you had open is unchanged.</p>',buttons:[{label:'OK',value:true,primary:true}]});return;}
-  if(hasWork()){
-    const keep=await modal({title:'Open a new image?',html:'<p style="margin:0">You have details or notes on the current photo. Details use positions relative to the image, so you can keep everything for a new version of the same photo, or start fresh.</p>',buttons:[{label:'Cancel',value:null},{label:'Start fresh',value:'fresh'},{label:'Keep my work',value:'keep',primary:true}]});
-    if(!keep){URL.revokeObjectURL(url);return;}
-    if(keep==='fresh'){setPhoto();S.regions=[];S.sel=null;S.hist=[];S.fut=[];}
-  }else{setPhoto();S.regions=[];S.sel=null;S.hist=[];S.fut=[];}
-  await setImage(url,file.name,file,false);
-  S.mode=S.regions.length?'view':'edit';S.reshape=null;applyMode();scheduleSave();
+  try{if(!/^image\//.test(file.type))throw 0;await loadHTMLImage(url);return url;}
+  catch(e){URL.revokeObjectURL(url);await modal({title:'Could not open that photo',html:'<p style="margin:0">This browser cannot read the file as a photo. Try a JPEG or PNG copy. What you had open is unchanged.</p>',buttons:[{label:'OK',value:true,primary:true}]});return null;}
+}
+function freshStart(){S.sel=null;S.multi=[];S.joining=null;S.ptSel=[];S.reshape=null;S.hist=[];S.fut=[];lastKey='';}
+function startMode(){S.mode=S.regions.length?'view':'edit';S.reshape=null;applyMode();}
+/* a better scan or another size of the same photo: details and notes stay, and Undo brings the first copy back */
+async function useOtherCopy(file){
+  if(!file||!S.img)return;const url=await photoUrl(file);if(!url)return;
+  await photoEdit(async()=>{
+    const im=await loadHTMLImage(url),o=regImg({url,name:file.name,w:im.naturalWidth,h:im.naturalHeight,blob:file,blobUrl:url});
+    mutate(()=>showImg(o));renderAll();$('#hint').textContent='The photo is replaced; your details and notes are as they were. Undo (Ctrl+Z) takes it back.';
+  });
 }
 
 /* ---------- zoom ---------- */
@@ -2696,8 +2731,9 @@ $('#ebFlip').onclick=()=>flipSel();$('#ebJoin').onclick=()=>startJoin();$('#ebJo
 $('#tOutline').onclick=()=>{S.outlines=!S.outlines;$('#tOutline').setAttribute('aria-pressed',String(S.outlines));render();};
 $('#tSpot').onclick=()=>{S.spot=!S.spot;$('#tSpot').setAttribute('aria-pressed',String(S.spot));render();};
 $('#tLabels').onclick=()=>{S.labels=(S.labels+1)%3;$('#tLabels').textContent='Labels: '+['off','numbers','names'][S.labels];render();};
-$('#openBtn').onclick=()=>$('#fileIn').click();
+$('#openBtn').onclick=()=>showWelcome();
 $('#fileIn').onchange=e=>{openFile(e.target.files[0]);e.target.value='';};
+$('#swapIn').onchange=e=>{const f=e.target.files[0];e.target.value='';useOtherCopy(f);};
 
 /* ---------- side panel: tabs ---------- */
 function setTab(t){
@@ -2842,7 +2878,7 @@ document.addEventListener('keydown',e=>{
     if(k==='s'&&!e.shiftKey&&S.img){e.preventDefault();saveProject();return;}
     if(k==='e'&&!e.shiftKey&&S.img){e.preventDefault();exportDialog();return;}
     if(k==='p'&&!e.shiftKey&&S.img){e.preventDefault();printDoc({});return;}
-    if(k==='o'&&!e.shiftKey&&!ro){e.preventDefault();$('#fileIn').click();return;}
+    if(k==='o'&&!e.shiftKey&&!ro){e.preventDefault();showWelcome();return;}
     if(S.img&&!padOpen()&&!typing&&(k==='='||k==='+')){e.preventDefault();$('#zIn').click();return;}
     if(S.img&&!padOpen()&&!typing&&(k==='-'||k==='_')){e.preventDefault();$('#zOut').click();return;}
     if(S.img&&!padOpen()&&!typing&&k==='0'){e.preventDefault();fitView();return;}
@@ -3095,7 +3131,7 @@ function setStatus(sel,msg,kind){const n=$(sel);n.textContent=msg;n.className='s
 async function doImport(text){
   try{
     const obj=extractJSON(text);
-    if(obj&&obj.image&&typeof obj.image.dataUrl==='string'){await loadProject(obj);setStatus('#impStatus','Loaded the project, including its image.','ok');return;}
+    if(obj&&obj.image&&typeof obj.image.dataUrl==='string'){if(await openDoc(obj))setStatus('#impStatus','Opened it with its photo, as a story of its own.','ok');return;}
     const parsed=parseAnnotations(text,S.img?{w:S.img.w,h:S.img.h}:null);
     if(!parsed.regions.length&&!(parsed.meta.photo&&typeof parsed.meta.photo==='object'&&(parsed.meta.photo.title||parsed.meta.photo.note)))throw new Error('No usable regions in that JSON.');
     const how=$('#impMode').value;
@@ -3111,10 +3147,11 @@ $('#impBtn').onclick=()=>doImport($('#impText').value);
 $('#impFileBtn').onclick=()=>$('#impFile').click();
 $('#impFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)doImport(await f.text());};
 async function loadProject(obj){
-  const blob=dataUrlToBlob(obj.image.dataUrl);
-  await setImage(URL.createObjectURL(blob),obj.image.name||'image',blob,false);
-  const p=parseAnnotations(JSON.stringify(obj),{w:S.img.w,h:S.img.h});
-  setPhoto();S.regions=[];S.hist=[];S.fut=[];S.sel=null;applyImport(p,'add',true);S.hist=[];S.fut=[];renderAll();
+  /* read all of it before anything is replaced */
+  const blob=dataUrlToBlob(obj.image.dataUrl),url=URL.createObjectURL(blob),im=await loadHTMLImage(url);
+  const p=parseAnnotations(JSON.stringify(obj),{w:im.naturalWidth,h:im.naturalHeight});
+  await setImage(url,obj.image.name||'image',blob,false);
+  setPhoto();S.regions=[];freshStart();applyImport(p,'add',true);S.hist=[];S.fut=[];renderAll();
 }
 
 /* ---------- export ---------- */
@@ -3147,7 +3184,7 @@ async function imageDataUrl(maxDim){
 }
 $('#exProject').onclick=async()=>{
   if(!S.img)return;const d=docFor('normalized');d.image.dataUrl=await imageDataUrl(2600);
-  showOut(baseName()+'-project.json','application/json',JSON.stringify(d),'Re-import this file in the Import box to restore the photo and details.');
+  showOut(baseName()+'-backup.json','application/json',JSON.stringify(d),'Re-import this file in the Import box to restore the photo and details.');
 };
 $('#exHtml').onclick=async()=>{
   if(!S.img)return;
@@ -3579,9 +3616,13 @@ async function shareablePage(maxDim,editable,cover){
   let plain='';try{plain=await plainCopy(!!editable,cover);}catch(e){}
   return SRC_HTML.replace(/<title>[^<]*<\/title>/,()=>`<title>${esc(docTitle())}</title>`).replace(/(<div id="plain">)[\s\S]*?(<\/div><!--\/plain-->)/,(m,a,b)=>plain?a+plain+b:m).replace(/(<script type="application\/json" id="embedded-data">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b).replace(/\n?<script type="application\/json" id="sample-data">[\s\S]*?<\/script>/,'');
 }
+/* a backup is a project file at the photo's full size. True when the file was made */
 async function saveProject(){
-  if(!S.img)return;
-  download(baseName()+'-project.json','application/json',JSON.stringify(projectDoc(await imageDataUrl(Infinity))));
+  if(!S.img)return false;
+  await flushSave();const t=Date.now();
+  try{download(baseName()+'-backup.json','application/json',JSON.stringify(projectDoc(await imageDataUrl(Infinity))));}
+  catch(e){await modal({title:'The backup was not saved',html:`<p style="margin:0">${esc(e&&e.message||e)}. Nothing was changed or closed.</p>`,buttons:[{label:'OK',value:true,primary:true}]});return false;}
+  await markBacked(t);return true;
 }
 const FORMATS=[
   {id:'html',name:'Standalone page (.html)',desc:'One file with the photo and notes in a simple viewer and writing pad. Anyone can open it offline, add to it, save it and send it on, or open it in the full app with one click.',opts:['size','editable'],go:'Download'},
@@ -3591,7 +3632,7 @@ const FORMATS=[
   {id:'md',name:'Markdown (.md)',desc:'Every note under its marker’s heading, for notes apps and websites.',opts:['embed','cover','numbers','outlines'],go:'Download'},
   {id:'map',name:'People and object map (.svg or .png)',desc:'Only the outlines: each detail as a numbered silhouette, like the key beside a group portrait.',opts:['maptype','size','key'],go:'Download'},
   {id:'img',name:'Annotated picture (.png or .jpg)',desc:'The photo with the marker numbers drawn in, and the detail outlines if you want them.',opts:['size','imgtype','numbers','outlines','key'],go:'Download'},
-  {id:'project',name:'Project file (.json)',desc:'Photo, details and notes, to open again later with File › Open a project.',opts:['size'],go:'Download'},
+  {id:'project',name:'Backup (.json)',desc:'Photo, details and notes, to open again later with File › Open a backup or shared page.',opts:['size'],go:'Download'},
   {id:'zones',name:'Details only (.json)',desc:'No photo: the details and notes in the photo-annotations/1 format, for AI tools and scripts.',opts:[],go:'Download'},
   {id:'aipdf',name:'AI packet (PDF)',desc:'The prompt from the Prompts tab on page 1 and the photo on page 2: one file to upload to Claude, ChatGPT or Gemini. Choose “Save as PDF”.',opts:[],go:'Print…'},
   {id:'api',name:'API request (.json)',desc:'A ready-to-send request for a model’s API with the photo inside, for developers. Its response imports straight back.',opts:[],go:'Next…'}
@@ -3635,7 +3676,7 @@ async function exportNow(o){
   try{await runExport(o);}catch(e){await modal({title:'Export failed',html:`<p style="margin:0">${esc(e.message||String(e))}</p>`,buttons:[{label:'OK',value:true,primary:true}]});}
 }
 /* the file each format makes; PDF here is a real file (pdfBlob), for sharing, where Print… goes through the print window */
-const XTYPE={html:['-annotated.html','text/html'],doc:['-document.html','text/html'],pdf:['.pdf','application/pdf'],docx:['.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],md:['-notes.md','text/markdown'],project:['-project.json','application/json'],zones:['-details.json','application/json']};
+const XTYPE={html:['-annotated.html','text/html'],doc:['-document.html','text/html'],pdf:['.pdf','application/pdf'],docx:['.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],md:['-notes.md','text/markdown'],project:['-backup.json','application/json'],zones:['-details.json','application/json']};
 const fileType=o=>o.fmt==='map'?(o.maptype==='svg'?['-map.svg','image/svg+xml']:['-map.png','image/png']):o.fmt==='img'?(o.imgtype==='jpg'?['-annotated.jpg','image/jpeg']:['-annotated.png','image/png']):XTYPE[o.fmt]||null;
 async function exportFile(o){
   const mx=SIZES[o.size]||2400,t=fileType(o);if(!t)return null;
@@ -3684,7 +3725,7 @@ async function shareDialog(){
   const ic={text:'<path d="M4 5h16v11H9l-5 4z"/>',send:'<path d="M4 12l16-8-6 16-2-6z"/>',print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>',keep:'<path d="M12 3v12M7 10l5 5 5-5M4 19h16"/>'};
   const opts=[['html','send','Send a page','One file with the photo and the story. It opens in any browser, even offline, and they can add their own memories.'],
               ['pdf','print','Print or PDF','The photo with its numbers, then each detail’s story, laid out like a book. Choose “Save as PDF” in the print window.'],
-              ['project','keep','Keep a backup','Everything, to open again here or on another computer with File › Open a project.']];
+              ['project','keep','Keep a backup','Everything, to open again here or on another computer with File › Open a backup or shared page.']];
   if(canShareType(XTYPE.pdf))opts.unshift(['text','text','Text or email it','A PDF of the photo with its numbers and every story, sent with Messages, Mail or any app on this device.']);
   const E=exportForm().elements,hasMap=S.regions.some(r=>!isCluster(r));
   const node=el('div',{class:'share'});
@@ -3696,17 +3737,15 @@ async function shareDialog(){
   if(pick==='all')return exportDialog();
   if(!pick)return;
   const o=exportOpts(E);if(hasMap){o.cover=$('#shMap',node).checked?(o.cover==='map'?'map':'both'):'photo';let p={};try{p=JSON.parse(localStorage.getItem('tw.export')||'{}');p.cover=o.cover;localStorage.setItem('tw.export',JSON.stringify(p));}catch(e){}}
+  if(pick==='project')return saveProject();
   return exportNow(pick==='text'?{...o,fmt:'pdf',share:true}:{...o,fmt:pick});
 }
 $('#exportBtn').onclick=shareDialog;$('#exDlgBtn').onclick=exportDialog;$('#readPrint').onclick=()=>printDoc({});
 
 /* ---------- open a project or shared page ---------- */
 async function openDoc(obj){
-  if(hasWork()){
-    const v=await modal({title:'Open this project?',html:`<p style="margin:0">It replaces the photo, details and notes you have open now (${esc(S.img.name)}, ${zoneCount()}).</p>`,buttons:[{label:'Cancel',value:null},{label:'Save mine first, then open',value:'save'},{label:'Open',value:'open',primary:true}]});
-    if(!v)return false;if(v==='save')await saveProject();
-  }
-  await loadProject(obj);S.mode=S.regions.length?'view':'edit';S.reshape=null;applyMode();scheduleSave();return true;
+  if(!(await swapPhoto(()=>loadProject(obj))))return false;
+  startMode();await flushSave();return true;
 }
 /* iPhones and iPads can grey out a file they do not match to a listed type, so there any file may be picked; what is in it is checked below */
 if(/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1))$('#projIn').removeAttribute('accept');
@@ -3724,11 +3763,12 @@ async function askEdit(){
 addEventListener('hashchange',()=>askEdit());
 async function openProjFile(f){
   if(dlg.open)dlg.close();
+  if(/^image\//.test(f.type)){await openFile(f);return true;}
   const text=await f.text();
   try{
     let obj=null;const m=text.match(/<script type="application\/json" id="embedded-data">([\s\S]*?)<\/script>/);
     if(m&&m[1].trim())obj=JSON.parse(m[1]);else if(!m)obj=extractJSON(text);
-    if(!obj||!obj.image||typeof obj.image.dataUrl!=='string')throw new Error('That file has no photo in it. Open a project file or a shared page saved from this app, or import details in the Data tab.');
+    if(!obj||!obj.image||typeof obj.image.dataUrl!=='string')throw new Error('That file has no photo in it. Open a backup or a shared page saved from this app, or import details in the Data tab.');
     return await openDoc(obj);
   }catch(err){await modal({title:'Could not open that file',html:`<p style="margin:0">${esc(err.message)}</p>`,buttons:[{label:'OK',value:true,primary:true}]});return false;}
 }
@@ -3768,7 +3808,7 @@ async function liteSave(ask){
    Nothing is uploaded. If the two cannot talk, the saved file still opens there with File > Open. */
 function liteOpen(){
   if(!S.img)return;const w=open(APP_URL+'#open','_blank');
-  const help=why=>modal({title:'Open it in the full app',html:`<p style="margin:0 0 8px">${why}</p><p style="margin:0">Save this page, go to <a href="${APP_URL}" target="_blank" rel="noopener">1000wordsworth.com</a> and choose File › Open a project or shared page.</p>`,buttons:[{label:'OK',value:true,primary:true}]});
+  const help=why=>modal({title:'Open it in the full app',html:`<p style="margin:0 0 8px">${why}</p><p style="margin:0">Save this page, go to <a href="${APP_URL}" target="_blank" rel="noopener">1000wordsworth.com</a> and choose File › Open a backup or shared page.</p>`,buttons:[{label:'OK',value:true,primary:true}]});
   if(!w){help('Your browser stopped the new tab from opening.');return;}
   const org=new URL(APP_URL).origin;let done=false;
   const on=async e=>{if(e.source!==w||e.origin!==org||!e.data)return;
@@ -4500,6 +4540,7 @@ const phoneMenus=matchMedia('(max-width:600px)');
 function closeMenus(except){menus.forEach(m=>{if(m===except)return;m.querySelector('.mbtn').setAttribute('aria-expanded','false');const l=m._l;l.hidden=true;if(l.parentNode!==m){l.classList.remove('mfloat');m.append(l);}});}
 function syncMenus(){
   const ed=S.mode==='edit';
+  $$('[data-needown]').forEach(b=>b.disabled=!S.img||S.sample);
   $$('[data-needimg]').forEach(b=>b.disabled=!S.img);
   {const r=byId(S.sel),pts=ed&&!!r&&canReshape()&&r.shape.type==='polygon'&&!r.template;
    $$('[data-needpoly]').forEach(b=>b.disabled=!pts);$$('[data-needpts]').forEach(b=>b.disabled=!(pts&&reshaping()&&S.rsKind==='points'));
@@ -4539,13 +4580,13 @@ const CMD={
   fsPhoto:()=>toggleFS($('#stage')),fsSide:()=>{showSide(true);toggleFS($('#side'));},panel:()=>showSide(!sideOpen()),wide:()=>{showSide(true);$('#wideBtn').click();},
   outlines:()=>$('#tOutline').click(),map:()=>$('#tMap').click(),snap:()=>snapOutlines(),silhouettes:()=>{showSide(true);setTab('prompts');$('#pTask').value='silhouettes';updatePromptUI();$('#pFocus').focus();},labels:()=>$('#tLabels').click(),spot:()=>$('#tSpot').click(),fit:()=>fitView(),fitZone:()=>fitZone(),
   prompts:()=>{showSide(true);setTab('prompts');},
-  copyPacket:()=>{showSide(true);setTab('prompts');setCopyStep(0);copyStepRun();},pdfPacket:()=>aiPacketPDF(),apiPacket:()=>apiDialog(),help:()=>showHelp(),privacy:()=>showPrivacy(),look:()=>lookDialog(),pAdjust:()=>openAdjust(),pSize:()=>sizeDialog(),pRotL:()=>rotPhoto(-1),pRotR:()=>rotPhoto(1),pFlipH:()=>flipPhoto(true),pFlipV:()=>flipPhoto(false),pCrop:()=>startCrop(),pAnn:()=>annStart(),siteGuide:()=>openSite('instructions/'),siteHome:()=>openSite(''),welcome:()=>showWelcome(),closePhoto:()=>closePhoto(),story:()=>openStory()
+  copyPacket:()=>{showSide(true);setTab('prompts');setCopyStep(0);copyStepRun();},pdfPacket:()=>aiPacketPDF(),apiPacket:()=>apiDialog(),help:()=>showHelp(),privacy:()=>showPrivacy(),look:()=>lookDialog(),pAdjust:()=>openAdjust(),pSize:()=>sizeDialog(),pRotL:()=>rotPhoto(-1),pRotR:()=>rotPhoto(1),pFlipH:()=>flipPhoto(true),pFlipV:()=>flipPhoto(false),pCrop:()=>startCrop(),pAnn:()=>annStart(),siteGuide:()=>openSite('instructions/'),siteHome:()=>openSite(''),welcome:()=>showWelcome(),closePhoto:()=>closePhoto(),deletePhoto:()=>deletePhoto(KEPT.id),pSwap:()=>$('#swapIn').click(),story:()=>openStory()
 };
 /* the website around the app, in a tab of its own so the photo stays open here. Served, the app is one folder below the front page; a downloaded copy goes to the live site */
 const siteAt=p=>/^https?:$/.test(location.protocol)?new URL('../'+p,location.href).href:SITE_URL+p,openSite=p=>open(siteAt(p),'_blank','noopener');
 $('#wHome').href=siteAt('');
 function run(c){const f=CMD[c];if(f)f();}
-const showPrivacy=()=>modal({title:'Privacy',html:LITE?`<p style="margin:0 0 8px">This page is one file. The photo and notes are inside it, nothing is uploaded, and it makes no requests to any site.</p><p style="margin:0">Changes you have not saved are also kept in this browser on this device until you save. “Open in the full app” opens 1000wordsworth.com in a new tab and passes the photo and notes to it inside your browser; they are not uploaded there either.</p>`:`<p style="margin:0 0 8px">A Thousand Words Worth runs entirely in your browser. Your photos and notes are never uploaded: there is no server, no account and no tracking, and the page makes no requests to other sites.</p><p style="margin:0 0 8px">Your work is kept in this browser's storage on this device until you open another photo. Exported files are made on your device and go wherever you save or send them.</p><p class="muted" style="margin:0">The prompts, AI packets and API request files are for you to take to an AI tool yourself, together with your photo; the app never contacts one. Whatever you send there is covered by that tool's own privacy terms.</p>`,buttons:[{label:'OK',value:true,primary:true}]});
+const showPrivacy=()=>modal({title:'Privacy',html:LITE?`<p style="margin:0 0 8px">This page is one file. The photo and notes are inside it, nothing is uploaded, and it makes no requests to any site.</p><p style="margin:0">Changes you have not saved are also kept in this browser on this device until you save. “Open in the full app” opens 1000wordsworth.com in a new tab and passes the photo and notes to it inside your browser; they are not uploaded there either.</p>`:`<p style="margin:0 0 8px">A Thousand Words Worth runs entirely in your browser. Your photos and notes are never uploaded: there is no server, no account and no tracking, and the page makes no requests to other sites.</p><p style="margin:0 0 8px">Your photos and stories are kept in this browser's storage on this device until you delete them in My photos or clear the browser's data. Exported files are made on your device and go wherever you save or send them.</p><p class="muted" style="margin:0">The prompts, AI packets and API request files are for you to take to an AI tool yourself, together with your photo; the app never contacts one. Whatever you send there is covered by that tool's own privacy terms.</p>`,buttons:[{label:'OK',value:true,primary:true}]});
 
 /* ---------- prompts ---------- */
 const TARGETS={
@@ -4790,8 +4831,112 @@ const idb={db:null,async open(){if(this.db)return this.db;this.db=await new Prom
   async get(k){const d=await this.open();return new Promise((ok,no)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});},
   async set(k,v){const d=await this.open();return new Promise((ok,no)=>{const q=d.transaction('kv','readwrite').objectStore('kv').put(v,k);q.onsuccess=()=>ok();q.onerror=()=>no(q.error);});},
   async del(k){const d=await this.open();return new Promise((ok,no)=>{const q=d.transaction('kv','readwrite').objectStore('kv').delete(k);q.onsuccess=()=>ok();q.onerror=()=>no(q.error);});}};
-let saveT=null;
-function scheduleSave(){clearTimeout(saveT);saveT=setTimeout(async()=>{if(LITE){if(!isRO())try{if(liteDirty())await idb.set('draft:'+liteV.id,{regions:S.regions,photo:S.photo,t:Date.now()});else await idb.del('draft:'+liteV.id);}catch(e){}return;}if(!S.img||!S.img.blob)return;try{await idb.set('session',{blob:S.img.blob,name:S.img.name,regions:S.regions,photo:S.photo});}catch(e){}},700);}
+/* several changes that all happen, or none do. fn gets the store and a function that sets the result */
+idb.tx=async fn=>{const d=await idb.open();return new Promise((ok,no)=>{const t=d.transaction('kv','readwrite');let out;t.oncomplete=()=>ok(out);t.onabort=()=>no(t.error||new Error('The browser stopped the save'));fn(t.objectStore('kv'),v=>{out=v;});});};
+
+/* ---------- My photos ----------
+   Every photo has two records: "p:<id>" (its details, notes and a small picture for the shelf) and "b:<id>" (the photo itself, written
+   only when it changes). Only the open photo is loaded, so the number on the shelf does not slow anything down. "last" is the one to open
+   next time. Up to v0.43 there was a single photo, under "session"; keepOldSession moves it here. */
+const KEPT={},curClear=()=>Object.assign(KEPT,{id:null,rev:0,blobV:0,said:'',made:0,backed:0,thumb:null,old:false,warned:false});curClear();
+let saveT=null,saveQ=Promise.resolve(true),saveErr=null,swapping=false,leaving=false;
+const keepId=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+const canKeep=()=>!LITE&&!S.sample&&!!S.img&&!!S.img.blob;
+function keepState(t){
+  const n=$('#keepState');n.classList.toggle('bad',!!saveErr);n.textContent=!canKeep()?'':saveErr?'Not saved':t||'Saved';
+  n.title=saveErr?'This browser could not keep your work. File › Save a backup makes a file of it':'Kept in this browser. File › Save a backup makes a file you can keep elsewhere';
+}
+function scheduleSave(){
+  clearTimeout(saveT);
+  if(!LITE){if(canKeep()&&!saveErr&&KEPT.said!==snap())keepState('Saving…');saveT=setTimeout(()=>flushSave(true),700);return;}
+  saveT=setTimeout(async()=>{if(!isRO())try{if(liteDirty())await idb.set('draft:'+liteV.id,{regions:S.regions,photo:S.photo,t:Date.now()});else await idb.del('draft:'+liteV.id);}catch(e){}},700);
+}
+/* saves run one after another. True when everything on screen is kept (or there is nothing to keep) */
+function flushSave(tell=true){if(LITE)return Promise.resolve(true);clearTimeout(saveT);return saveQ=saveQ.then(()=>saveNow(tell));}
+async function thumbOf(url){
+  try{const im=await loadHTMLImage(url),k=Math.min(1,560/Math.max(im.naturalWidth,im.naturalHeight)),c=el('canvas');
+    c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);return await canvasBlob(c,'image/jpeg',.82);}
+  catch(e){return null;}
+}
+async function saveNow(tell){
+  if(swapping||!canKeep())return true;
+  if(KEPT.id&&KEPT.said===snap()){saveErr=null;keepState();return true;}
+  try{
+    const img=S.img,thumb=KEPT.blobV===img.v&&KEPT.thumb||await thumbOf(img.url);
+    if(S.img!==img)return saveNow(tell); /* turned or cropped again meanwhile */
+    const now=snap(),z=JSON.parse(now),t=Date.now(),was={...KEPT};
+    const r=await idb.tx((os,done)=>{
+      const q=os.get('p:'+(was.id||''));q.onsuccess=()=>{
+        const old=q.result,split=!!old&&old.rev!==was.rev,id=!was.id||split?keepId():was.id; /* split: another tab changed this photo since it was opened here. Keep both */
+        const rec={id,name:img.name,w:img.w,h:img.h,size:img.blob.size,thumb,regions:z[0],photo:{label:z[1],note:z[2],sec:z[3]},made:was.made||t,changed:t,backed:split?0:Math.max(was.backed,old&&old.backed||0),rev:was.rev+1};
+        os.put(rec,'p:'+id);if(!old||split||was.blobV!==img.v)os.put(img.blob,'b:'+id);
+        os.put(id,'last');if(was.old)os.delete('session');
+        done({rec,split});};
+    });
+    Object.assign(KEPT,{id:r.rec.id,rev:r.rec.rev,blobV:img.v,said:now,made:r.rec.made,backed:r.rec.backed,thumb,old:false});
+    saveErr=null;stayOpen(KEPT.id);keepState(KEPT.said===snap()?'':'Saving…');
+    if(!was.id)try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{});}catch(e){} /* ask the browser not to clear it by itself */
+    if(r.split&&!dlg.open)modal({title:'Kept as a second copy',html:'<p style="margin:0">This photo was also changed in another tab. So that nothing is lost, your version from this tab is now a photo of its own in My photos, beside the other one.</p>',buttons:[{label:'OK',value:true,primary:true}]});
+    return true;
+  }catch(e){
+    saveErr=e||new Error('');keepState();
+    if(tell&&!KEPT.warned&&!dlg.open){KEPT.warned=true;modal({title:'This photo is not being saved',html:`<p style="margin:0">${whyNot()} You can go on working, but save a backup (File › Save a backup) before you close this tab.</p>`,buttons:[{label:'OK',value:true,primary:true}]});}
+    return false;
+  }
+}
+const whyNot=()=>saveErr&&saveErr.name==='QuotaExceededError'?'There is no room left for it in this browser. Deleting a photo you no longer need from My photos makes room.':'This browser could not keep it. That can happen in a private window.';
+/* which photo this tab shows, so a reload brings back the same one even when another tab has a different photo open */
+function stayOpen(id){try{sessionStorage.setItem('tw.open',id||'');}catch(e){}}
+async function markBacked(t){
+  if(!KEPT.id||S.sample)return;KEPT.backed=t;const id=KEPT.id;
+  try{await idb.tx(os=>{const q=os.get('p:'+id);q.onsuccess=()=>{if(q.result)os.put({...q.result,backed:t},'p:'+id);};});}catch(e){}
+}
+/* go from the open photo to another: keep the open one first, then load. False when the person stays */
+async function swapPhoto(load){
+  if(leaving||pBusy)return false;leaving=true;
+  try{
+    closeMenus();closeStory();if(padOpen())closePad();
+    if(!LITE&&!(await flushSave(false))){
+      const v=await modal({title:'The open photo is not saved',html:`<p style="margin:0">${whyNot()} If you go on without a backup, what you did since the last save is lost.</p>`,buttons:[{label:'Cancel',value:null},{label:'Go on without saving',value:'go'},{label:'Save a backup, then go on',value:'save',primary:true}]});
+      if(!v||(v==='save'&&!(await saveProject())))return false;
+    }
+    const was={...KEPT},img=S.img,err=saveErr;swapping=true;clearTimeout(saveT);curClear();saveErr=null;
+    try{await load();}catch(e){if(S.img===img){Object.assign(KEPT,was);saveErr=err;}throw e;}
+    finally{swapping=false;clearTimeout(saveT);keepState();}
+    return true;
+  }finally{leaving=false;}
+}
+async function openKept(id){
+  if(id===KEPT.id&&!S.sample){hideWelcome();return true;}
+  try{
+    const ok=await swapPhoto(async()=>{
+      const [r,blob]=await Promise.all([idb.get('p:'+id),idb.get('b:'+id)]);if(!r||!blob)throw new Error('It is no longer in this browser. It may have been deleted in another tab.');
+      await setImage(URL.createObjectURL(blob),r.name,blob,false);
+      setPhoto(r.photo);S.regions=r.regions||[];freshStart();cleanParents();
+      Object.assign(KEPT,{id,rev:r.rev,blobV:S.img.v,said:snap(),made:r.made,backed:r.backed||0,thumb:r.thumb});});
+    if(!ok)return false;
+    startMode();stayOpen(id);idb.set('last',id).catch(()=>{});return true;
+  }catch(e){await modal({title:'Could not open that photo',html:`<p style="margin:0">${esc(e&&e.message||e)}</p>`,buttons:[{label:'OK',value:true,primary:true}]});if(!welcome.hidden)showWelcome();return false;}
+}
+async function keptPhotos(){
+  const d=await idb.open(),all=await new Promise((ok,no)=>{const q=d.transaction('kv').objectStore('kv').getAll(IDBKeyRange.bound('p:','p:\uffff'));q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});
+  return all.sort((a,b)=>b.changed-a.changed);
+}
+async function keepOldSession(){
+  const ses=await idb.get('session');if(!ses||!ses.blob)return null;
+  const u=URL.createObjectURL(ses.blob);let im=null;try{im=await loadHTMLImage(u);}catch(e){}
+  const thumb=im&&await thumbOf(u);URL.revokeObjectURL(u);
+  return idb.tx((os,done)=>{const q=os.get('session');q.onsuccess=()=>{const s=q.result;if(!s||!s.blob)return; /* another tab got here first */
+    const id=keepId(),t=Date.now();
+    os.put({id,name:s.name,w:im?im.naturalWidth:0,h:im?im.naturalHeight:0,size:s.blob.size,thumb,regions:s.regions||[],photo:s.photo||{},made:t,changed:t,backed:0,rev:1},'p:'+id);
+    os.put(s.blob,'b:'+id);os.put(id,'last');os.delete('session');done(id);};});
+}
+if(!LITE){
+  /* phones may drop a page without closing it: save at once when it goes out of sight */
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave(false);});addEventListener('pagehide',()=>flushSave(false));
+  addEventListener('beforeunload',e=>{if(saveErr&&canKeep()&&hasWork()){e.preventDefault();e.returnValue='';}});
+}
 
 /* ---------- help ---------- */
 const LITEHELP=()=>isRO()?`<p style="margin:0 0 8px">Click a number on the photo, or a name in the list, to read about it. Read all shows every note in order. File &rarr; Print makes a PDF.</p><p class="muted" style="margin:0">This page was shared for reading only.</p>`:`
@@ -4805,7 +4950,8 @@ const showHelp=()=>modal({title:'How it works',html:LITE?LITEHELP():`
 <p style="margin:0 0 8px"><strong>Annotate with an AI.</strong> In the Prompts tab choose a tool and what to find, copy the prompt into that tool with your photo, then paste the reply into Data &rarr; Import. Fix rough outlines with Fit to edges or Points. To get notes written for zones you drew yourself, choose "Write notes for the zones I already drew" and import with "Update existing zones by id".</p>
 <p style="margin:0 0 8px"><strong>Write.</strong> Write, at the top right, gives the selected zone’s note the whole window. With no zone selected it opens The Big Picture, the photo’s own title and story, which comes first in Read all and in every document; the Notes panel has the same note in a smaller box. Text is formatted as you write, and the Markdown symbols show only at the cursor. Its bar has the sections, the zone’s details, the photo (this zone or The Big Picture; Pin keeps them beside the text, and Open large or New tab shows the photo big, with navigation you can turn off) and the appearance. Format hides or shows the formatting bar. Everything fades while you type.</p>
 <p style="margin:0 0 8px"><strong>Map the people.</strong> The Map button (<kbd>M</kbd>) draws the zones as a numbered line drawing, over the photo or alone. For real silhouettes choose “Silhouettes of people and pets” in the Prompts tab, or trace with Lasso; Edit &rarr; Snap outlines tightens them to edges in the photo. Zones that are still boxes are dashed.</p>
-<p style="margin:0 0 8px"><strong>Read and share.</strong> View mode turns zones into clickable hotspots, and the Read all tab shows every note in marker order. File &rarr; Export saves the photo, zones and notes as a standalone page others can read, write in and send back, a clickable document, a PDF, a Word document, Markdown, a line-drawing map or an annotated picture. In the documents, the numbers on the picture are links to their sections. Save project (Ctrl+S) keeps a file you can open again later.</p>
+<p style="margin:0 0 8px"><strong>Read and share.</strong> View mode turns zones into clickable hotspots, and the Read all tab shows every note in marker order. File &rarr; Export saves the photo, zones and notes as a standalone page others can read, write in and send back, a clickable document, a PDF, a Word document, Markdown, a line-drawing map or an annotated picture. In the documents, the numbers on the picture are links to their sections. </p>
+<p style="margin:0 0 8px"><strong>My photos.</strong> Every photo you open gets a place of its own in My photos (<kbd>Ctrl</kbd>+<kbd>O</kbd>) and saves itself in this browser as you work, so you can go from one to another. New from a photo starts another story. Save a backup (<kbd>Ctrl</kbd>+<kbd>S</kbd>) makes a file with the photo and everything you wrote, and Open a backup or shared page brings it back, here or on another computer. For a better copy of the same photo, use Photo &rarr; Use another copy of this photo.</p>
 <p style="margin:0 0 8px"><strong>Details stay put.</strong> The app opens in View, where nothing on the photo can change. In Edit you draw new details and write. A new detail opens unlocked in Points, so you can move, resize or reshape it straight away; once you press Done, <kbd>Esc</kbd> or tap beside it, it is locked: dragging over it pans the photo. Select it and use the buttons at the top right of the photo: <b>Move</b> (<kbd>G</kbd>) lets you drag the whole detail, showing only its outline; <b>Points</b> (<kbd>S</kbd>) shows its points to drag; you can also drag the detail from inside. A double-click on an edge adds a point. To remove points, tap one (Shift-click, or drag a box round several with the mouse) and press Delete, or turn on <b>Erase</b> (<kbd>E</kbd>) and drag over them; either way the ends join up. A red frame shows it is unlocked; Done, <kbd>Esc</kbd> or a tap beside it locks it again. Under them, <b>Fit to edges</b> pulls the outline onto the clear edges in the photo (a box or an ellipse becomes a smooth traced outline), <b>Simplify</b> takes away about a third of an outline's points each time, and <b>Back to place</b> returns a moved detail to where it was drawn or last fitted. <b>Join…</b> (<kbd>J</kbd>) makes one solid outline from details that touch or overlap: press it, tap the others, then press Join (or Shift-click them and choose Join into one). The first keeps its number and name, and the others' notes are added to its note. Undo is there too.</p>
 <p style="margin:0 0 8px"><strong>Shapes.</strong> <b>Shape ▾</b> (<kbd>H</kbd>) has rough outlines of a person, head and shoulders, a dog, a cat, a horse, a bird, a tree, a house, a barn and a car. Pick one and drag over the subject in the photo (or tap to drop it), then <b>Fit to edges</b> wraps it onto the subject. Until it is fitted, Points shows handles to stretch it and Flip mirrors it. On a touch screen two fingers always zoom and pan the photo and never move a detail.</p>
 <p style="margin:0 0 8px"><strong>Fix the photo.</strong> The Photo menu rotates, flips, crops and resizes the photo and adjusts its colour: brightness, contrast, saturation, warmth and sepia, or Auto for a faded print. The details move with the photo, so they stay on what they mark; a detail left wholly outside a crop is removed. Undo takes any of these back. The changes are made in your browser, and the photo you opened stays as it was on your computer.</p>
@@ -4825,7 +4971,7 @@ const showHelp=()=>modal({title:'How it works',html:LITE?LITEHELP():`
 <tr><td><kbd>W</kbd> / <kbd>M</kbd></td><td>Writing pad / line-drawing map (on, only, off)</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>/</kbd></td><td>In the writing pad: next section (Shift for previous), show the detail’s part of the photo (Shift for The Big Picture)</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>I</kbd> / <kbd>K</kbd></td><td>In the writing pad: bold, italic, link. Ctrl+Alt+1 to 3 makes a heading, Ctrl+Shift+F hides the formatting bar</td></tr>
-<tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>E</kbd> / <kbd>P</kbd> / <kbd>O</kbd></td><td>Save project, export, print or save as PDF, open a photo or shared page</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>E</kbd> / <kbd>P</kbd> / <kbd>O</kbd></td><td>Save a backup, export, print or save as PDF, My photos</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo and redo</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate detail</td></tr>
 <tr><td><kbd>Shift</kbd>+click, <kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Select several details, then group them (lettered A, B)</td></tr>
@@ -4834,7 +4980,7 @@ const showHelp=()=>modal({title:'How it works',html:LITE?LITEHELP():`
 <tr><td><kbd>Z</kbd></td><td>Fit the selected detail to the window (again for the whole photo). Double-clicking a detail in the list or, in View mode, on the photo does the same</td></tr>
 <tr><td><kbd>Enter</kbd> / <kbd>Esc</kbd></td><td>Finish or cancel an outline or lasso</td></tr>
 <tr><td><kbd>Alt</kbd></td><td>While using the lasso, draw a straight segment instead of following edges</td></tr></table>
-<p class="muted" style="margin:10px 0 0">Details are stored as fractions of the image size, so they stay in place if you swap in a smaller or larger copy of the same photo. Work is saved in this browser automatically; File &rarr; Close photo clears it, after asking you to save.</p>`,buttons:[{label:'Got it',value:true,primary:true}]});
+<p class="muted" style="margin:10px 0 0">Details are stored as fractions of the image size, so they stay in place if you swap in a smaller or larger copy of the same photo. Work is saved in this browser automatically. Clearing the browser’s data deletes it, so save a backup of any story that matters.</p>`,buttons:[{label:'Got it',value:true,primary:true}]});
 
 /* ---------- sample ---------- */
 /* The sample is a project like any other, kept in its own JSON tag; pages the app writes leave it out. It has no blob, so it is never saved as the session. */
@@ -4843,7 +4989,7 @@ async function loadSample(){
   await setImage(d.image.dataUrl,d.image.name,null,true);
   const p=parseAnnotations(JSON.stringify(d),{w:S.img.w,h:S.img.h});
   setPhoto();S.regions=[];applyImport(p,'add',true);
-  S.sel=null;S.hist=[];S.fut=[];renderAll();
+  freshStart();renderAll();
 }
 
 /* ---------- story: full-width reading with the light following the text ---------- */
@@ -4883,34 +5029,67 @@ $('#stPic').addEventListener('click',e=>{const t=e.target.closest('[data-sid]');
 $('#stText').addEventListener('click',e=>{const a=e.target.closest('.xref');if(a){e.preventDefault();stGo(a.dataset.goto);return;}const x=e.target.closest('.stsec');if(x&&!e.target.closest('a'))stLight(x.dataset.sid);});
 
 /* ---------- welcome ---------- */
-/* Close photo: back to an empty start. The copy this browser keeps is deleted too, so a reload does not bring it back. */
+/* Close photo: back to My photos with nothing open. The photo stays there */
 async function closePhoto(){
-  if(LITE||!S.img)return;closeMenus();
-  if(!S.sample){
-    const work=hasWork();
-    const v=await modal({title:'Close this photo?',html:work?`<p style="margin:0">Its details and notes (${esc(S.img.name)}, ${zoneCount()}) are kept only in this browser, and closing deletes them here. Save the project first if you want to keep them.</p>`:`<p style="margin:0">${esc(S.img.name)} closes, and this browser forgets it. The photo file itself is not touched.</p>`,
-      buttons:work?[{label:'Cancel',value:null},{label:'Close without saving',value:'close'},{label:'Save first, then close',value:'save',primary:true}]:[{label:'Cancel',value:null},{label:'Close photo',value:'close',primary:true}]});
-    if(!v)return;
-    if(v==='save'){try{await saveProject();}catch(e){await modal({title:'The project was not saved',html:'<p style="margin:0">Nothing was closed. Try File › Save project, then close the photo.</p>',buttons:[{label:'OK',value:true,primary:true}]});return;}}
+  if(LITE||!S.img)return;
+  if(await swapPhoto(loadSample))await nothingOpen();
+}
+async function nothingOpen(){S.mode='edit';S.reshape=null;applyMode();stayOpen('');try{await idb.del('last');}catch(e){}await showWelcome();}
+/* Delete: the photo, its details and its notes leave this browser for good */
+async function deletePhoto(id){
+  if(LITE||pBusy||leaving)return;
+  if(id&&id===KEPT.id)await flushSave(false);
+  let r=null;try{r=id&&await idb.get('p:'+id);}catch(e){}
+  if(!r&&!(S.img&&!S.sample&&id===KEPT.id)){showWelcome();return;}
+  const n=r?r.regions.length:S.regions.length,work=r?hasStory(r):hasWork(),safe=!!r&&r.backed>=r.changed,name=r?keptName(r):docTitle();
+  const v=await modal({title:'Delete this photo?',html:`<p style="margin:0 0 8px"><strong>${esc(name)}</strong>${work?`, with ${n?`its ${n===1?'1 detail':n+' details'} and `:''}everything written about it,`:''} is deleted from this browser. This cannot be undone.</p><p style="margin:0">${safe?'You have a backup file from '+esc(whenSaid(r.backed))+'.':work?'Its latest version has no backup. ':''}${safe?'':'The photo file it came from is not touched.'}</p>`,
+    buttons:[{label:'Cancel',value:null},...(safe||!work?[]:[{label:'Save a backup, then delete',value:'save'}]),{label:'Delete',value:'go',danger:true}]});
+  if(!v)return;
+  if(v==='save'&&(!(id===KEPT.id||await openKept(id))||!(await saveProject())))return;
+  if(id===KEPT.id&&!S.sample){
+    clearTimeout(saveT);await saveQ;swapping=true;id=KEPT.id;
+    try{closeStory();if(padOpen())closePad();if(id)await forget(id);curClear();saveErr=null;await loadSample();}
+    catch(e){await modal({title:'Could not delete it',html:`<p style="margin:0">${esc(e&&e.message||e)}</p>`,buttons:[{label:'OK',value:true,primary:true}]});return;}
+    finally{swapping=false;clearTimeout(saveT);keepState();}
+    await nothingOpen();return;
   }
-  clearTimeout(saveT);try{await idb.del('session');}catch(e){}
-  closeStory();closePad();
-  await loadSample();S.mode='edit';S.reshape=null;applyMode();
+  try{await forget(id);}catch(e){await modal({title:'Could not delete it',html:`<p style="margin:0">${esc(e&&e.message||e)}</p>`,buttons:[{label:'OK',value:true,primary:true}]});}
   showWelcome();
 }
+const forget=id=>idb.tx(os=>{os.delete('p:'+id);os.delete('b:'+id);});
+const keptName=r=>(r.photo&&r.photo.label||'').trim()||String(r.name||'').replace(/\.[^.]+$/,'')||'Photo';
+const wordsIn=r=>r.regions.reduce((a,z)=>a+words(z.note||''),words(r.photo&&r.photo.note||''));
+const hasStory=r=>!!(r.regions.length||r.photo&&[r.photo.label,r.photo.note,r.photo.sec].some(t=>t&&t.trim()));
+function whenSaid(t){
+  const d=new Date(t),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()),n=Math.round((day(new Date())-day(d))/864e5);
+  return n===0?'today at '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}).replace(/ /g,'\u00a0'):n===1?'yesterday':d.toLocaleDateString([],{day:'numeric',month:'short',...(d.getFullYear()===new Date().getFullYear()?{}:{year:'numeric'})});
+}
+const sizeSaid=b=>b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(b<10485760?1:0)+' MB';
 const welcome=$('#welcome');
 function hideWelcome(){if(!welcome.hidden){welcome.hidden=true;}}
-function showWelcome(){
-  const sh=$('#wShelf');sh.replaceChildren();
-  if(S.img&&!S.sample){const n=S.regions.length,w=S.regions.reduce((a,r)=>a+(r.note.trim()?r.note.trim().split(/\s+/).length:0),S.photo.note.trim()?S.photo.note.trim().split(/\s+/).length:0);
-    const c=el('button',{type:'button',class:'wcard'});c.innerHTML=`<img alt="" src="${esc(S.img.url)}"><span><b>${esc(docTitle())}</b>${n} ${n===1?'detail':'details'} · ${w.toLocaleString()} ${w===1?'word':'words'}</span>`;
-    c.onclick=hideWelcome;sh.append(c);}
-  const nw=el('button',{type:'button',class:'wcard new'},S.img&&!S.sample?'+ Another photo':'+ Your first photo');nw.onclick=()=>$('#fileIn').click();sh.append(nw);
-  welcome.hidden=false;setTimeout(()=>$('#wOpen').focus(),30);
+let shelfUrls=[],shelfN=0;
+async function showWelcome(){
+  if(LITE)return;const me=++shelfN,fresh=welcome.hidden;welcome.hidden=false;
+  await flushSave(false);let all=[],full=false;try{all=await keptPhotos();}catch(e){}
+  try{const e=await navigator.storage.estimate();full=e.quota>0&&e.usage/e.quota>.8;}catch(e){}
+  if(me!==shelfN)return;
+  const sh=$('#wShelf'),has=all.length>0,urls=[];
+  const nw=el('button',{type:'button',class:'wcard new'},has?'+ New from a photo':'+ Your first photo');nw.onclick=()=>$('#fileIn').click();
+  const cards=all.map(r=>{
+    const c=el('div',{class:'wcard'}),n=r.regions.length,w=wordsIn(r),name=keptName(r),now=r.id===KEPT.id&&!S.sample;let u='';if(r.thumb){u=URL.createObjectURL(r.thumb);urls.push(u);}
+    const b=r.backed>=r.changed?'<i>Backed up</i>':hasStory(r)?`<i class="ask">${r.backed?'Changed since its backup':'No backup yet'}</i>`:'';
+    c.innerHTML=`<button type="button" class="wgo">${u?`<img alt="" src="${u}">`:'<span class="wnopic"></span>'}<span><b>${esc(name)}</b><i>${n||w?`${n} ${n===1?'detail':'details'} · ${w.toLocaleString()} ${w===1?'word':'words'}`:'Nothing written yet'}</i><i>Changed ${esc(whenSaid(r.changed))}</i>${b}</span></button>${now?'<span class="wnow">Open now</span>':''}<button type="button" class="wdel"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.2h11M6 4.2V2.6h4v1.6M4 4.2l.6 9.2h6.8l.6-9.2M6.7 6.8v4M9.3 6.8v4"/></svg></button>`;
+    const x=c.querySelector('.wdel');x.title='Delete…';x.setAttribute('aria-label','Delete '+name);
+    c.querySelector('.wgo').onclick=()=>openKept(r.id);x.onclick=()=>deletePhoto(r.id);return c;});
+  sh.replaceChildren(nw,...cards);shelfUrls.forEach(u=>URL.revokeObjectURL(u));shelfUrls=urls;
+  welcome.classList.toggle('has',has);$('#wHead').textContent=has?'My photos':'On this device';
+  const ft=$('#wFoot');ft.hidden=!has;
+  ft.textContent=has?`${all.length} ${all.length===1?'photo':'photos'}, ${sizeSaid(all.reduce((a,r)=>a+(r.size||0),0))}, kept in this browser. ${full?'This browser is almost out of room: save backups, then delete photos you no longer need here.':'Clearing the browser’s data deletes them, so save a backup of any story that matters: open it, then File › Save a backup.'}`:'';
+  if(fresh)$('#wOpen').focus({preventScroll:true});
 }
 $('#wOpen').onclick=()=>$('#fileIn').click();
 $('#wProj').onclick=()=>$('#projIn').click();
-$('#wSample').onclick=async()=>{if(!S.sample){if(!(await confirmBox('Open the sample?','The sample photo replaces the photo you have open. Save it first if you want to keep it (File › Save project).','Open the sample')))return;await loadSample();}hideWelcome();};
+$('#wSample').onclick=async()=>{if(!S.sample){if(!(await swapPhoto(loadSample)))return;startMode();stayOpen('');}hideWelcome();};
 $('#wHelp').onclick=()=>{hideWelcome();showHelp();};
 {const d=$('#wDrop');let n=0;
   welcome.addEventListener('dragenter',e=>{e.preventDefault();n++;d.classList.add('over');});
@@ -4930,12 +5109,15 @@ async function init(){
     catch(e){await modal({title:'This page could not be read',html:'<p style="margin:0">The photo and notes inside the file are damaged. Ask for the file again, or open an earlier copy.</p>',buttons:[{label:'OK',value:true,primary:true}]});return;}
     await liteInit();return;
   }
+  let id=null;
   try{
-    const ses=await idb.get('session');
-    if(ses&&ses.blob){
-      await setImage(URL.createObjectURL(ses.blob),ses.name,ses.blob,false);
-      setPhoto(ses.photo);S.regions=(ses.regions||[]);cleanParents();S.hist=[];S.fut=[];S.sel=null;S.mode=S.regions.length?'view':'edit';applyMode();receiveProject();askEdit();return;
+    try{id=await keepOldSession();}
+    catch(e){ /* no room to move the photo from the old place: open it from there, and leave it there until it can be saved */
+      const ses=await idb.get('session');await setImage(URL.createObjectURL(ses.blob),ses.name,ses.blob,false);
+      setPhoto(ses.photo);S.regions=ses.regions||[];freshStart();cleanParents();KEPT.old=true;startMode();scheduleSave();receiveProject();askEdit();return;
     }
+    if(!id){try{id=sessionStorage.getItem('tw.open');}catch(e){}if(id===null)id=await idb.get('last');}
+    if(id&&await idb.get('p:'+id)&&await openKept(id)){receiveProject();askEdit();return;}
   }catch(e){}
   await loadSample();receiveProject();askEdit();
   if(location.hash!=='#edit')showWelcome();
