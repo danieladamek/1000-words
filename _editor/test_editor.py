@@ -29,7 +29,7 @@ def refused(fn, words):
     return False
 
 
-src = open(os.path.join(REPO, "index.html"), encoding="utf-8", newline="").read()
+src = open(os.path.join(REPO, "app/index.html"), encoding="utf-8", newline="").read()
 items = wording.scan(src)
 kinds = {k: [i for i in items if i["kind"] == k] for k in ("html", "attr", "js", "tpl", "sample")}
 
@@ -80,8 +80,10 @@ def git(*a, cwd=None, check=True):
 try:
     hub, work, other = (os.path.join(tmp, n) for n in ("hub.git", "work", "other"))
     os.mkdir(work)
-    for f in ("index.html", "README.md", ".gitignore"):
+    for f in ("index.html", "index.xml", "README.md", ".gitignore"):
         shutil.copy(os.path.join(REPO, f), work)
+    for d in ("app", "assets", "instructions", "moments"):
+        shutil.copytree(os.path.join(REPO, d), os.path.join(work, d))
     shutil.copytree(HERE, os.path.join(work, "_editor"), ignore=shutil.ignore_patterns("__pycache__"))
     git("init", "-q", "--bare", hub, cwd=tmp)
     git("init", "-q", "-b", "main")
@@ -116,7 +118,7 @@ try:
         except urllib.error.HTTPError as e:
             return e.code == 403
 
-    page = os.path.join(work, "index.html")
+    page = os.path.join(work, "app/index.html")
     disk = lambda: open(page, encoding="utf-8", newline="").read()  # noqa: E731
     save = lambda it, new: call("text", {"id": it["id"], "old": it["text"], "new": new})  # noqa: E731
     share = next(i for i in kinds["html"] if i["text"] == "Share")
@@ -132,17 +134,45 @@ try:
     ok(call("discard", {})["ok"] and disk() == src, "Discard does too")
     ok("Publish your changes" in (save(share, "Send") and call("golive", {"confirm": "GO LIVE"})["message"]), "Go live waits for staging")
 
+    print("# the pages around the app")
+    names = [p["page"] for p in call("pages")["pages"]]
+    ok(names[:4] == ["app/index.html", "index.html", "instructions/index.html", "moments/index.html"] and len(names) > 4, "lists the app, the pages and the posts")
+    for name in names[1:]:
+        old = open(os.path.join(work, name), encoding="utf-8", newline="").read()
+        it = next(i for i in call("wording?page=" + name)["items"] if i["place"] == "This page" and i["kind"] == "html")
+        r = call("text", {"page": name, "id": it["id"], "old": it["text"], "new": "Words & “more” <b>"})
+        now = open(os.path.join(work, name), encoding="utf-8", newline="").read()
+        ok(r["ok"] and "Words &amp; “more” &lt;b&gt;" in now and wording.skeleton(now) == wording.skeleton(old), "a save changes only words: " + name)
+        ok(not any(i["text"] == "Instructions" for i in wording.scan(old)) or name == "instructions/index.html" or name == "index.html", "the shared top is left out: " + name)
+        call("undo", {})
+        ok(open(os.path.join(work, name), encoding="utf-8", newline="").read() == old, "and Undo puts it back: " + name)
+    ok(not call("text", {"page": "../README.md", "id": 0, "old": "", "new": "x"})["ok"], "only the site's pages can be changed")
+
+    def fetch(path, **h):
+        try:
+            with urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:%s%s" % (port, path), None, h)) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            return e.code
+    ok(b"Site Editor" in fetch("/") and b"What story" in fetch("/", **{"Sec-Fetch-Dest": "iframe"}), "the front page shows in the frame, the editor in the window")
+    ok(fetch("/_editor/editor.py") == fetch("/.git/config") == fetch("/assets/../../../../etc/hosts") == fetch("/README.md") == 404, "nothing but the site is served")
+    ok(len(fetch("/assets/site.css")) > 1000 and fetch("/moments/%s" % names[4].split("/")[1] + "/photo.webp")[:4] == b"RIFF", "with its styles and pictures")
+    front = open(os.path.join(work, "index.html"), encoding="utf-8", newline="").read()
+    it = next(i for i in call("wording?page=index.html")["items"] if i["text"] == "Apps")
+    call("text", {"page": "index.html", "id": it["id"], "old": it["text"], "new": "Our apps"})
+
     git("commit", "-q", "--allow-empty", "-m", "new app version", cwd=other), git("push", "-q", "origin", "main", cwd=other)
     r = call("publish", {"note": "Share is Send"})
-    ok(r["ok"] and "Send" in git("show", "staging:index.html", cwd=hub)[share["s"] - 50:share["e"] + 50], "publishes to staging " + ("" if r["ok"] else r["message"]))
-    ok(git("show", "main:index.html", cwd=hub) == src.strip(), "and the live branch has not changed")
+    ok(r["ok"] and "Send" in git("show", "staging:app/index.html", cwd=hub)[share["s"] - 50:share["e"] + 50], "publishes to staging " + ("" if r["ok"] else r["message"]))
+    ok("Our apps" in git("show", "staging:index.html", cwd=hub), "with the page changed beside it")
+    ok(git("show", "main:app/index.html", cwd=hub) == src.strip(), "and the live branch has not changed")
     ok("new app version" in git("log", "--format=%s", "staging", cwd=hub), "with the newest app from main brought in")
     ok(not call("golive", {"confirm": "go live"})["ok"], "Go live needs the exact words")
     r = call("golive", {"confirm": "GO LIVE"})
     ok(r["ok"] and git("rev-parse", "main", cwd=hub) == git("rev-parse", "staging", cwd=hub), "then goes live " + ("" if r["ok"] else r["message"]))
 
     with open(page, "w", encoding="utf-8", newline="") as f:
-        f.write(git("show", "HEAD:index.html").replace("const SRC_HTML=", "let x=1;const SRC_HTML=", 1) + "\n")
+        f.write(git("show", "HEAD:app/index.html").replace("const SRC_HTML=", "let x=1;const SRC_HTML=", 1) + "\n")
     broken = disk()
     ok(not call("publish", {})["ok"], "changed code is never published")
     ok(not call("discard", {})["ok"] and disk() == broken, "and never thrown away")

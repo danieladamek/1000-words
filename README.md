@@ -2,7 +2,7 @@
 
 Annotate any photo. Draw a box, ellipse, outline or point on an image and attach a note, a paragraph or an essay to it. Or have Claude, ChatGPT, Gemini or another vision model find the people, animals and objects for you, and import their answer as clickable zones.
 
-**Live app:** https://1000wordsworth.com/ (also https://danieladamek.github.io/1000-words/, which redirects there)
+**Website:** https://1000wordsworth.com/ · **App:** https://1000wordsworth.com/app/ · [Instructions](https://1000wordsworth.com/instructions/) · [Moments](https://1000wordsworth.com/moments/)
 
 (The project and repository are called 1000 Words; the app's public name is A Thousand Words Worth.)
 
@@ -42,8 +42,22 @@ Everything runs in your browser. Photos and notes are never uploaded anywhere; t
 
 Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gemini, 0 to 1000, y first), `polygon`, `ellipse`, `point`, and COCO `bbox` / `segmentation`. Coordinates are fractions of the image size, so zones survive swapping in a larger or smaller copy of the photo.
 
+## The website
+
+| Address | File | What it is |
+| --- | --- | --- |
+| `/` | `index.html` | The front page: a live example, the apps, the newest Moment |
+| `/app/` | `app/index.html` | The app, one self-contained file |
+| `/instructions/` | `instructions/index.html` | How to use the app |
+| `/moments/` | `moments/` | The blog: photos and their stories, one folder each; the feed is `index.xml` |
+
+**A new Moment:** in the app, Share › Send a page (or Keep a backup). Then `python3 _tools/moment.py "that file.html" --about "One line for the list."` makes the post, puts it first in the list, on the front page and in the feed, and takes the location and camera details out of the photo. Commit and push to publish.
+
+**Tests:** serve the folder with `python3 -m http.server 8765`, then `node tests/site-test.js` (needs Playwright); `python3 tests/test_moment.py`; `python3 _editor/test_editor.py`.
+
 ## Versions
 
+- **v0.43** (2026-12-27): a website around the app. The front page has a live example, the apps and the newest Moment; Instructions and Moments (a blog of photos and their stories) have pages of their own. The app moves to /app/. Work kept in the browser comes along, because the site's address is the same, and pages shared before the move still open in the app. In the app, the logo on the welcome page leads to the front page, and Help has links to the instructions and the website. The file format is unchanged.
 - **v0.42** (2026-12-18): share by text message. On a phone (and any browser that can share files), Share › Text or email it makes a real PDF of the photo with its numbers and every story and opens the device's own share sheet, so it can go by Messages, Mail or AirDrop; the Export dialog has a Share… button for every format the device can share. The PDF is made in the browser (numbers link to their sections); nothing is uploaded. Where sharing files is not supported, the button is not shown.
 - **v0.41** (2026-12-18): the top menus open on iPhone again. On phones an open menu now sits above the page instead of inside the sideways-scrolling header, which iPhone Safari clipped away. Tapping a second menu while one is open now switches to it instead of closing both.
 - **v0.40** (2026-12-17): the book logo also sits beside the name at the top of the writing pad. Where the bar is too narrow for both, the book shows on its own instead of the name disappearing.
@@ -101,13 +115,13 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 ## Development
 
-A single `index.html` with no build step and no dependencies. Open it in a browser, or serve the folder with any static server.
+The app is a single `app/index.html` with no build step and no dependencies. Open it in a browser, or serve the folder with any static server.
 
 ### Site Editor
 
 Double-click `edit.command` on the Mac (or run `python3 _editor/editor.py`; Python standard library only). It opens http://localhost:8040 with the app on the left and a searchable list of its wording on the right: the welcome page, menus, buttons, tooltips, help, messages, the sample story and the search description. Click words in the app to find them, change them, then **Publish to staging** (saves a version and pushes the `staging` branch) and **Go live** (copies `staging` to `main`, which GitHub Pages publishes).
 
-It is kept apart from the app. Everything is in `_editor/`, and `index.html` neither knows about it nor carries any marks for it: the app is shown exactly as it is on disk, and `_editor/wording.py` finds the words in the source. Only wording can change. Publish takes the wording out of the old and new file and stops if what is left, the code, differs at all. The prompts sent to AI models are locked.
+It is kept apart from the app. Everything is in `_editor/`, and `app/index.html` neither knows about it nor carries any marks for it: the app is shown exactly as it is on disk, and `_editor/wording.py` finds the words in the source. Only wording can change. Publish takes the wording out of the old and new file and stops if what is left, the code, differs at all. The prompts sent to AI models are locked.
 
 `python3 _editor/editor.py --check` runs the checks from the command line; `python3 _editor/test_editor.py` runs the editor's own tests.
 

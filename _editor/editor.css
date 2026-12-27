@@ -24,6 +24,7 @@ button.danger:hover{background:#B91C1C;color:#fff}
 .notice{margin:0;padding:8px 16px;background:#92400E;color:#fff;font-weight:600}
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,430px)}
 .app{display:flex;flex-direction:column;min-width:0;min-height:0}
+#page{width:auto;max-width:260px;padding:5px 8px}
 .appbar{display:flex;align-items:center;gap:10px;padding:6px 12px;background:#E5E7EB;color:#374151}
 #pick[aria-pressed=true]{background:#065F46;border-color:#065F46;color:#fff}
 iframe{flex:1;width:100%;min-height:0;border:0;background:#fff}

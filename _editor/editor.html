@@ -21,12 +21,14 @@
 <main>
   <section class="app" aria-label="The app">
     <div class="appbar">
+      <label for="page" class="vh">Page</label>
+      <select id="page"></select>
       <button type="button" id="pick" aria-pressed="true" title="When on, clicking words in the app finds them in the list. Hold Cmd or Ctrl and click to use the app as normal.">Pick words: on</button>
-      <span id="pickHint">Click any words in the app. Hold Cmd and click to open menus.</span>
+      <span id="pickHint">Click any words. Hold Cmd and click to open menus and links.</span>
       <span class="gap"></span>
-      <button type="button" id="reload">Reload the app</button>
+      <button type="button" id="reload">Reload</button>
     </div>
-    <iframe id="app" src="/app/" title="A Thousand Words Worth, as it will look"></iframe>
+    <iframe id="app" src="/app/" title="The page, as it will look"></iframe>
   </section>
   <section class="words" aria-label="Wording">
     <div class="find">

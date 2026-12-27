@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """1000 Words Site Editor: changes the wording of 1000wordsworth.com.
 
-A small local program. It shows the app at http://localhost:8040 beside a list of its wording: menus, buttons, tooltips, the
-welcome page, help, messages and the sample story. Saving writes straight into index.html and changes only the words touched.
-Publishing commits index.html and pushes the staging branch; Go live copies staging to main, which is the public site.
+A small local program. It shows a page of the site or the app at http://localhost:8040 beside a list of its wording: menus,
+buttons, tooltips, help, messages, the sample story, instructions and Moments. Saving writes straight into that page and changes
+only the words touched. Publishing commits those pages and pushes the staging branch; Go live copies staging to main, which is the public site.
 
 The sibling of the Sitebuilders for littleorangefish.org (port 8010), the coalition (8020) and atetudes.com (8030). It shares
 their server, Undo, Changes and publishing. What is different here, and must stay different:
 
-  - Those sites are pages of words; this is an app in one file that exports copies of its own source. So the app is shown
-    exactly as it is, with nothing added to it, and the words are found in the source instead (wording.py).
+  - Those sites are pages of words; this is a few pages around an app in one file that exports copies of its own source. So
+    the app and the pages are shown exactly as they are, with nothing added, and the words are found in the source instead (wording.py).
   - Only wording can change. Publish compares the file with the last version, with the wording taken out of both: if any code
     differs, it stops. Unfinished work on the app is never published, and never thrown away, from here.
 
@@ -20,9 +20,9 @@ Uses only the Python standard library. The app does not use anything in this fol
   python3 _editor/editor.py --no-open     start without opening a browser
   python3 _editor/editor.py --no-switch   start without moving to the staging branch (for testing)
 """
-import json, os, re, shutil, signal, subprocess, sys, tempfile, threading, time, webbrowser
+import html, json, os, re, shutil, signal, subprocess, sys, tempfile, threading, time, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -33,7 +33,9 @@ from wording import Problem, norm  # noqa: E402
 
 PORT = int(os.environ.get("WORDS_EDITOR_PORT", "8040"))
 WORK_BRANCH, LIVE_BRANCH = "staging", "main"
-APP = "index.html"
+APP = "app/index.html"
+TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "application/javascript", ".svg": "image/svg+xml", ".webp": "image/webp",
+         ".jpg": "image/jpeg", ".png": "image/png", ".gif": "image/gif", ".xml": "application/xml"}
 OWN_FILES = {"": ("editor.html", "text/html; charset=utf-8"), "editor.js": ("editor.js", "application/javascript"),
              "editor.css": ("editor.css", "text/css")}
 LOCK = threading.Lock()
@@ -49,6 +51,29 @@ def disk_build():
 
 
 BUILD = disk_build()   # the version this running editor was started from
+
+
+# ------------------------------------------------------------------ the pages
+def pages():
+    """Every page whose wording can change: the app, the front page, the instructions, Moments and each post."""
+    out = [(APP, "The app"), ("index.html", "Front page"), ("instructions/index.html", "Instructions"), ("moments/index.html", "Moments")]
+    posts = os.path.join(ROOT, "moments")
+    for d in sorted(os.listdir(posts)) if os.path.isdir(posts) else []:
+        if os.path.isfile(os.path.join(posts, d, "index.html")):
+            m = re.search(r"<h1>(.*?)</h1>", read("moments/%s/index.html" % d), re.S)
+            out.append(("moments/%s/index.html" % d, "Moment: " + (html.unescape(m.group(1)) if m else d)))
+    return [p for p in out if os.path.isfile(os.path.join(ROOT, p[0]))]
+
+
+def files():
+    return [p for p, _ in pages()]
+
+
+def page_of(d):
+    p = d.get("page") or APP
+    if p not in files():
+        raise Problem("That page is not part of the site.")
+    return p
 
 
 # ------------------------------------------------------------------ git and files
@@ -71,24 +96,24 @@ def log_path():
     return os.path.join(out if code == 0 else os.path.join(ROOT, ".git"), "1000-words-editor-log.json")
 
 
-def read():
-    with open(os.path.join(ROOT, APP), encoding="utf-8", newline="") as f:
+def read(page=APP):
+    with open(os.path.join(ROOT, page), encoding="utf-8", newline="") as f:
         return f.read()
 
 
-def write(text):
+def write(text, page=APP):
     """Written beside the file, then swapped in, so a crash can never leave half an app."""
-    path = os.path.join(ROOT, APP)
-    fd, tmp = tempfile.mkstemp(prefix=".index-", dir=ROOT)
+    path = os.path.join(ROOT, page)
+    fd, tmp = tempfile.mkstemp(prefix=".index-", dir=os.path.dirname(path))
     with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
         f.write(text)
     shutil.copymode(path, tmp)
     os.replace(tmp, path)
 
 
-def saved_version():
-    """index.html as it was in the last saved version."""
-    p = subprocess.run(["git", "show", "HEAD:" + APP], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+def saved_version(page=APP):
+    """A page as it was in the last saved version."""
+    p = subprocess.run(["git", "show", "HEAD:" + page], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
     if p.returncode:
         raise Problem("The last saved version could not be read: " + p.stderr.decode("utf-8", "replace"))
     return p.stdout.decode("utf-8")
@@ -109,7 +134,7 @@ def save_log(log):
 
 def git_status():
     code, branch = git("rev-parse", "--abbrev-ref", "HEAD")
-    _, por = git("status", "--porcelain", "--", APP)
+    _, por = git("status", "--porcelain", "--", *files())
     ahead = count("origin/%s..HEAD" % WORK_BRANCH)
     if ahead is None:      # staging is not on GitHub yet: everything that is not live is waiting
         ahead = count("origin/%s..HEAD" % LIVE_BRANCH)
@@ -124,9 +149,30 @@ def only_wording_differs(a, b):
     return wording.skeleton(a) == wording.skeleton(b)
 
 
-def run_checks(src=None):
-    """What is wrong with index.html, in plain words. Empty means it can be published."""
+OUTSIDE = re.compile(r'<(?:script|img|image|iframe|source|video|audio)\b[^>]*\b(?:src|href)="(?:https?:)?//'
+                     r'|<link\b(?![^>]*\brel="canonical")[^>]*\bhref="(?:https?:)?//|url\(["\']?(?:https?:)?//|@import', re.I)
+
+
+def site_checks():
     out = []
+    for page, name in pages()[1:]:
+        try:
+            src = read(page)
+            if not all(it["text"].strip() for it in wording.scan(src)):
+                out.append("%s: a piece of wording is empty." % name)
+            if not only_wording_differs(src, saved_version(page)):
+                out.append("%s has changed since the last saved version, not just its wording. That is unfinished work, and this "
+                           "editor does not publish it. Ask Claude to finish or set aside that work." % name)
+            if OUTSIDE.search(src):
+                out.append("%s loads something from another website. The site promises it never does." % name)
+        except Problem as p:
+            out.append("%s: %s" % (name, p))
+    return out
+
+
+def run_checks(src=None):
+    """What is wrong with the app and the pages, in plain words. Empty means they can be published."""
+    out = [] if src else site_checks()
     src = read() if src is None else src
     try:
         items = wording.scan(src)
@@ -147,8 +193,7 @@ def run_checks(src=None):
         out.append("The script no longer starts by copying its own source, so shared pages would break.")
     if len(re.findall(r"</script", src, re.I)) != len(re.findall(r"^<script\b", src, re.I | re.M)):
         out.append("There is a closing script tag inside the script, which would cut the app short.")
-    if re.search(r'<(?:script|img|iframe|source|video|audio)\b[^>]*\bsrc="(?:https?:)?//|<link\b[^>]*\bhref="(?:https?:)?//'
-                 r'|url\(["\']?(?:https?:)?//|@import', src, re.I):
+    if OUTSIDE.search(src):
         out.append("Something in the page loads from another website. The app promises it never does.")
     try:
         for r in [wording.sample_data(src).get("photo", {})] + wording.sample_data(src)["regions"]:
@@ -190,15 +235,17 @@ def need_branch():
 
 def api_text(d):
     need_branch()
-    src = read()
+    page = page_of(d)
+    src = read(page)
     out, it, new = wording.change(src, d.get("id"), d.get("old"), str(d.get("new", "")))
     if out == src:
         return {"ok": True, "message": "Nothing to change.", "text": new}
     log = load_log()
-    UNDO.append({"source": src, "result": out, "log_len": len(log)})
+    UNDO.append({"page": page, "source": src, "result": out, "log_len": len(log)})
     del UNDO[:-50]
-    write(out)
-    log.append({"time": time.strftime("%H:%M"), "place": it["place"], "old": it["text"].strip(), "new": new.strip()})
+    write(out, page)
+    where = it["place"] if page == APP else dict(pages())[page]
+    log.append({"time": time.strftime("%H:%M"), "place": where, "old": it["text"].strip(), "new": new.strip()})
     save_log(log)
     return {"ok": True, "message": "Saved.", "text": new}
 
@@ -206,20 +253,20 @@ def api_text(d):
 def api_undo(d):
     if not UNDO:
         raise Problem("Nothing to undo. Undo only covers changes made since the editor was started.")
-    if read() != UNDO[-1]["result"]:
+    if read(UNDO[-1]["page"]) != UNDO[-1]["result"]:
         del UNDO[:]
-        raise Problem("The app was changed by something other than this editor, so Undo would lose that work. Nothing was undone.")
+        raise Problem("That page was changed by something other than this editor, so Undo would lose that work. Nothing was undone.")
     op = UNDO.pop()
-    write(op["source"])
+    write(op["source"], op["page"])
     save_log(load_log()[:op["log_len"]])
     return {"ok": True, "message": "Undid the last change."}
 
 
 def api_discard(d):
     need_branch()
-    if not only_wording_differs(read(), saved_version()):
-        raise Problem("There is unfinished work on the app's code in this file, and discarding would delete it. Ask Claude.")
-    code, out = git("checkout", "HEAD", "--", APP)
+    if not all(only_wording_differs(read(p), saved_version(p)) for p in files()):
+        raise Problem("There is unfinished work on the site or the app's code in this folder, and discarding would delete it. Ask Claude.")
+    code, out = git("checkout", "HEAD", "--", *files())
     if code:
         raise Problem("Could not discard: " + out)
     del UNDO[:]
@@ -252,7 +299,7 @@ def api_publish(d):
     must_pass()
     steps = []
     if st["changed"]:
-        code, out = git("commit", "-m", norm(d.get("note")) or "Wording edits", "--", APP)
+        code, out = git("commit", "-m", norm(d.get("note")) or "Wording edits", "--", *files())
         steps.append(out)
         if code:
             raise Problem("Could not save a version (git commit failed):\n" + out)
@@ -337,22 +384,34 @@ class Handler(BaseHTTPRequestHandler):
         if not self.local_only():
             return self.send(403, "Local use only.")
         path = urlparse(self.path).path
-        if path == "/app/":                # the app, byte for byte, so what it exports is what the public app exports
-            with open(os.path.join(ROOT, APP), "rb") as f:
-                return self.send(200, f.read())
         if path == "/probe/":              # the same with an error catcher, loaded once before publishing
             return self.send(200, re.sub(r"<head>", lambda m: m.group(0) + PROBE, read(), count=1))
-        if path.lstrip("/") in OWN_FILES:
+        # the front page and the editor share the address "/": the frame gets the front page, the window gets the editor
+        framed = self.headers.get("Sec-Fetch-Dest") == "iframe"
+        if path.lstrip("/") in OWN_FILES and not (path == "/" and framed):
             name, ctype = OWN_FILES[path.lstrip("/")]
             with open(os.path.join(HERE, name), "rb") as f:
                 return self.send(200, f.read(), ctype)
         if path == "/api/status":
             return self.guarded(git_status)
         if path == "/api/wording":
-            return self.guarded(lambda: {"ok": True, "items": public(wording.scan(read()))})
+            page = parse_qs(urlparse(self.path).query).get("page", [APP])[0]
+            return self.guarded(lambda: {"ok": True, "items": public(wording.scan(read(page_of({"page": page}))))})
+        if path == "/api/pages":
+            return self.guarded(lambda: {"ok": True, "pages": [{"page": p, "name": n} for p, n in pages()]})
         if path == "/api/check":
             return self.guarded(lambda: {"ok": True, "problems": run_checks()})
-        return self.send(404, "Not found")
+        return self.site_file(unquote(path))
+
+    def site_file(self, path):
+        """The site's own files, byte for byte, so the app exports here what the public app exports."""
+        full = os.path.realpath(os.path.join(ROOT, path.lstrip("/"), "index.html" if path.endswith("/") else ""))
+        rel = os.path.relpath(full, os.path.realpath(ROOT))
+        ctype = TYPES.get(os.path.splitext(full)[1])
+        if not ctype or rel.startswith((".", "_")) or not os.path.isfile(full):
+            return self.send(404, "Not found")
+        with open(full, "rb") as f:
+            return self.send(200, f.read(), ctype)
 
     do_HEAD = do_GET
 
