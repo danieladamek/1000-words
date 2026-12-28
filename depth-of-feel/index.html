@@ -20,7 +20,7 @@
 <div id="sitebar"><div class="in"><a class="home" href="/" aria-label="A Thousand Words Worth, home"><svg width="42" height="28" viewBox="0 0 72 48" aria-hidden="true"><use href="/assets/brand.svg#bookMark"/></svg><span>A Thousand Words Worth</span></a><a href="/#apps">Apps</a><a href="/instructions/depth-of-feel/">Instructions</a></div></div>
 <header><div class="in"><h1>Depth of Feel</h1><p>Pick up a camera, choose a lesson and press what glows yellow, or just explore. Every photo you take comes out the way your settings would make it.</p>
 <div id="camrow"><label for="cams">Camera</label><select id="cams"></select><button id="catopen">Camera catalog</button><p><b id="camname"></b> <span id="camabout"></span></p></div>
-<nav class="scroll" aria-label="On this page"><a href="#practice">Practice</a><a href="#lessons">Lessons</a><a href="#guide">Photo guide</a><a href="#recipes">Starting settings</a><a href="#projects">Projects</a><a href="#controls">Every control</a></nav></div></header>
+<nav class="scroll" aria-label="On this page"><a href="#practice">Practice</a><a href="#match">Match a photo</a><a href="#lessons">Lessons</a><a href="#guide">Photo guide</a><a href="#recipes">Starting settings</a><a href="#projects">Projects</a><a href="#controls">Every control</a></nav></div></header>
 <main>
 <section id="practice"><div class="in" id="sim">
  <div id="coach" aria-live="polite"><div class="crow"><label for="pick">Lesson</label><select id="pick"></select></div><div id="bar"><i></i></div><p id="say"></p><p id="why"></p><div class="btns"><button id="show" class="go">Show me this step</button><button id="next">Next</button><button id="back">Back</button><button id="all">Play whole lesson</button></div></div>
@@ -45,6 +45,7 @@
  </div>
  <div id="after"><div id="lastbox"><h2>Your last photo</h2><button id="last" disabled><span>Take a photo and it appears here, with notes on how it came out.</span></button></div><div id="notes"><div id="crit"></div></div><div id="strip" class="scroll" aria-label="Your photos"></div></div>
 </div></section>
+<section id="match"><div class="in"></div></section>
 <section id="lessons"><div class="in"><h2>Lessons</h2><p>Each one takes a few minutes and starts from a sensible setup. “Show me this step” presses the controls for you.</p><ol id="list"></ol></div></section>
 <section id="guide"><div class="in"><h2>Photo guide</h2><p>Read a chapter, then try it on the camera above. All the example photos were taken with this simulator.</p><div class="scroll" id="chips"></div><div id="chapters"></div></div></section>
 <section id="recipes"><div class="in"><h2>Settings to start from</h2><p>None of these are rules. Start here, look at the photo, then change one thing at a time. The button sets up the practice camera the same way.</p><div id="rec"></div></div></section>
@@ -56,5 +57,5 @@
 <div id="mini" hidden><p></p><button id="minigo" class="go">Show me</button><button id="miniup">Lesson</button></div>
 <dialog id="catalog" aria-labelledby="cath"><div class="cathead"><h2 id="cath">Camera catalog</h2><button id="catclose">Close</button></div><p>Adding a camera puts it in your selector. This browser remembers your choice, and each camera keeps its own settings.</p><label for="catq">Find a camera</label><input id="catq" type="search" autocomplete="off" placeholder="For example, Nikon or 1976"><div id="catkinds" class="scroll" role="group" aria-label="Kind of camera"></div><button id="catall" aria-pressed="false">Show models not built yet</button><div id="catlist"></div></dialog>
 <div id="pop" role="dialog" aria-labelledby="popt" tabindex="-1" hidden></div>
-<script src="vendor/three.min.js"></script><script src="core/render.js"></script><script src="core/places.js"></script><script src="cameras/catalog.js"></script><script src="cameras/index.js"></script><script src="core/engine.js"></script><script src="core/body.js"></script><script src="core/screens.js"></script><script src="core/finder.js"></script><script src="core/film.js"></script><script src="core/lessons.js"></script><script src="core/guide.js"></script><script src="core/picker.js"></script><script src="core/app.js"></script>
+<script src="vendor/three.min.js"></script><script src="core/render.js"></script><script src="core/places.js"></script><script src="cameras/catalog.js"></script><script src="cameras/index.js"></script><script src="core/engine.js"></script><script src="core/body.js"></script><script src="core/screens.js"></script><script src="core/finder.js"></script><script src="core/film.js"></script><script src="core/lessons.js"></script><script src="core/guide.js"></script><script src="core/picker.js"></script><script src="core/match.js"></script><script src="core/app.js"></script>
 </body></html>
