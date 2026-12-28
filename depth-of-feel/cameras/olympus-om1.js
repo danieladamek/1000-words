@@ -1,0 +1,20 @@
+// Olympus OM-1 (1972). Shutter speeds are on a ring around the lens mount, so the left hand sets everything.
+(()=>{const{T}=KIT,F=FILMCAM,W=1360,H=700,m='chr';
+CAMERAS.register({extends:'film-slr',id:'olympus-om1',brand:'Olympus',model:'OM-1',year:1972,
+ about:'A small mechanical 35 mm camera from 1972 that made other makers shrink theirs. The shutter speed ring sits around the lens, so your left hand does everything.',
+ real:'Speeds, rings and the meter follow Olympus’s OM-1 manual.',
+ sensor:{w:36,h:24,crop:1,px:[3600,2400],mp:8.6},shutters:F.shutters(1,1000),isos:F.isos(25,1600),sync:1/60,aid:'both',meterSwitch:true,meterArt:()=>needle({x:90}),
+ lenses:[F.lens('50','Zuiko 50 mm f/1.8',50,1.8,16,.45,'The usual lens. Sees about what your eye notices.'),F.lens('35','Zuiko 35 mm f/2',35,2,16,.3,'A little wider. For streets and people in their surroundings.'),F.lens('28','Zuiko 28 mm f/2.8',28,2.8,22,.3,'Wide. Makes near things big and far things small.'),F.lens('100','Zuiko 100 mm f/2.8',100,2.8,22,1,'A tiny portrait lens.')],
+ dialNames:['Shutter ring','Aperture ring'],dialShort:['Shutter ring','Aperture ring'],
+ knobs:F.knobs({main:{...F.knobs().main,name:()=>'Shutter ring: '+secName(S.sec)}}),
+ body:{start:'top',defs:KIT.defs,views:{
+ top:{name:'Top',w:W,h:H,art:F.plateTop(W,H,m,{y:270,lx:660,lw:176})+F.prismTop(660,390,254,310,m)+T(660,352,38,'OLYMPUS','middle','#1b1b1a',700)+KIT.shoe(660,470,120)+T(320,612,30,'OM-1','middle','#1b1b1a',700)+F.counter(1080,602,m),
+  ctl:[['sub','band',660,46,350,60,{size:26,gap:34,fill:'#141415',grip:-14}],['focus','band',660,122,392,84,{grip:40,size:24,gap:62,fill:'#141415',ink:'#e7c34a'}],['main','band',660,206,404,66,{size:25,gap:62,fill:'#2a2b2d',grip:-14,gripFill:'#5c5d60'}],['rewind','zone',196,430,124,124,F.rewind(0,0,56,m)],['meterSw','sw',330,420,28,[[-90,'ON'],[0,'OFF']],{ink:'#1b1b1a',size:20,len:22,out:24}],['isod','knob',960,440,88,{size:18,at:.78}],['wind','crank',1190,430,126,16,{ang:40}],['shutter','shut',1080,344,36]]},
+ front:{name:'Front',w:W,h:930,art:F.slrFront(W,930,{metal:m,px:660,pw:420,name:'OLYMPUS',ns:34,R:270,ly:510,extra:T(290,290,40,'OM-1','middle','#1b1b1a',700)}),
+  ctl:[['shutter','shut',240,196,30],['timer','sw',330,560,28,[[90,''],[180,'']],{len:64,arm:'url(#chr)'}],['mirror','btn',970,430,22],['pv','btn',930,730,26],['lensrel','btn',408,730,26]]},
+ rear:{name:'Back',w:W,h:930,art:F.slrBack(W,930,{metal:m,px:700,pw:420}),ctl:[['wind','crank',240,206,106,15,{ang:180}],['rewind','zone',1160,190,110,50,'<rect x="-46" y="-26" width="92" height="52" rx="8" fill="url(#chr)" stroke="#111" stroke-width="3"/>']]}}},
+ act:{meterSw:{flip:'meterOn',say:['Light meter on. The needle at the left of the viewfinder is alive.','Light meter off, to save the battery.']},mirror:{do:()=>say('Mirror locked up on the real camera, to stop its bounce from shaking a long exposure on a tripod. The viewfinder goes dark until you lower it.')}},
+ sws:{timer:()=>S.rel==='timer'?1:0,meterSw:()=>S.meterOn?0:1},
+ words:{main:'shutter ring',mainAt:'around the lens mount',meterSw:['meter switch','on the left of the top'],meterSay:'until the needle sits in the middle of the gap',meterHow:'The needle is at the left of the viewfinder. Up toward + is too much light, down toward − too little.',pv:['preview button','on the lens']},
+ path:{iso:{knob:'isod',name:'film speed dial'}},
+ help:{main:['Shutter speed ring','Around the lens mount, from 1 second to 1/1000, and B.','You can change it without taking your eye from the viewfinder.'],meterSw:['Meter switch','Turns the light meter on and off.','Off when you put the camera away. There’s no other warning that the battery is draining.'],mirror:['Mirror lock-up','Raises the mirror before the photo.','For telescopes, close-ups and long exposures on a tripod.'],timer:['Self-timer lever','Turn it. The further it goes, the longer the wait: 4 to 12 seconds.','To be in the photo yourself.'],pv:['Preview button','On the lens. Closes it to the aperture you’ve set, so that the viewfinder shows what will be sharp.','The view gets darker. That’s normal.']}})})();

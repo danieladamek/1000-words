@@ -1,0 +1,82 @@
+// Every camera the simulator knows about. This file is small and always loads; the cameras themselves load when picked.
+// To add one: write cameras/<id>.js (see README.md), move its model from PLANNED to READY, and it can be added from the page.
+const CATALOG=(()=>{
+// the cameras that are in everyone's selector from the start. Any other ready camera is one click away in the catalog.
+const BUILT_IN=['nikon-d90','canon-5d-mark-ii','canon-t3i','nikon-fm2','canon-ae1-program','olympus-om1','pentax-k1000','olympus-em1','fujifilm-xt1','sony-a7iii','leica-m6','hasselblad-500cm','polaroid-sx70'];
+// id, brand, model, year, kind, format, what it adds, files it builds on
+const READY=[
+ ['nikon-d90','Nikon','D90',2008,'dslr','APS-C','The first digital SLR that could record video. Two dials, a glass viewfinder and 11 focus points.',['shared/kit','nikon-d7000']],
+ ['nikon-d7000','Nikon','D7000',2010,'dslr','APS-C','Two dials, 39 focus points and two card slots. The first camera in this simulator, with the fullest menus.',[]],
+ ['canon-80d','Canon','EOS 80D',2016,'dslr','APS-C','Canon’s way of working: a dial by the shutter, a wheel under your thumb, and 45 focus points.',['shared/kit','shared/canon-dslr']],
+ ['canon-5d-mark-ii','Canon','EOS 5D Mark II',2008,'dslr','Full frame','A sensor the size of 35 mm film, so backgrounds go softer from the same spot.',['shared/kit','shared/canon-dslr']],
+ ['canon-t3i','Canon','EOS Rebel T3i / 600D',2011,'dslr','APS-C','A beginner’s camera with one dial, picture modes for common subjects, and buttons around a cross.',['shared/kit','shared/canon-dslr']],
+ ['nikon-fm2','Nikon','FM2',1982,'film','35 mm film','Everything set by hand. Three small lights tell you when the exposure is right.',['shared/kit','shared/film-slr']],
+ ['canon-ae1-program','Canon','AE-1 Program',1981,'film','35 mm film','Film with help: set only the shutter speed, or turn to PROGRAM and just focus.',['shared/kit','shared/film-slr']],
+ ['olympus-om1','Olympus','OM-1',1972,'film','35 mm film','A small SLR with the shutter speeds on a ring around the lens, and a needle for a meter.',['shared/kit','shared/film-slr']],
+ ['pentax-k1000','Pentax','K1000',1976,'film','35 mm film','The photography-class camera, with as few controls as a camera can have.',['shared/kit','shared/film-slr']],
+ ['olympus-em1','Olympus','OM-D E-M1',2013,'mirrorless','Micro Four Thirds','A smaller sensor, so more is in focus. The electronic viewfinder shows the photo before you take it.',['shared/kit','shared/mirrorless']],
+ ['fujifilm-xt1','Fujifilm','X-T1',2014,'mirrorless','APS-C','Digital, but with real dials for shutter speed, ISO and compensation, and a ring for the aperture.',['shared/kit','shared/mirrorless']],
+ ['sony-a7iii','Sony','α7 III',2018,'mirrorless','Full frame','Focus points across almost the whole frame, and focus that follows the subject.',['shared/kit','shared/mirrorless']],
+ ['leica-m6','Leica','M6',1984,'rangefinder','35 mm film','You look through a window, not the lens. Line up two images to focus.',['shared/kit','shared/film-slr']],
+ ['hasselblad-500cm','Hasselblad','500C/M',1970,'medium','6×6 film','Square photos, twelve to a roll, composed by looking down at a mirrored picture. It has no light meter.',['shared/kit','shared/film-slr']],
+ ['polaroid-sx70','Polaroid','SX-70',1972,'instant','Instant film','Ten photos to a pack, and each one develops while you watch. You focus and press.',['shared/kit','shared/film-slr']]];
+// models not built yet: brand, family, kind, "name year; name year". No year means it hasn't been checked
+const PLANNED=[
+ ['Nikon','Professional film','film','F 1959; F2 1971; F3 1980; F4 1988; F5 1996; F6 2004'],
+ ['Nikon','Manual-focus film','film','FM 1977; FE 1978; FE2 1983; FA 1983; FM10 1995; FE10 1997; FM3A 2001'],
+ ['Nikon','Early and simple film','film','Nikkorex F 1962; Nikkormat FT 1965; Nikkormat FS 1965; Nikkormat FTN 1967; Nikkormat EL 1972; Nikkormat FT2 1975; Nikkormat ELW 1976; Nikkormat FT3 1977; EL2 1977; EM 1979; FG 1982; FG-20 1984; F-301 1985'],
+ ['Nikon','Autofocus film','film','F-501 1986; F-401 1987; F-801 1988; F-601 1990; F90 1992; F50 1994; F70 1994; F60 1998; F100 1998; F80 2000; F65 2001; F55 2002; F75 2003'],
+ ['Nikon','Professional digital SLR','dslr','D1 1999; D1H 2001; D1X 2001; D2H 2003; D2X 2004; D2Hs 2005; D2Xs 2006; D3 2007; D3X 2008; D3S 2009; D4 2012; D4S 2014; D5 2016; D6 2020'],
+ ['Nikon','Full-frame digital SLR','dslr','D700 2008; D800 2012; D600 2012; D610 2013; Df 2013; D810 2014; D750 2014; D850 2017; D780 2020'],
+ ['Nikon','Enthusiast digital SLR','dslr','D100 2002; D70 2004; D70s 2005; D200 2005; D80 2006; D300 2007; D300S 2009; D7100 2013; D7200 2015; D500 2016; D7500 2017'],
+ ['Nikon','Beginner digital SLR','dslr','D50 2005; D40 2006; D40x 2007; D60 2008; D3000 2009; D5000 2009; D3100 2010; D5100 2011; D3200 2012; D5200 2012; D5300 2013; D3300 2014; D5500 2015; D3400 2016; D5600 2016; D3500 2018'],
+ ['Nikon','Mirrorless','mirrorless','Z6 2018; Z7 2018; Z50 2019; Z5 2020; Z6 II 2020; Z7 II 2020; Zfc 2021; Z30 2022; Z9 2022; Z8 2023; Zf 2023; Z6 III 2024; Z50 II 2024; Z5 II 2025; ZR 2025; Z5 IIC 2026; Z70 2026'],
+ ['Canon','Early SLR','film','Canonflex 1959; Canonflex RM 1962; FX 1964; FP 1964; Pellix 1965; FT QL 1966; TL 1968'],
+ ['Canon','Manual film','film','F-1 1971; FTb 1971; EF 1973; TLb 1974; TX 1975; New F-1 1981'],
+ ['Canon','A series and T series film','film','AE-1 1976; AT-1 1977; A-1 1978; AV-1 1979; AL-1 1982; T90 1986'],
+ ['Canon','Autofocus film (EOS)','film','EOS 650 1987; EOS 620 1987; EOS 630 1989; EOS RT 1989; EOS-1 1989; EOS 10S 1990; EOS 700 1990; EOS 1000F 1990; EOS Elan 1991; EOS A2/A2E 1992; EOS-1N 1994; EOS Elan II 1995; EOS-3 1998; EOS Rebel 2000 1999; EOS-1V 2000; EOS Elan 7 2000; EOS Rebel Ti 2002; EOS Rebel T2 2004'],
+ ['Canon','Professional digital SLR','dslr','EOS 1D 2001; EOS 1Ds 2002; EOS 1D Mark II 2004; EOS 1Ds Mark II 2004; EOS 1D Mark III 2007; EOS 1Ds Mark III 2007; EOS 1D Mark IV 2009; EOS 1D X 2011; EOS 1D X Mark II 2016; EOS 1D X Mark III 2020'],
+ ['Canon','Full-frame digital SLR','dslr','EOS 5D 2005; EOS 5D Mark III 2012; EOS 6D 2012; EOS 5DS 2015; EOS 5DS R 2015; EOS 5D Mark IV 2016; EOS 6D Mark II 2017'],
+ ['Canon','Enthusiast digital SLR','dslr','EOS D30 2000; EOS D60 2002; EOS 10D 2003; EOS 20D 2004; EOS 30D 2006; EOS 40D 2007; EOS 50D 2008; EOS 7D 2009; EOS 60D 2010; EOS 70D 2013; EOS 7D Mark II 2014; EOS 77D 2017; EOS 90D 2019'],
+ ['Canon','Beginner digital SLR (Rebel)','dslr','EOS 300D (Digital Rebel) 2003; EOS Rebel XT 2005; EOS Rebel XTi 2006; EOS Rebel XSi 2008; EOS Rebel XS 2008; EOS Rebel T1i 2009; EOS Rebel T2i 2010; EOS Rebel T3 2011; EOS Rebel T4i 2012; EOS Rebel T5i 2013; EOS Rebel SL1 2013; EOS Rebel T5 2014; EOS Rebel T6i 2015; EOS Rebel T6s 2015; EOS Rebel T6 2016; EOS Rebel T7i 2017; EOS Rebel SL2 2017; EOS Rebel T7 2018; EOS Rebel T100 2018; EOS Rebel SL3 2019; EOS Rebel T8i 2020'],
+ ['Canon','Mirrorless','mirrorless','EOS M 2012; EOS R 2018; EOS RP 2019; EOS R5 2020; EOS R6 2020; EOS R3 2021; EOS R7 2022; EOS R10 2022; EOS R6 Mark II 2022; EOS R8 2023; EOS R50 2023; EOS R100 2023; EOS R1 2024; EOS R5 Mark II 2024; EOS R6 Mark III 2025; EOS R50 V 2025; EOS R6 V 2026; EOS R8 Mark II 2026'],
+ ['Olympus','Half-frame SLR','film','Pen F 1963; Pen FT 1966; Pen FV 1967'],
+ ['Olympus','Professional OM film','film','OM-2 1975; OM-1n 1979; OM-2n 1979; OM-3 1983; OM-4 1983; OM-2 Spot/Program 1984; OM-4Ti 1986; OM-3Ti 1995'],
+ ['Olympus','Consumer film SLR','film','FTL 1970; OM-10 1979; OM-20 1983; OM-30 1983; OM-40 1985; OM-707 1986; OM-101 1988; OM-2000 1997'],
+ ['Olympus','Digital SLR','dslr','E-1 2003; E-300 2004; E-500 2005; E-330 2006; E-400 2006; E-410 2007; E-510 2007; E-3 2007; E-420 2008; E-520 2008; E-30 2009; E-450 2009; E-620 2009; E-5 2010'],
+ ['Olympus','OM-D and OM System','mirrorless','E-M5 2012; E-M10 2014; E-M5 Mark II 2015; E-M1 Mark II 2016; E-M1X 2019; E-M5 Mark III 2019; E-M1 Mark III 2020; OM System OM-1 2022; OM System OM-5 2022; OM System OM-3 Astro 2026'],
+ ['Olympus','Digital PEN','mirrorless','E-P1 2009; E-P7 2021; PEN-F 2016; OM System PEN 2026'],
+ ['Olympus','Film compacts','compact','Pen 1959; Trip 35 1967; 35 SP 1969; XA 1979; mju / Stylus line 1991'],
+ ['Pentax','Screw-mount film','film','Asahi Pentax 1957; S series 1958; Spotmatic 1964; SP500 1971; Spotmatic II 1971; Spotmatic F 1973'],
+ ['Pentax','Manual-focus film','film','K2 1975; KX 1975; KM 1975; ME 1976; MX 1976; MV 1979; LX 1980; ME Super 1980; MG 1982; Super A 1983; P30 1985'],
+ ['Pentax','Autofocus film','film','SFX 1987; Z-1 1991; MZ-5 1996; MZ-3 1997; MZ-S 2001'],
+ ['Pentax','Digital SLR','dslr','*ist D 2003; K100D 2006; K10D 2006; K20D 2008; K-7 2009; K-5 2010; K-3 2013; K-1 2016; KP 2017; K-1 II 2018; K-3 III 2021; KF 2022'],
+ ['Pentax','Medium format','medium','6x7 1969; 645 1984; 67 1990; 645D 2010; 645Z 2014'],
+ ['Minolta','Manual-focus film','film','SR-2 1958; SR-T 101 1966; XK 1972; XE 1974; XD 1977; X-700 1981; X-500 1983; X-370 1984'],
+ ['Minolta','Autofocus film','film','Maxxum 7000 1985'],
+ ['Sony','Digital SLR (A-mount)','dslr','α100 2006; α700 2007; α900 2008; α850 2009; α55 2010; α77 2011; α99 2012; α99 II 2016'],
+ ['Sony','APS-C mirrorless','mirrorless','NEX-3 2010; NEX-5 2010; NEX-7 2011; α6000 2014; α6300 2016; α6500 2016; α6100 2019; α6400 2019; α6600 2019; α6700 2023'],
+ ['Sony','Full-frame mirrorless','mirrorless','α7 2013; α7R 2013; α7S 2014; α7 II 2014; α9 2017; α7R III 2017; α7R IV 2019; α7C 2020; α7S III 2020; α1 2021; α7 IV 2021; α7R V 2022; α9 III 2024; α7 V 2025; α7R VI 2026'],
+ ['Fujifilm','Mirrorless','mirrorless','X-Pro1 2012; X-E1 2012; X-T2 2016; X-Pro2 2016; X-T3 2018; X-H1 2018; X-Pro3 2019; X-T4 2020; X-S10 2020; X-T5 2022; X-H2 2022; X-T50 2024; X-E5 2025; X-T6 2026'],
+ ['Panasonic','Mirrorless','mirrorless','Lumix G1 2008; GH4 2014; G9 2017; S1 2019; S1R 2019; S1H 2019'],
+ ['Konica','Film SLR','film','Auto Reflex 1965; Autoreflex T 1968; T3 1973; FS-1 1979; FT-1 1983'],
+ ['Contax','Film SLR','film','RTS 1974; 139 Quartz 1979; 159MM 1985; 167MT 1987; RTS III 1990; S2 1992; Aria 1998'],
+ ['Yashica','Film SLR','film','FX-1 1975; FR 1976; FX-3 1979; FX-3 Super 2000 1987'],
+ ['Leica','Film SLR','film','Leicaflex 1964; SL 1968; R3 1977; R4 1980; R6 1988; R8 1996; R9 2002'],
+ ['Leica','Rangefinder','rangefinder','M3 1954; M2 1957; M4 1967; M7 2002; M8 2006; M11 2022'],
+ ['Canon','Rangefinder','rangefinder','P 1959; 7 1961'],
+ ['Nikon','Rangefinder','rangefinder','SP 1957'],
+ ['Hasselblad','Medium format','medium','500C 1957'],
+ ['Mamiya','Medium format','medium','RB67'],
+ ['Bronica','Medium format','medium','SQ'],
+ ['Rollei','Medium format','medium','Rolleiflex twin-lens'],
+ ['Fujifilm','Pocket compact','compact','X100 2011; X100VI 2024'],
+ ['Fujifilm','Instant','instant','Instax'],
+ ['Ricoh','Pocket compact','compact','GR IV Monochrome 2026; GR IVx 2026'],
+ ['Holga','Toy camera','compact','Holga'],
+ ['Diana','Toy camera','compact','Diana'],
+];
+const KIND={dslr:'Digital SLR',mirrorless:'Mirrorless',film:'Film SLR',rangefinder:'Rangefinder',medium:'Medium format',compact:'Compact',instant:'Instant'};
+const list=READY.map(([id,brand,model,year,kind,format,text,needs])=>({id,brand,model,year,kind,format,text,needs,ready:true}));
+for(const[brand,family,kind,s]of PLANNED)for(const x of s.split('; ')){const m=x.match(/^(.*?)(?: (\d{4}))?$/);list.push({brand,model:m[1],year:+m[2]||0,kind,family,ready:false})}
+return{BUILT_IN,KIND,list,find:id=>list.find(c=>c.id===id),ready:()=>list.filter(c=>c.ready)}})();

@@ -3,7 +3,7 @@
 const { chromium, devices } = require('playwright');
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), HERE = 'http://localhost:8765', LIVE = 'https://1000wordsworth.com', PICS = process.argv[2];
-const PAGES = ['/', '/instructions/', '/moments/', ...fs.readdirSync(path.join(ROOT, 'moments'), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => `/moments/${d.name}/`)];
+const PAGES = ['/', '/instructions/', '/moments/', '/instructions/depth-of-feel/', ...fs.readdirSync(path.join(ROOT, 'moments'), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => `/moments/${d.name}/`)];
 let failed = 0;
 const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (!ok) failed++; };
 
@@ -44,7 +44,7 @@ const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (
     check(await p.evaluate(() => document.querySelector('.panels .on h2').textContent === 'Sailboat' && scrollY < 2000 && !location.hash), tag + ' so does a number');
     if (PICS) await p.screenshot({ path: `${PICS}/${tag}-lit.png` });
 
-    await p.goto(HERE + PAGES[3]);
+    await p.goto(HERE + PAGES[4]);
     const lit = () => p.evaluate(() => (document.querySelector('.photo a.on') || { dataset: {} }).dataset.d || '');
     const ids = await p.evaluate(() => [...document.querySelectorAll('.moment-words section')].map(s => s.id));
     check(await lit() === '', tag + ' a Moment starts with the whole photo');
