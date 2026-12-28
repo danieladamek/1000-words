@@ -1,0 +1,109 @@
+// The camera's brain: settings, metering, focus and what each dial and button does. Nothing here draws anything.
+const L2=Math.log2,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),near=(list,v,f=x=>x)=>list.reduce((b,x,i)=>Math.abs(L2(f(x)/v))<Math.abs(L2(f(list[b])/v))?i:b,0);
+const STOPS=[1,1.1,1.2,1.4,1.6,1.8,2,2.2,2.5,2.8,3.2,3.5,4,4.5,5,5.6,6.3,7.1,8,9,10,11,13,14,16,18,20,22,25,29,32,36,40,45,51,57,64,72,80,90];
+const REAL=v=>2**(Math.round(L2(v)*6)/6); // 5.6 is really 5.657 and so on
+let C,S;const subs=[];const on=f=>subs.push(f),tell=(e,x)=>{for(const f of subs)f(e,x)};
+// settings with no menu line of their own on the camera live in quick: they open from the quick settings screen
+const allMenus=(c=C)=>c.quick?[...c.menus,{id:'quick',name:'Quick settings',items:c.quick}]:c.menus;
+const menuVals=c=>{const o={},walk=l=>l.forEach(([n,op,d])=>{if(Array.isArray(op))walk(op);else o[n]=d});allMenus(c).forEach(m=>walk(m.items));return o};
+function freshState(c){const d=c.defaults;return{film:c.film?c.film.stocks[c.film.start||0][0]:null,frame:1,wound:true,slide:false,peek:false,autoIso:!!d.autoIso,ringA:!!d.ringA,dialA:!!d.dialA,power:true,mode:d.mode,scene:0,sec:d.sec,N:d.N,iso:d.iso,ev:0,rel:d.rel,meter:d.meter,afMode:d.afMode,afArea:d.afArea,mf:!!c.mf,wb:d.wb,wbK:d.wbK,wbFine:0,wbPre:0,quality:d.quality,size:d.size,pic:d.pic,shift:0,flashUp:false,flashMode:'fill',flashComp:0,bktN:0,bktStep:1,bktI:0,point:0+c.af.findIndex(p=>p[0]===.5&&p[1]===.5),lock:false,
+ held:null,lv:false,screen:'off',light:false,half:false,ael:false,pv:false,fd:3,focused:false,lens:(c.lenses.find(l=>l.id===d.lens)||c.lenses[0]).id,fl:(c.lenses.find(l=>l.id===d.lens)||c.lenses[0]).def,tripod:false,vr:true,user:{},menu:menuVals(c),photos:[],count:1,horizon:false,rec:0,busy:false,mup:false,fast:true}}
+const lens=()=>C.lenses.find(l=>l.id===S.lens),wide=(f=S.fl)=>{const n=lens().n;let v=n[0][1];for(let i=1;i<n.length;i++){const[a,b]=n[i-1],[p,q]=n[i];if(f>=p)v=q;else if(f>a){v=b+(q-b)*(f-a)/(p-a);break}}return STOPS.reduce((b,x)=>Math.abs(x-v)<Math.abs(b-v)?x:b)};
+const stopsFor=()=>(lens().stops||C.stops||STOPS).filter(v=>v>=wide()-.01&&v<=lens().min),setN=v=>{const l=stopsFor();return l[near(l,v)]};
+// what a camera without one of these menu items does
+const FALLBACK={'Maximum sensitivity':'6400','Minimum shutter speed':'1/30','c3  Self-timer':'10 s','d6  CL mode shooting speed':'3 fps','f2  OK button (shooting mode)':'Select center focus point','f3  Assign Fn button':'FV lock','f4  Assign preview button':'Preview','f5  Assign AE-L/AF-L button':'AE/AF lock','a2  AF-S priority selection':'Focus','f9  Reverse indicators':'−0+','High ISO NR':'Normal','Active D-Lighting':'Off'};
+// a camera's own name for one of these settings is in its menuKeys
+const mk=n=>C.menuKeys?.[n]||n,mv=n=>S.menu[mk(n)]??C.fixed?.[n]??FALLBACK[n]??'',flag=n=>/^(On|Enable|Show|Show grid|.*[Gg]rid.*|\d+×\d+)$/.test(mv(n)),autoOn=()=>C.isoAuto?S.autoIso:flag('Auto ISO sensitivity control');
+const isAuto=m=>['auto','noflash','scene','ca','art'].includes(m);const baseMode=()=>{const m=S.mode[0]==='U'?(S.user[S.mode]?.mode||'P'):S.mode;return C.modeAs?.[m]||m};
+const modeKey=()=>S.mode==='scene'&&C.modes.some(m=>m[0]==='scene:0')?'scene:'+S.scene:S.mode,curMode=()=>C.modes.find(m=>m[0]===modeKey())||C.modes[0],modeName=m=>(C.modes.find(x=>x[0]===m)||[m,m])[1];
+// film: the stock in the camera decides the photo, the film speed dial only tells the meter
+const FILM=()=>C.film&&(C.film.stocks.find(f=>f[0]===S.film)||C.film.stocks[0]),filmInfo=()=>{const f=FILM();return f&&{id:f[0],name:f[1],iso:f[2],look:f[3],text:f[4]}};
+const viewFl=()=>C.rf?C.rf.fl:S.fl;
+const lensCovers=(l,f)=>f>=l.f[0]*.97&&f<=l.f[1]*1.03;
+// Lessons and starting settings are written for an APS-C camera with five lenses. This finds the nearest thing another camera has
+const LENS0={'18-105':35,'35':35,'50':50,'10-24':14,'70-300':135};
+function pickLens(id='18-105',fl){if(C.lenses.some(l=>l.id===id)&&(C.film||Math.abs(C.sensor.crop-1.5)<.12))return{id,fl:fl||C.lenses.find(l=>l.id===id).def};const f=(fl||LENS0[id]||35)*1.5/C.sensor.crop,fast=id==='35'||id==='50',gap=l=>lensCovers(l,f)?0:Math.max(0,-.2+Math.min(Math.abs(L2(f/l.f[0])),Math.abs(L2(f/l.f[1]))));const l=[...C.lenses].sort((a,b)=>fast?gap(a)-gap(b)+(a.n[0][1]-b.n[0][1])*.12:Math.round((gap(a)-gap(b))*8)/8||(b.f[1]/b.f[0]-a.f[1]/a.f[0]))[0];return{id:l.id,fl:clamp(f,l.f[0],l.f[1])}}
+const secName=t=>(C.shutters.find(s=>Math.abs(L2(s[0]/t))<.05)||[t,t>=1?t.toFixed(0)+'″':'1/'+Math.round(1/t)])[1],isoName=v=>(C.isos.find(i=>i[0]===v)||[0,''+v])[1];
+const evTxt=v=>Math.abs(v)<.05?'0.0':(v>0?'+':'−')+Math.abs(v).toFixed(1);const third=v=>Math.round(v*3)/3;
+const step3=(v,d,lo,hi)=>clamp(third(v+d/3),lo,hi);
+// ---- metering
+function weigh(cells,place){if(!cells)return place?.ev??12;const p=C.af[S.point],m=isAuto(baseMode())?'matrix':S.meter;let s=0,w=0;const lum=i=>Math.max(1e-5,.2126*cells[i]+.7152*cells[i+1]+.0722*cells[i+2]);
+ if(m==='matrix'){let a=0,k=0;for(let y=0;y<32;y++)for(let x=0;x<48;x++){const i=(y*48+x)*4,d=Math.hypot((x+.5)/48-p[0],((31.5-y)/32-p[1])*.66);if(d<.13){a+=L2(lum(i));k++}}a/=Math.max(1,k);for(let y=0;y<32;y++)for(let x=0;x<48;x++){const i=(y*48+x)*4,d=Math.hypot((x+.5)/48-p[0],((31.5-y)/32-p[1])*.66);let v=L2(lum(i));v=Math.min(v,a+3.4);const q=1+2.4*Math.exp(-d*d*28);s+=v*q;w+=q}return place.ev+L2(2**(s/w)/.18)}
+ const lk=viewFl()/S.fl,sp=m==='spot'||m==='partial',cx=m==='spot'&&!C.spotCenter?p[0]:.5,cy=m==='spot'&&!C.spotCenter?p[1]:.5,R=sp?(m==='spot'?C.spotMm||3.5:C.partialMm||6)/C.sensor.w/2*lk:C.centerMm?C.centerMm/2/C.sensor.w*lk:{'6 mm':6,'8 mm':8,'10 mm':10,'13 mm':13,Average:90}[mv('b4  Center-weighted area')||'8 mm']/C.sensor.w/2;let si=0,wi=0;for(let y=0;y<32;y++)for(let x=0;x<48;x++){const i=(y*48+x)*4,d=Math.hypot((x+.5)/48-cx,((31.5-y)/32-cy)*C.sensor.h/C.sensor.w);const l=lum(i);if(d<Math.max(R,.016)){si+=l;wi++}else{s+=l;w++}}const a=si/Math.max(1,wi),b=w?s/w:a;return place.ev+L2((sp?a:m==='average'?(si+s)/Math.max(1,wi+w):a*.75+b*.25)/.18)}
+let meterEV=12,lockEV=null;const measured=()=>lockEV??meterEV;
+function measure(cells,place){meterEV+= (weigh(cells,place)-meterEV)*.55;if(S.ael&&lockEV==null&&!/AF lock only|AF-ON|FV/.test(mv('f5  Assign AE-L/AF-L button')))lockEV=meterEV;if(!S.ael&&!(S.half&&flag('c1  Shutter-release button AE-L')))lockEV=null;if(S.half&&flag('c1  Shutter-release button AE-L')&&lockEV==null)lockEV=meterEV}
+const snapMeter=(cells,place)=>{meterEV=weigh(cells,place)};
+// ---- what the camera would use for a photo right now
+// cameras with no film speed setting: the light is always reckoned for the film that is in them
+const noAsa=()=>!!C.film&&(C.film.fixed||C.noIso);
+function expo(o={}){if(noAsa())S.iso=filmInfo().iso;const m=baseMode(),W=wide(),mn=lens().min,sl=C.shutters.map(s=>s[0]),tMax=C.autoSlow||sl[0],tMin=sl.at(-1),sc=m==='scene'?C.scenes[S.scene][2]:{};let ev=measured()-(isAuto(m)?(sc.ev||0):S.ev)-(o.bkt||0);const flash=flashOn();let iso=S.iso,t=S.sec,N=clamp(S.N,W,mn),warn='';const bias=isAuto(m)?(sc.ev||0):S.ev;
+ const isoLo=C.autoIsoMin||100,isoMax=C.isoAuto?C.autoIsoMax||6400:isAuto(m)?6400:({'Hi 1':12800,'Hi 2':25600}[mv('Maximum sensitivity')]||+mv('Maximum sensitivity')),auto=!C.film&&(isAuto(m)||autoOn());if(auto&&C.isoAuto)iso=isoLo;
+ const slow=isAuto(m)||C.isoAuto?(sc.slow?1:1/Math.max(30,S.fl*C.sensor.crop)):(x=>x.includes('/')?1/+x.split('/')[1]:+x)(mv('Minimum shutter speed'));const syncSlow=flash&&S.flashMode!=='slow'&&!isAuto(m)?C.flash.minSec:0;const blb=S.mode==='B';if(blb)t=60;
+ const q=x=>sl[near(sl,clamp(x,tMin,tMax))],isos=C.isos.map(i=>i[0]),qi=x=>isos[near(isos,clamp(x,isoLo,isoMax))];const T=(n,i)=>n*n/2**ev/(i/100),capN=(x)=>setN(clamp(x,W,mn));
+ if(isAuto(m)||m==='P'){const e=ev+L2((auto&&isAuto(m)?isoLo:iso)/100);let av=clamp(e*.5-.2,L2(W*W),L2(mn*mn)-1);if(sc.wide)av=L2(W*W);if(sc.small)av=L2(121);if(sc.mid)av=Math.max(av,L2(32));if(sc.fast)av=L2(W*W);let want=1/Math.max(60,S.fl*C.sensor.crop);if(sc.fast)want=1/500;if(isAuto(m))iso=isoLo;if(T(2**(av/2),iso)>want)av=Math.max(L2(W*W),av+L2(want/T(2**(av/2),iso)));N=capN(2**(av/2)*2**(m==='P'?-S.shift/2*.334:0));t=T(REAL(N),iso);if(auto&&t>slow){iso=qi(iso*t/Math.max(slow,sc.fast?want:slow));t=T(REAL(N),iso)}if(isAuto(m)&&sc.fast&&t>want){iso=qi(iso*t/want);t=T(REAL(N),iso)}if(syncSlow&&t>syncSlow)t=syncSlow}
+ else if(m==='A'){t=T(REAL(N),iso);if(auto&&t>slow){iso=qi(iso*t/slow);t=T(REAL(N),iso)}if(syncSlow&&t>syncSlow)t=syncSlow}
+ else if(m==='S'){let n=Math.sqrt(t*2**ev*iso/100);if(auto&&n<W){iso=qi(iso*(W/n)**2);n=Math.sqrt(t*2**ev*iso/100)}N=capN(n)}
+ else if(m==='M'&&auto){iso=qi(REAL(N)**2/t/2**ev*100)}
+ if(m==='M'&&o.bkt)t=t*2**o.bkt;
+ if(flash&&t<C.sync)t=C.sync;const raw=t;t=m==='S'||m==='M'?(o.bkt&&m==='M'?q(t):q(S.sec)<C.sync&&flash?q(C.sync):o.bkt&&m==='M'?q(t):q(t)):q(t);
+ if(blb)t=60;const set=L2(REAL(N)**2/t)-L2(iso/100),off=measured()-set;/* + means the photo comes out brighter than the meter's grey */if(raw>tMax*1.15||m==='S'&&off<bias-.5&&N<=W)warn='Lo';if(raw<tMin/1.15||m==='S'&&off>bias+.5&&N>=mn)warn='Hi';if(m==='M'&&!isAuto(m))warn='';return{sec:t,N,iso,set,off,bias,dev:m==='M'?off-S.ev:bias,warn,auto,flash}}
+function flashOn(){const m=baseMode();if(m==='noflash'||!C.flash)return false;if(isAuto(m)&&m!=='noflash'){const sc=m==='scene'?C.scenes[S.scene][0]:'';if(['Landscape','Sports','Night landscape','Sunset','Dusk/dawn','Candlelight','Food','Silhouette','High key','Low key','Beach/snow','Blossom','Autumn colors','Close up'].includes(sc))return false;return measured()<6.5}return S.flashUp}
+// what kind of help an AF area gives, whatever the maker calls it: single, dyn, zone, track or auto
+const areaKind=a=>{const x=C.afAreas.find(q=>q[0]===a);return x?.[3]||(a==='3D-tracking'?'track':a==='Auto-area'?'auto':/^Dynamic/.test(a)?'dyn':'single')},areaId=k=>(C.afAreas.find(a=>a[0]===k)||C.afAreas.find(a=>areaKind(a[0])===areaKindOf(k))||C.afAreas[0])[0],areaKindOf=k=>k==='3D-tracking'?'track':k==='Auto-area'?'auto':/^Dynamic/.test(k)?'dyn':'single';
+// ---- focus: distance under the focus point, from the depth of the current view
+const nbr=(n)=>{const p=C.af[S.point];return C.af.map((q,i)=>[i,Math.hypot((q[0]-p[0])*1.5,q[1]-p[1])]).sort((a,b)=>a[1]-b[1]).slice(0,n).map(x=>x[0])};
+function distAt(i,at){const p=C.af[i];let d=1e9;for(const[x,y]of[[0,0],[-.012,0],[.012,0],[0,-.018],[0,.018]])d=Math.min(d,at(p[0]+x,p[1]+y).d);return d}
+function target(at){const ak=isAuto(baseMode())&&S.mode!=='scene'?'auto':areaKind(S.afArea);if(ak==='auto'||ak==='zone'){let b=[1e9,0];const zn=ak==='zone'?new Set(nbr(C.afAreas.find(q=>q[0]===S.afArea)?.[4]||9)):null;C.af.forEach((p,i)=>{if(zn&&!zn.has(i))return;const d=distAt(i,at);if(d<b[0]&&d>=lens().mfd*.98)b=[d,i]});return{d:b[0]>1e8?distAt(S.point,at):b[0],pts:C.af.map((p,i)=>i).filter(i=>Math.abs(L2(distAt(i,at)/b[0]))<.08)}}
+ if(ak==='dyn'&&afc()){const n={'Dynamic 9':9,'Dynamic 21':21,'Dynamic 39':39}[S.afArea]||C.afAreas.find(q=>q[0]===S.afArea)?.[4]||9,c=distAt(S.point,at),l=nbr(n).map(i=>[distAt(i,at),i]);if(lastFd){const k=l.filter(x=>Math.abs(L2(x[0]/lastFd))<.35).sort((p,q)=>p[1]===S.point?-1:0);if(k.length&&Math.abs(L2(c/lastFd))>.35)return{d:k[0][0],pts:[S.point]}}return{d:c,pts:[S.point]}}return{d:distAt(S.point,at),pts:[S.point]}}
+let lastFd=0,moving=false;const setMoving=v=>moving=v;const afc=()=>S.afMode==='AF-C'||(S.afMode==='AF-A'&&moving);
+// ---- settings a dial can change
+const cyc=(l,v,d)=>l[((l.indexOf(v)+d)%l.length+l.length)%l.length],lim=(l,v,d)=>l[clamp(l.indexOf(v)+d,0,l.length-1)];
+const WB=()=>C.wbs.map(w=>w[0]);
+const SET={
+ rel:{name:'Drive',get:()=>C.release.find(r=>r[0]===S.rel)[1],turn:d=>{S.rel=cyc(C.release.map(r=>r[0]),S.rel,d);S.mup=false}},
+ pic:{name:'Picture style',get:()=>C.picName?.[S.pic]||S.pic,turn:d=>{S.pic=cyc(Object.keys(C.pics),S.pic,d)}},
+ // a shutter speed dial and an aperture ring that may each have an automatic position
+ // focus by hand: a click is a small turn of the ring, finer when the subject is near
+ fd:{name:'Focus',get:()=>S.fd>150?'∞':S.fd>=10?Math.round(S.fd)+' m':S.fd.toFixed(S.fd<2?2:1)+' m',turn:d=>{const v=1/S.fd-d*.02*Math.min(1,3/S.fd+.15);S.fd=v<=.0025?400:clamp(1/v,lens().mfd,400);S.focused=S.half&&S.mf}},
+ spd:{name:'Shutter speed',get:()=>S.dialA?C.dialAuto:secName(S.sec),turn:d=>{const l=(C.spdStops||C.shutters).map(s=>s[0]);if(S.dialA){if(d>0===(C.dialAEnd!=='fast')){S.dialA=false;S.sec=C.dialAEnd==='fast'?l.at(-1):l[0]}}else{const i=near(l,S.sec)+d;if(C.dialAuto&&(C.dialAEnd==='fast'?i>=l.length:i<0))S.dialA=true;else S.sec=l[clamp(i,0,l.length-1)]}ringMode()}},
+ ring:{name:'Aperture',get:()=>S.ringA?'A':'f/'+setN(S.N),turn:d=>{const l=stopsFor();if(S.ringA){if(d<0){S.ringA=false;S.N=l.at(-1)}}else{const i=near(l,clamp(S.N,l[0],l.at(-1)))+d;if(C.ringAuto&&i>=l.length)S.ringA=true;else S.N=l[clamp(i,0,l.length-1)]}ringMode()}},
+ sec:{name:'Shutter speed',get:()=>secName(S.sec),turn:d=>{const l=C.shutters.map(s=>s[0]);S.sec=l[clamp(near(l,S.sec)+d,0,l.length-1)]}},
+ N:{name:'Aperture',get:()=>'f/'+expo().N,turn:d=>{const l=stopsFor();S.N=l[clamp(near(l,clamp(S.N,l[0],l.at(-1)))+d,0,l.length-1)]}},
+ shift:{name:'Flexible program',get:()=>{const e=expo();return secName(e.sec)+' at f/'+e.N},turn:d=>{S.shift=clamp(S.shift+d,-12,12)}},
+ sceneType:{name:'Scene',get:()=>C.scenes[S.scene][0],turn:d=>{S.scene=((S.scene+d)%C.scenes.length+C.scenes.length)%C.scenes.length;if(S.screen==='off')S.screen='info'}},
+ ev:{name:'Exposure compensation',get:()=>evTxt(S.ev)+' EV',turn:d=>{S.ev=step3(S.ev,d,-C.evMax,C.evMax)}},
+ iso:{name:'ISO',get:()=>C.isoAuto&&S.autoIso?'Auto':isoName(S.iso),turn:d=>{const l=C.isos.map(i=>i[0]);if(C.isoAuto){if(S.autoIso){if(d>0){S.autoIso=false;S.iso=l[0]}return}if(d<0&&S.iso===l[0]){S.autoIso=true;return}}S.iso=lim(l,S.iso,d)}},
+ wb:{name:'White balance',get:()=>S.wb==='K'?S.wbK+' K':C.wbName?.[S.wb]||S.wb,turn:d=>{S.wb=cyc(WB(),S.wb,d)}},
+ wbFine:{name:'White balance fine-tuning',get:()=>S.wb==='K'?S.wbK+' K':S.wbFine?(S.wbFine>0?'A':'B')+Math.abs(S.wbFine)+(S.wbFine>0?' (warmer)':' (cooler)'):'0',turn:d=>{if(S.wb==='K'){const l=[2500,2560,2630,2700,2780,2860,2940,3030,3130,3230,3330,3450,3570,3700,3850,4000,4170,4350,4550,4760,5000,5260,5560,5880,6250,6670,7140,7690,8330,9090,10000];S.wbK=l[clamp(near(l,S.wbK)+d,0,l.length-1)]}else S.wbFine=clamp(S.wbFine+d,-6,6)}},
+ quality:{name:'Image quality',get:()=>S.quality,turn:d=>{S.quality=cyc(C.qualities,S.quality,d)}},size:{name:'Image size',get:()=>S.size+' ('+C.sizes.find(s=>s[0]===S.size)[2]+')',turn:d=>{S.size=cyc(C.sizes.map(s=>s[0]),S.size,d)}},
+ meter:{name:'Metering',get:()=>C.meters.find(m=>m[0]===S.meter)[1],turn:d=>{S.meter=cyc(C.meters.map(m=>m[0]),S.meter,d)}},
+ afMode:{name:'Autofocus mode',get:()=>C.afNames?.[S.afMode]||S.afMode,turn:d=>{S.afMode=cyc(C.afModes.map(m=>m[0]),S.afMode,d)}},afArea:{name:'AF-area mode',get:()=>S.afArea,turn:d=>{S.afArea=cyc(C.afAreas.map(m=>m[0]),S.afArea,d)}},
+ flashMode:{name:'Flash mode',get:()=>C.flashModes.find(m=>m[0]===S.flashMode)[2].split('.')[0],turn:d=>{S.flashMode=cyc(C.flashModes.map(m=>m[0]),S.flashMode,d)}},flashComp:{name:'Flash compensation',get:()=>evTxt(S.flashComp)+' EV',turn:d=>{S.flashComp=step3(S.flashComp,d,-3,1)}},
+ bktN:{name:'Bracketing',get:()=>({0:'Off',3:'3 shots',2:'2 shots, normal and brighter','-2':'2 shots, normal and darker'})[S.bktN]||S.bktN+' shots',turn:d=>{S.bktN=cyc(C.bkt.shots,S.bktN,d);S.bktI=0}},bktStep:{name:'Bracketing step',get:()=>S.bktStep+' EV',turn:d=>{S.bktStep=lim(C.bkt.steps,S.bktStep,d);S.bktI=0}}};
+// cameras without a mode dial: the two A positions decide the mode
+function ringMode(){if(!C.ringModes)return;const w=S.mode;S.mode=C.ringModes[(S.dialA?1:0)+(S.ringA?2:0)];if(S.dialA&&S.mode==='M')S.sec=1/60;if(w!==S.mode){S.shift=0;tell('mode',S.mode)}}
+const EXPSETS=['ev','iso','wb','wbFine','meter','bktN','bktStep','quality','size','flashComp'];
+// which setting does a dial change right now? i: 0 main, 1 sub
+function dialSets(i){if(i===1&&S.qlock)return null;if(S.held&&C.combos[S.held])return(baseMode()==='M'&&C.combosM?.[S.held]||C.combos[S.held])[i];const m=baseMode(),k=(C.dials[m]||[])[i];if(!k&&/^On/.test(mv('b3  Easy exposure compensation'))&&['P','S','A'].includes(m))return'ev';return k}
+const blocked=k=>isAuto(baseMode())&&['ev','wb','wbFine','meter','bktN','bktStep','flashComp'].includes(k);
+// rotation: +1 is a click to the right. Compensation is reversed so that left is brighter, matching a scale with + on the left.
+function turn(i,d){if(!S.power)return;const k=dialSets(i);if(!k)return tell('note',(C.dialNames[i])+' has no job in this mode'+(S.held?' with that button':'')+'.');if(blocked(k))return tell('note',SET[k].name+' can’t be changed in this mode. Use P, S, A or M.');const flip=(k==='ev'||k==='flashComp')&&mv('f9  Reverse indicators')!=='−0+';SET[k].turn(flip?-d:d);mirror();save();tell('set',k)}
+// menu values and settings that show the same thing stay in step
+const BIND={quality:'Image quality',size:'Image size',wb:'White balance',pic:'Set Picture Control'};
+function mirror(){for(const k in BIND)S.menu[mk(BIND[k])]=k==='wb'?C.wbName?.[S.wb]||S.wb:k==='pic'?C.picName?.[S.pic]||S.pic:S[k];S.menu[mk('ISO sensitivity')]=C.isoAuto&&S.autoIso?'Auto':isoName(S.iso);for(const k in C.menuBind||{})S.menu[C.menuBind[k]]=k==='ev'?evTxt(S.ev):(LISTS[k]().find(x=>x[0]===S[k])||['',''])[1]}
+function setMenu(name,val,key){S.menu[name]=val;if(key==='wb')val=(C.wbs.find(w=>(C.wbName?.[w[0]]||w[0])===val)||[val])[0];if(key==='pic')val=Object.keys(C.pics).find(k=>(C.picName?.[k]||k)===val)||val;if(key==='iso'&&C.isoAuto)S.autoIso=val==='Auto';if(key==='iso'&&val==='Auto')return save();if(['afMode','afArea','rel','meter','bktN','flashMode'].includes(key)){S[key]=menuPick(key,val)}if(key==='ev')S.ev=evList().find(v=>evTxt(v)===val)??0;if(key==='quality'||key==='size'||key==='wb'||key==='pic')S[key]=val;if(key==='iso')S.iso=C.isos.find(i=>i[1]===val)[0];if(key==='afCount'&&val==='11 points'&&!C.af11.includes(S.point))S.point=C.af11[0];recent(name);save();tell('menu',name)}
+const evList=()=>{const o=[];for(let i=C.evMax*3;i>=-C.evMax*3;i--)o.push(Math.round(i/3*100)/100);return o};
+const LISTS={afMode:()=>C.afModes.map(m=>[m[0],C.afNames?.[m[0]]||m[0]]),afArea:()=>C.afAreas.map(a=>[a[0],a[0]]),rel:()=>C.release.map(r=>[r[0],r[2].split('.')[0]]),meter:()=>C.meters.map(m=>[m[0],m[1]]),wb:()=>C.wbs.map(w=>[w[0],C.wbName?.[w[0]]||w[0]]),pic:()=>Object.keys(C.pics).map(k=>[k,C.picName?.[k]||k]),bktN:()=>C.bkt.shots.map(n=>[n,n?Math.abs(n)+' shots':'Off'])},menuPick=(k,v)=>(LISTS[k]().find(x=>x[1]===v)||[S[k]])[0];
+const recent=n=>{S.recent=[n,...(S.recent||[]).filter(x=>x!==n)].slice(0,8)};
+const KEEP=['film','frame','autoIso','ringA','dialA','peek','mode','scene','sec','N','iso','ev','meter','afMode','afArea','wb','wbK','wbFine','quality','size','pic','flashMode','flashComp','bktN','bktStep','menu'];
+const pack=()=>JSON.parse(JSON.stringify(Object.fromEntries(KEEP.map(k=>[k,S[k]]))));
+function setMode(m){if(m.startsWith('scene:')){S.scene=+m.slice(6);m='scene';if(S.mode===m){save();return tell('mode',m)}}const was=S.mode;if(m===was)return;if(was[0]!=='U'&&m[0]==='U')S.before=pack();if(was[0]==='U'&&m[0]!=='U'&&S.before){const b=S.before;Object.assign(S,b);S.before=null}S.mode=m;S.shift=0;if(m[0]==='U'){const u=S.user[m];if(u){const n=JSON.parse(JSON.stringify(u));delete n.mode;Object.assign(S,n)}}if(isAuto(m))S.held=null;save();tell('mode',m)}
+function saveUser(u){const m=baseMode();if(isAuto(m))return false;S.user[u]={...pack(),mode:m};save();tell('saveU',u);return true}
+const relId=r=>C.release.some(x=>x[0]===r)?r:({CH:'CL',CL:'CH',timer:'timer2',Q:'S',MUP:'S',remote:'S'}[r]&&C.release.some(x=>x[0]===({CH:'CL',CL:'CH',timer:'timer2'}[r]))?{CH:'CL',CL:'CH',timer:'timer2'}[r]:C.release[0][0]);
+function reset2(){const d=C.defaults;Object.assign(S,{quality:d.quality,size:d.size,wb:'Auto',wbFine:0,iso:d.iso,afMode:d.afMode,afArea:areaId('Single'),point:C.af.findIndex(p=>p[0]===.5&&p[1]===.5),meter:'matrix',ev:0,flashComp:0,flashMode:'fill',bktN:0,shift:0,ael:false});S.menu['Active D-Lighting']='Off';mirror();save();tell('reset')}
+const STORE=()=>'camsim-'+C.id;let mute=false;function save(){if(mute)return;try{localStorage.setItem(STORE(),JSON.stringify({...pack(),before:S.before||null,user:S.user,lens:S.lens,fl:S.fl,tripod:S.tripod,rel:S.rel,recent:S.recent,wound:S.wound}))}catch{}}
+function load(){try{const o=JSON.parse(localStorage.getItem(STORE()));if(!o)return;const m={...S.menu,...o.menu};for(const k in o)if(k in S||k==='recent'||k==='before')S[k]=o[k];S.menu=m;if(!C.lenses.some(l=>l.id===S.lens))S.lens=C.lenses[0].id;if(!C.isos.some(i=>i[0]===S.iso))S.iso=C.defaults.iso;const l=lens();S.fl=clamp(S.fl,l.f[0],l.f[1])}catch{}}
+// ---- light and color handed to the renderer
+function kelvinNow(place){if(C.film)return filmInfo().look.K||5500;const w=C.wbs.find(x=>x[0]===S.wb),K0=place?.K||5200;let K;const wbn=isAuto(baseMode())&&baseMode()==='scene'&&C.scenes[S.scene][2].wb?C.wbs.find(x=>x[0]===C.scenes[S.scene][2].wb):isAuto(baseMode())?C.wbs[0]:w;if(wbn[2]===0)K=clamp(K0,3500,8000)*.8+5200*.2;else if(wbn[2]===-1)K=S.wbK;else if(wbn[2]===-2)K=S.wbPre||5200;else K=wbn[2];return 1e6/(1e6/K-(wbn[2]===-1?0:S.wbFine*5))}
+function picture(){if(C.film){const k=filmInfo().look;return[k.con,k.sat,k.bw?1:0,k.lift||0]}const m=baseMode(),n=m==='art'?C.artPic||'Vivid':m==='scene'&&C.scenes[S.scene][2].pic?C.scenes[S.scene][2].pic:isAuto(m)?'Standard':S.pic,p=C.pics[n];const a={Off:0,Disable:0,Low:.35,Standard:.55,Normal:.6,High:.9,'Extra high':1.2,Auto:.55}[mv('Active D-Lighting')]||0;return[p[1],p[2]||1,n==='Monochrome'?1:0,a]}
+const noise=iso=>C.film?filmInfo().look.grain:C.noise(iso)*({High:.55,Normal:.8,Standard:.8,Low:1,Off:1.25,Disable:1.25}[mv('High ISO NR')]||.8);

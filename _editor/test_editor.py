@@ -143,7 +143,7 @@ try:
         r = call("text", {"page": name, "id": it["id"], "old": it["text"], "new": "Words & “more” <b>"})
         now = open(os.path.join(work, name), encoding="utf-8", newline="").read()
         ok(r["ok"] and "Words &amp; “more” &lt;b&gt;" in now and wording.skeleton(now) == wording.skeleton(old), "a save changes only words: " + name)
-        ok(not any(i["text"] == "Instructions" for i in wording.scan(old)) or name == "instructions/index.html" or name == "index.html", "the shared top is left out: " + name)
+        ok(not any(i["text"] == "Instructions" for i in wording.scan(old)) or name.startswith("instructions/") or name == "index.html", "the shared top is left out: " + name)
         call("undo", {})
         ok(open(os.path.join(work, name), encoding="utf-8", newline="").read() == old, "and Undo puts it back: " + name)
     ok(not call("text", {"page": "../README.md", "id": 0, "old": "", "new": "x"})["ok"], "only the site's pages can be changed")

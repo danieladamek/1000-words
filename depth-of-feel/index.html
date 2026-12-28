@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Depth of Feel</title>
+<meta name="description" content="A camera simulator with a photography course around it. Pick up a digital, film or instant camera, take photos in 3D places and see what each setting does. Free, in your browser.">
+<link rel="canonical" href="https://1000wordsworth.com/depth-of-feel/">
+<meta property="og:title" content="Depth of Feel">
+<meta property="og:description" content="A camera simulator with a photography course around it. Pick up a digital, film or instant camera, take photos in 3D places and see what each setting does. Free, in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://1000wordsworth.com/depth-of-feel/">
+<meta property="og:image" content="https://1000wordsworth.com/instructions/depth-of-feel/shots/camera.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!-- light or dark as chosen on the website; without a choice, as the device is set -->
+<script>try{const t=localStorage.getItem('tw.site.theme');if(t)document.documentElement.dataset.theme=t}catch{}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="website.css">
+</head><body>
+<div id="sitebar"><div class="in"><a class="home" href="/" aria-label="A Thousand Words Worth, home"><svg width="42" height="28" viewBox="0 0 72 48" aria-hidden="true"><use href="/assets/brand.svg#bookMark"/></svg><span>A Thousand Words Worth</span></a><a href="/#apps">Apps</a><a href="/instructions/depth-of-feel/">Instructions</a></div></div>
+<header><div class="in"><h1>Depth of Feel</h1><p>Pick up a camera, choose a lesson and press what glows yellow, or just explore. Every photo you take comes out the way your settings would make it.</p>
+<div id="camrow"><label for="cams">Camera</label><select id="cams"></select><button id="catopen">Camera catalog</button><p><b id="camname"></b> <span id="camabout"></span></p></div>
+<nav class="scroll" aria-label="On this page"><a href="#practice">Practice</a><a href="#lessons">Lessons</a><a href="#guide">Photo guide</a><a href="#recipes">Starting settings</a><a href="#projects">Projects</a><a href="#controls">Every control</a></nav></div></header>
+<main>
+<section id="practice"><div class="in" id="sim">
+ <div id="coach" aria-live="polite"><div class="crow"><label for="pick">Lesson</label><select id="pick"></select></div><div id="bar"><i></i></div><p id="say"></p><p id="why"></p><div class="btns"><button id="show" class="go">Show me this step</button><button id="next">Next</button><button id="back">Back</button><button id="all">Play whole lesson</button></div></div>
+ <div id="stagebox">
+  <div class="crow"><label for="place">Place</label><select id="place"></select><label for="light">Light</label><select id="light"></select></div>
+  <div id="stage"><div id="vf"><canvas id="gl"></canvas><svg id="ovl" viewBox="0 0 1510 1000" preserveAspectRatio="none" aria-hidden="true"></svg><canvas id="aid" hidden></canvas><div id="lvo" hidden></div><div id="msg" role="status">Setting up the camera…</div><div id="big" class="mon" hidden></div><div id="exp" hidden><i></i><span></span></div></div><div id="vfbar" aria-label="Viewfinder display"></div></div>
+  <div id="hand"></div>
+  <p class="tip" id="stagetip">Drag the picture to aim. Scroll or pinch to zoom.</p>
+  <div id="focusrow" class="f" hidden><label for="fd">Focus <b id="fdv"></b></label><div><small>Near</small><input type="range" id="fd" min="0" max="100" step="0.25" value="50"><small>Far</small></div></div>
+  <div id="where">
+   <div class="f" id="filmrow" hidden><label for="film">Film, <span id="filmn"></span></label><div><select id="film"></select><button id="developb">Develop</button></div></div>
+   <label class="f" for="lens">Lens<select id="lens"></select></label>
+   <label class="f" for="fl"><span>Zoom <b id="flv"></b></span><input type="range" id="fl" min="0" max="100" value="0"></label>
+   <div class="f"><span>Walk</span><div class="walk" role="group" aria-label="Move the camera"><button data-w="f">Closer</button><button data-w="b">Back</button><button data-w="l">Left</button><button data-w="r">Right</button><button data-w="u">Higher</button><button data-w="d">Lower</button></div></div>
+   <div class="f"><span>Support</span><div class="walk"><button id="tripod" aria-pressed="false">Tripod</button><button id="vr" aria-pressed="true">VR</button><button id="readb" hidden>Take a light reading</button><button id="freeze" aria-pressed="false">Pause the scene</button><button id="home">Start position</button></div></div>
+  </div>
+ </div>
+ <div id="cambox">
+  <div class="crow"><div role="tablist" id="views" aria-label="Side of the camera"></div><button id="what" aria-pressed="false">What’s this?</button></div>
+  <div id="body"></div>
+  <p id="info">Hover over a control to see what it does. Right-click it for when to use it.</p>
+ </div>
+ <div id="after"><div id="lastbox"><h2>Your last photo</h2><button id="last" disabled><span>Take a photo and it appears here, with notes on how it came out.</span></button></div><div id="notes"><div id="crit"></div></div><div id="strip" class="scroll" aria-label="Your photos"></div></div>
+</div></section>
+<section id="lessons"><div class="in"><h2>Lessons</h2><p>Each one takes a few minutes and starts from a sensible setup. “Show me this step” presses the controls for you.</p><ol id="list"></ol></div></section>
+<section id="guide"><div class="in"><h2>Photo guide</h2><p>Read a chapter, then try it on the camera above. All the example photos were taken with this simulator.</p><div class="scroll" id="chips"></div><div id="chapters"></div></div></section>
+<section id="recipes"><div class="in"><h2>Settings to start from</h2><p>None of these are rules. Start here, look at the photo, then change one thing at a time. The button sets up the practice camera the same way.</p><div id="rec"></div></div></section>
+<section id="projects"><div class="in"><h2>Projects</h2><p>Projects have a goal but no steps. Take as many photos as you like and the camera checks each one.</p><div id="proj"></div></div></section>
+<section id="controls"><div class="in"><h2>Every control</h2><label for="find">Find a control or menu setting</label><input id="find" type="search" autocomplete="off" placeholder="For example, focus point or beep"><dl id="ctls"></dl><p id="none" hidden>Nothing matches that. Try a shorter word.</p></div></section>
+</main>
+<footer><div class="in"><div><h2>Using the practice camera</h2><p>One click keeps a button held so that you can turn a dial. Click it again to let go. Turn a dial by clicking either side of it, scrolling over it or dragging.</p><p>Keys: <b>F</b> focuses (half-press), <b>Space</b> takes a photo, <span id="keys"></span>, and the arrow keys work the camera’s menus and focus point while the camera is in focus on the page.</p></div>
+<div><h2>How close it is</h2><p id="real"></p><p>The makers’ firmware isn’t running here, so details of the screens differ, and settings marked “not simulated” do nothing. Depth of field, motion blur, shake and exposure are calculated from your settings. Noise and film grain are drawn a little stronger than in real photos, so you can see them at this size.</p><p>An unofficial learning aid, not made or approved by any camera or film maker. Camera names belong to their owners.</p><p id="credits"></p><p>Nothing you do here is sent anywhere. Your settings and lesson progress are kept in this browser, and photos last until you close the page.</p></div></div></footer>
+<div id="mini" hidden><p></p><button id="minigo" class="go">Show me</button><button id="miniup">Lesson</button></div>
+<dialog id="catalog" aria-labelledby="cath"><div class="cathead"><h2 id="cath">Camera catalog</h2><button id="catclose">Close</button></div><p>Adding a camera puts it in your selector. This browser remembers your choice, and each camera keeps its own settings.</p><label for="catq">Find a camera</label><input id="catq" type="search" autocomplete="off" placeholder="For example, Nikon or 1976"><div id="catkinds" class="scroll" role="group" aria-label="Kind of camera"></div><button id="catall" aria-pressed="false">Show models not built yet</button><div id="catlist"></div></dialog>
+<div id="pop" role="dialog" aria-labelledby="popt" tabindex="-1" hidden></div>
+<script src="vendor/three.min.js"></script><script src="core/render.js"></script><script src="core/places.js"></script><script src="cameras/catalog.js"></script><script src="cameras/index.js"></script><script src="core/engine.js"></script><script src="core/body.js"></script><script src="core/screens.js"></script><script src="core/finder.js"></script><script src="core/film.js"></script><script src="core/lessons.js"></script><script src="core/guide.js"></script><script src="core/picker.js"></script><script src="core/app.js"></script>
+</body></html>

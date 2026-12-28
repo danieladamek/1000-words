@@ -1,0 +1,16 @@
+/* What Depth of Feel needs only on the website: its typefaces, served from here so nothing is asked of another site, and the way home.
+   style.css, core/, cameras/ and the pictures are the same as on the private page (see README.md). */
+@font-face{font-family:'Archivo';font-weight:400;font-display:swap;src:url(fonts/archivo-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Archivo';font-weight:500;font-display:swap;src:url(fonts/archivo-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Archivo';font-weight:600;font-display:swap;src:url(fonts/archivo-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Archivo';font-weight:700;font-display:swap;src:url(fonts/archivo-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Archivo Narrow';font-weight:500;font-display:swap;src:url(fonts/archivo-narrow-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Archivo Narrow';font-weight:600;font-display:swap;src:url(fonts/archivo-narrow-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Archivo Narrow';font-weight:700;font-display:swap;src:url(fonts/archivo-narrow-latin-700-normal.woff2) format('woff2')}
+#sitebar{background:#171412;color:#f6f1ea;font-size:15px}
+#sitebar .in{display:flex;align-items:center;gap:0 24px;min-height:52px}
+#sitebar a{text-decoration:none;display:flex;align-items:center;gap:10px;min-height:44px;white-space:nowrap}
+#sitebar a:hover{text-decoration:underline;text-underline-offset:5px}
+#sitebar .home{margin-right:auto;font-weight:600}
+#sitebar svg{flex:none}
+@media(max-width:480px){#sitebar .home span{display:none}}

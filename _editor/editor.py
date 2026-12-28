@@ -55,13 +55,14 @@ BUILD = disk_build()   # the version this running editor was started from
 
 # ------------------------------------------------------------------ the pages
 def pages():
-    """Every page whose wording can change: the app, the front page, the instructions, Moments and each post."""
+    """Every page whose wording can change: the app, the front page, the instructions, Moments and each post. Depth of Feel's own page is not one of them."""
     out = [(APP, "The app"), ("index.html", "Front page"), ("instructions/index.html", "Instructions"), ("moments/index.html", "Moments")]
     posts = os.path.join(ROOT, "moments")
     for d in sorted(os.listdir(posts)) if os.path.isdir(posts) else []:
         if os.path.isfile(os.path.join(posts, d, "index.html")):
             m = re.search(r"<h1>(.*?)</h1>", read("moments/%s/index.html" % d), re.S)
             out.append(("moments/%s/index.html" % d, "Moment: " + (html.unescape(m.group(1)) if m else d)))
+    out.append(("instructions/depth-of-feel/index.html", "Depth of Feel instructions"))
     return [p for p in out if os.path.isfile(os.path.join(ROOT, p[0]))]
 
 
