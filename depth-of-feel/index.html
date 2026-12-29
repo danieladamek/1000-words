@@ -13,12 +13,31 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <!-- light or dark as chosen on the website; without a choice, as the device is set -->
 <script>try{const t=localStorage.getItem('tw.site.theme');if(t)document.documentElement.dataset.theme=t}catch{}</script>
+<!-- the welcome page shows unless the address names a section; set here so the camera page doesn't flash up first (see welcome.js) -->
+<script>if(!location.hash||location.hash==='#welcome')document.documentElement.classList.add('greet')</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="website.css">
+<link rel="stylesheet" href="welcome.css">
 </head><body>
+<section id="welcome" aria-label="Welcome">
+<div class="wl">
+<p class="wbrand"><svg width="96" height="64" viewBox="0 0 72 48" aria-hidden="true"><use href="/assets/brand.svg#bookMark"/></svg>Depth of Feel</p>
+<h1>How do you want your photo to feel?</h1>
+<p class="wsub">Pick up a digital, film or instant camera. Turn its dials, take a photo, and see what each setting does to it.</p>
+<div class="wstart"><a class="wgo1" id="wgo" href="#practice">Pick up a camera</a><span id="wgot">It starts with a short lesson</span></div>
+<div class="wlinks"><button type="button" id="whow">How it works</button><a href="/instructions/depth-of-feel/">Instructions with pictures</a><a href="/">Home page</a></div>
+<p class="wpriv"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>Your photos and settings stay on this device. Nothing is uploaded.</p>
+</div>
+<div class="wr"><h2>Or go straight to</h2><div class="wcards">
+<a class="wcard" href="#lessons"><img src="guide/ln-wide.jpg" alt="" width="906" height="600"><span><b>Lessons</b>Step by step, a few minutes each</span></a>
+<a class="wcard" href="#guide"><img src="guide/co-mid.jpg" alt="" width="906" height="600"><span><b>Photo guide</b>Light, focus and composition, with examples</span></a>
+<a class="wcard" href="#match"><img src="guide/ap-wide.jpg" alt="" width="906" height="600"><span><b>Match a photo</b>Camera settings from a photo on your phone</span></a>
+<a class="wcard" href="#recipes"><img src="guide/mo-freeze.jpg" alt="" width="906" height="600"><span><b>Starting settings</b>What to set for common subjects</span></a>
+</div></div>
+</section>
 <div id="sitebar"><div class="in"><a class="home" href="/" aria-label="A Thousand Words Worth, home"><svg width="42" height="28" viewBox="0 0 72 48" aria-hidden="true"><use href="/assets/brand.svg#bookMark"/></svg><span>A Thousand Words Worth</span></a><a href="/#apps">Apps</a><a href="/instructions/depth-of-feel/">Instructions</a></div></div>
-<header><div class="in"><h1>Depth of Feel</h1>
+<header><div class="in"><h1><a href="#welcome" title="Welcome page">Depth of Feel</a></h1>
 <div id="camrow"><label for="cams">Camera</label><select id="cams"></select><button id="catopen" aria-label="Camera catalog"><span>Camera </span>catalog</button></div></div></header>
 <nav id="tabs" aria-label="Parts of Depth of Feel"><div class="in"><a href="#practice" data-tab-for="camera"><b>Camera</b><span>Set it up and take photos</span></a><a href="#lessons" data-tab-for="learn"><b>Learn</b><span>Lessons, photo guide, projects</span></a><a href="#match" data-tab-for="match"><b>Match<i> a photo</i></b><span>Settings from a phone photo</span></a><a href="#recipes" data-tab-for="lookup"><b>Look up</b><span>Starting settings, every control</span></a></div></nav>
 <main>
@@ -63,6 +82,24 @@
 <footer><div class="in"><div><h2>How close it is</h2><p id="real"></p><p>The makers’ firmware isn’t running here, so details of the screens differ, and settings marked “not simulated” do nothing. Depth of field, motion blur, shake and exposure are calculated from your settings. Noise and film grain are drawn a little stronger than in real photos, so you can see them at this size.</p><p>An unofficial learning aid, not made or approved by any camera or film maker. Camera names belong to their owners.</p><p id="credits"></p><p>Nothing you do here is sent anywhere. Your settings and lesson progress are kept in this browser, and photos last until you close the page.</p></div></div></footer>
 <div id="mini" hidden><p></p><button id="minigoto" hidden>Go to it</button><button id="minigo" class="go">Show me</button><button id="mininext" hidden>Next</button><button id="miniup">Lesson</button></div>
 <dialog id="catalog" aria-labelledby="cath"><div class="cathead"><h2 id="cath">Camera catalog</h2><button id="catclose">Close</button></div><p>Adding a camera puts it in your selector. This browser remembers your choice, and each camera keeps its own settings.</p><label for="catq">Find a camera</label><input id="catq" type="search" autocomplete="off" placeholder="For example, Nikon or 1976"><div id="catkinds" class="scroll" role="group" aria-label="Kind of camera"></div><button id="catall" aria-pressed="false">Show models not built yet</button><div id="catlist"></div></dialog>
+<dialog id="how" aria-labelledby="howh"><div class="hh"><h2 id="howh">How it works</h2><button class="hx" id="howx">Close</button></div><div class="hb">
+<h3>Take your first photo</h3>
+<ol><li>Press <b>Pick up a camera</b>. You see the view through it, with the camera itself beside or below. A short lesson is already open.</li><li>Read the step, then press whatever glows yellow. <b>Show me this step</b> does it for you.</li><li>Drag the picture to aim. Scroll or pinch to zoom.</li><li>Press the red <b>Take photo</b> button.</li></ol>
+<h3>Learn from how it came out</h3>
+<p>The photo comes out the way your settings would make it, and appears where you were aiming, with notes on what worked and what to try next. Press <b>Back to the viewfinder</b>, or just change a setting, and try again.</p>
+<h3>Work the camera</h3>
+<p>The buttons, dials and menus are where they are on the real camera. <b>Back</b>, <b>Top</b> and <b>Front</b> turn it round. To learn what a control does, rest the mouse on it, or press <b>What’s this?</b> and then the control. To turn a dial, click either side of it, scroll over it or drag it. Some buttons are held while a dial turns: one click holds the button, another lets go.</p>
+<p>Under <b>Lens and position</b> you change the lens, zoom, walk around the subject or use a tripod. <b>Place</b> and <b>Light</b>, above the picture, change where you are.</p>
+<h3>Find your way around</h3>
+<ul><li><b>Camera</b> is where you take photos.</li><li><b>Learn</b> has the lessons, the photo guide and the projects.</li><li><b>Match a photo</b> gives you settings from a photo on your phone, and shows the look on it.</li><li><b>Look up</b> has starting settings for common subjects, and what every control does.</li></ul>
+<h3>Choose another camera</h3>
+<p>The <b>Camera</b> list at the top has thirteen, each with its own controls, lenses and lessons. <b>Camera catalog</b> has more to add. With a film camera you focus by hand and wind on after each photo, and see your photos when you press <b>Develop</b>. The Polaroid develops each one by itself.</p>
+<h3>What is kept</h3>
+<p>Your settings, the cameras you added and the lessons you finished are kept in this browser. Photos are gone when you close or reload the page.</p>
+<h3>Shortcuts</h3>
+<table><tr><td><kbd>F</kbd></td><td>Focus, like a half-press of the shutter button</td></tr><tr><td><kbd>Space</kbd></td><td>Take a photo</td></tr><tr><td><kbd>Esc</kbd></td><td>Go from your photo back to the viewfinder</td></tr><tr><td><kbd>,</kbd> <kbd>.</kbd></td><td>Turn the first dial</td></tr><tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Turn the second dial, if the camera has one</td></tr><tr><td>Arrow keys</td><td>Move through the camera’s menus, or move the focus point</td></tr></table>
+<div class="hf"><a class="wgo1" href="#practice">Go to the camera</a><a href="/instructions/depth-of-feel/">Full instructions, with pictures</a></div>
+</div></dialog>
 <div id="pop" role="dialog" aria-labelledby="popt" tabindex="-1" hidden></div>
-<script src="vendor/three.min.js"></script><script src="core/render.js"></script><script src="core/places.js"></script><script src="cameras/catalog.js"></script><script src="cameras/index.js"></script><script src="core/engine.js"></script><script src="core/body.js"></script><script src="core/screens.js"></script><script src="core/finder.js"></script><script src="core/film.js"></script><script src="core/lessons.js"></script><script src="core/guide.js"></script><script src="core/picker.js"></script><script src="core/match.js"></script><script src="core/preview.js"></script><script src="core/sections.js"></script><script src="core/app.js"></script>
+<script src="vendor/three.min.js"></script><script src="core/render.js"></script><script src="core/places.js"></script><script src="cameras/catalog.js"></script><script src="cameras/index.js"></script><script src="core/engine.js"></script><script src="core/body.js"></script><script src="core/screens.js"></script><script src="core/finder.js"></script><script src="core/film.js"></script><script src="core/lessons.js"></script><script src="core/guide.js"></script><script src="core/picker.js"></script><script src="core/match.js"></script><script src="core/preview.js"></script><script src="core/sections.js"></script><script src="core/app.js"></script><script src="welcome.js"></script>
 </body></html>
