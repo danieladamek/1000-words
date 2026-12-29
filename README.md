@@ -60,6 +60,7 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 ## Versions
 
+- **Depth of Feel** (2026-12-29): **Match a photo** is now the last tab. It stands a little apart, with a picture icon and a warm paper colour, because it starts from your own photo instead of the camera. **Look up** is now part of **Learn**, which groups its five parts as **Guided** and **Reference**. Old links such as `#recipes` still work.
 - **Depth of Feel** (2026-12-29): in **Match a photo**, the picture, the settings and the camera always show the same lens. **Whole view** and **Zoomed in** switch all three, and Soft background starts on the longer lens when the phone’s own view would hardly blur.
 - **Depth of Feel** (2026-12-29): opens on a welcome page like the photo app’s, with a button to pick up a camera, pictures leading to the main parts, and **How it works**, instructions to read on the spot. The name at the top leads back to it. Links such as `#match` still go straight in.
 - **Depth of Feel** (2026-12-29): **Match a photo** can show the look on your own photo. **Show it on my photo** works out what is near and far, then blurs and brightens the photo the way the recommended lens and settings would, with a closer view through a longer lens. It is an impression. The first use downloads about 26 MB from this site, and the photo still never leaves the browser.

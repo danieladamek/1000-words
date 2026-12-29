@@ -11,7 +11,7 @@ A camera simulator with lessons and a photography guide around it, at https://10
 - `core/picker.js`: the camera selector and the catalog page
 - `core/lessons.js`, `core/guide.js`: lessons, chapters, starting settings, projects and example photos
 - `core/sections.js`: the tabs (one section shows at a time, chosen by its `#address`), your photo in place of the viewfinder, and bringing controls into view. A new section needs a line in `SECTIONS` and a link in `#tabs` or a `.subnav`
-- `core/match.js`: Match a photo. Reads the camera data in a phone photo, recommends settings for the camera in hand, and sets the simulator to them. It borrows a place's brightness (`place.ev`, the original kept in `place.ev0`)
+- `core/match.js`: Match a photo, an extension beside the simulator: the last tab, with its own paper colour (`--paper` in `style.css`). Reads the camera data in a phone photo, recommends settings for the camera in hand, and sets the simulator to them. It borrows a place's brightness (`place.ev`, the original kept in `place.ev0`)
 - `core/preview.js`: the preview on the person's own photo in Match a photo. `core/depth-worker.js` runs the depth model beside the page; both files it needs are in `vendor/depth/` and are fetched only when someone presses the button, then kept in the browser's cache storage. Replacing `model.bin` or `ort.bin` needs a new name in `KEEP` there and the new total size in `LOOK.BYTES`
 - `core/app.js`: buttons, switching cameras, taking photos, notes on photos
 
