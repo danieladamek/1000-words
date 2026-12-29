@@ -34,6 +34,11 @@ const ready = p => p.waitForFunction('typeof place !== "undefined" && place && !
     check(await p.evaluate('document.fonts.check("600 16px Archivo") && document.fonts.check("600 16px \\"Archivo Narrow\\"")'), tag + ' the typefaces come from the website');
     check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), tag + ' fits the width');
     check(await p.evaluate(() => { const r = document.querySelector('#sitebar .home').getBoundingClientRect(); return r.height >= 40 && r.width >= 40 && document.querySelector('#sitebar use').getBBox().width > 0; }), tag + ' the way home is easy to see and press');
+    const plate = () => p.evaluate(() => { const r = $('plate').getBoundingClientRect(), s = $('cams').getBoundingClientRect(), b = $('platename'); return b.textContent === fullName(C) && $('platekind').textContent.includes(CATALOG.find(C.id).year) && $('camname').textContent === fullName(C) && parseFloat(getComputedStyle(b).fontSize) >= 20 && b.scrollWidth <= b.clientWidth && r.top >= 0 && r.bottom < innerHeight / 3 && s.width > r.width - 4 && s.height > r.height - 4; });
+    check(await plate(), tag + ' the camera in hand is named in large type, and pressing the name opens the list');
+    const first = await p.evaluate('C.id'); await p.selectOption('#cams', 'canon-t3i'); await p.waitForFunction('C.id === "canon-t3i"');
+    check(await plate() && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), tag + ' the name follows the camera, and the longest one fits');
+    await p.selectOption('#cams', first); await p.waitForFunction(id => C.id === id, first);
     await p.click('#full');
     check(await p.waitForFunction('S.photos.length === 1 && !S.busy && !!$("last").querySelector("img")', null, { timeout: 30000 }).then(() => true, () => false), tag + ' takes a photo');
     check(await p.evaluate(() => { const r = $('last').querySelector('img').getBoundingClientRect(), top = $('tabs').getBoundingClientRect().bottom; return shotShown && r.height > 150 && r.top >= top - 1 && r.top + r.height * .9 <= innerHeight; }), tag + ' the photo is in sight without scrolling');
