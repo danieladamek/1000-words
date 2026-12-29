@@ -11,9 +11,10 @@ A camera simulator with lessons and a photography guide around it, at https://10
 - `core/lessons.js`, `core/guide.js`: lessons, chapters, starting settings, projects and example photos
 - `core/sections.js`: the tabs (one section shows at a time, chosen by its `#address`), your photo in place of the viewfinder, and bringing controls into view. A new section needs a line in `SECTIONS` and a link in `#tabs` or a `.subnav`
 - `core/match.js`: Match a photo. Reads the camera data in a phone photo, recommends settings for the camera in hand, and sets the simulator to them. It borrows a place's brightness (`place.ev`, the original kept in `place.ev0`)
+- `core/preview.js`: the preview on the person's own photo in Match a photo. `core/depth-worker.js` runs the depth model beside the page; both files it needs are in `vendor/depth/` and are fetched only when someone presses the button, then kept in the browser's cache storage. Replacing `model.bin` or `ort.bin` needs a new name in `KEEP` there and the new total size in `LOOK.BYTES`
 - `core/app.js`: buttons, switching cameras, taking photos, notes on photos
 
-It asks nothing of any other site. The typefaces (Archivo and Archivo Narrow, SIL Open Font License) are in `fonts/`; three.js (MIT) is in `vendor/`. The 3D models are credited in the page's footer, and the CC BY 4.0 ones must stay credited there.
+It asks nothing of any other site. The typefaces (Archivo and Archivo Narrow, SIL Open Font License) are in `fonts/`; three.js (MIT) is in `vendor/`. In `vendor/depth/`: `model.bin` is Depth Anything V2 Small (Apache 2.0; the 8-bit ONNX file `model_quantized.onnx` from huggingface.co/onnx-community/depth-anything-v2-small, packed with gzip), `ort.mjs` and `ort.bin` are ONNX Runtime Web 1.31.1 (MIT; the `.bin` is its `ort-wasm-simd-threaded.wasm`, packed with gzip). Only the Small model may be used here: the larger ones don't allow commercial use. The 3D models are credited in the page's footer, and the CC BY 4.0 ones must stay credited there.
 
 ## The private page
 
@@ -31,6 +32,7 @@ These need Node and Playwright. They look for Playwright in `/opt/node22/lib/nod
 | `node tools/run-lessons.mjs [camera id] [lesson ids]` | Every lesson can be finished. About 2 minutes for a camera |
 | `node tools/picker-test.mjs [film, catalog or phone]` | A new visitor, the selector, the catalog, film, reloads and phone width |
 | `node tools/match-test.mjs [panel, or camera ids]` | Match a photo: reading photos, settings that add up on every camera, the panel. All at once takes several minutes; name four cameras at a time to split it |
+| `node tools/look-test.mjs` | The preview on a photo: the model loads from this site alone, and blur, brightness and black and white follow the settings |
 | `node tools/input-test.mjs` | Real mouse and keyboard on the page |
 | `node tools/make-shots.mjs [names]` | Not a check. Retakes the guide's example photos |
 

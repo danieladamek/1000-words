@@ -1,7 +1,7 @@
 // Shared by the test tools: a small local web server and a headless browser that can draw WebGL without a graphics card.
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';
 const r=createRequire(process.env.PLAYWRIGHT_ROOT||'/opt/node22/lib/node_modules/');export const {chromium}=r('playwright');export const root=path.resolve(new URL('..',import.meta.url).pathname);
-const ty={html:'text/html',js:'text/javascript',css:'text/css',json:'application/json',jpg:'image/jpeg',png:'image/png',webp:'image/webp',svg:'image/svg+xml',woff2:'font/woff2'};
+const ty={html:'text/html',js:'text/javascript',mjs:'text/javascript',wasm:'application/wasm',css:'text/css',json:'application/json',jpg:'image/jpeg',png:'image/png',webp:'image/webp',svg:'image/svg+xml',woff2:'font/woff2'};
 const site=path.dirname(root);// the whole website, because the page borrows its logo
 export const serve=()=>new Promise(ok=>{const s=http.createServer((q,a)=>{const p=path.join(site,decodeURIComponent(q.url.split('?')[0]));if(!p.startsWith(site)||!fs.existsSync(p)||fs.statSync(p).isDirectory()){a.writeHead(404);return a.end()}a.writeHead(200,{'content-type':ty[p.split('.').pop()]||'text/plain'});fs.createReadStream(p).pipe(a)}).listen(0,()=>ok('http://localhost:'+s.address().port+'/'+path.basename(root)))});
 export const browser=()=>chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
