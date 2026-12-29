@@ -3,6 +3,7 @@
 A camera simulator with lessons and a photography guide around it, at https://1000wordsworth.com/depth-of-feel/. 15 cameras are built: 13 in the standard selector, and two more (Nikon D7000, Canon EOS 80D) in the catalog.
 
 - `index.html`, `style.css`: the page. `website.css`: only what the website adds, the typefaces and the bar that leads home
+- `welcome.css`, `welcome.js`: the welcome page and How it works, whose text is in `index.html`. It matches the photo app’s welcome page, so change the look of both together. It shows when the address has no `#section`, or `#welcome`; `#practice` opens the camera
 - `cameras/`: one file per camera, fetched only when picked. `cameras/README.md` explains the catalog and how to add one
 - `core/render.js`: turns lens, aperture, shutter and focus into a picture by averaging many renders
 - `core/places.js`: the six 3D places
@@ -18,7 +19,7 @@ It asks nothing of any other site. The typefaces (Archivo and Archivo Narrow, SI
 
 ## The private page
 
-The simulator began as a private page on claude.ai, and that page still exists. `style.css`, `core/`, `cameras/`, `assets/`, `guide/` and `vendor/` are identical in both, so a change to one of those files can be copied across as it is. Only `index.html`, `website.css` and `fonts/` belong to the website alone.
+The simulator began as a private page on claude.ai, and that page still exists. `style.css`, `core/`, `cameras/`, `assets/`, `guide/` and `vendor/` are identical in both, so a change to one of those files can be copied across as it is. Only `index.html`, `website.css`, `welcome.css`, `welcome.js` and `fonts/` belong to the website alone.
 
 ## Checking it
 
