@@ -60,6 +60,7 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 ## Versions
 
+- **Depth of Feel** (2026-12-29): **Match a photo** says that your photo itself doesn’t change, warns when the light you choose is far from what the photo recorded, and gives better advice for dim rooms.
 - **Depth of Feel** (2026-12-28): **Match a photo**. Choose a photo from your phone, click the subject and say what you would like, and get settings, with reasons, for any of the 15 cameras; one button sets the simulator the same way. The photo is read in the browser and never leaves it. The photo app is unchanged.
 - **Website** (2026-12-28): a second application, **Depth of Feel**, at /depth-of-feel/: a camera simulator with lessons and a photo guide around it, 13 cameras in its list and two more in its catalog. It has a tile under Apps and its own page of instructions. The photo app is unchanged.
 - **v0.45** (2026-12-27): a way home from the app. The logo at the top left and a **Home** link beside the File menu lead to the website's front page, in the same tab; so do File › Home page (on phones too) and a link on My photos. The photo you are working on is saved first. Shared pages have no such link. The file format is unchanged.
