@@ -9,6 +9,7 @@ A camera simulator with lessons and a photography guide around it, at https://10
 - `core/engine.js`: settings, metering, focus; `body.js`, `screens.js`, `finder.js`: drawing the camera, its screens and its viewfinder; `film.js`: rolls, winding and developing
 - `core/picker.js`: the camera selector and the catalog page
 - `core/lessons.js`, `core/guide.js`: lessons, chapters, starting settings, projects and example photos
+- `core/match.js`: Match a photo. Reads the camera data in a phone photo, recommends settings for the camera in hand, and sets the simulator to them. It borrows a place's brightness (`place.ev`, the original kept in `place.ev0`)
 - `core/app.js`: buttons, switching cameras, taking photos, notes on photos
 
 It asks nothing of any other site. The typefaces (Archivo and Archivo Narrow, SIL Open Font License) are in `fonts/`; three.js (MIT) is in `vendor/`. The 3D models are credited in the page's footer, and the CC BY 4.0 ones must stay credited there.
@@ -28,6 +29,7 @@ These need Node and Playwright. They look for Playwright in `/opt/node22/lib/nod
 | `node tools/press-everything.mjs <camera ids>` | Presses every control, opens every menu line and takes two photos. Up to 4 cameras at once |
 | `node tools/run-lessons.mjs [camera id] [lesson ids]` | Every lesson can be finished. About 2 minutes for a camera |
 | `node tools/picker-test.mjs [film, catalog or phone]` | A new visitor, the selector, the catalog, film, reloads and phone width |
+| `node tools/match-test.mjs [panel, or camera ids]` | Match a photo: reading photos, settings that add up on every camera, the panel. All at once takes several minutes; name four cameras at a time to split it |
 | `node tools/input-test.mjs` | Real mouse and keyboard on the page |
 | `node tools/make-shots.mjs [names]` | Not a check. Retakes the guide's example photos |
 
