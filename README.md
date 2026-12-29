@@ -60,6 +60,7 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 ## Versions
 
+- **Depth of Feel** (2026-12-29): **Match a photo** opens with a picture to compare, half as a phone takes it and half with a soft background, and the settings for that look on your camera. Below it are four examples to start from, when it helps, and how it works. **Start over** brings that screen back.
 - **Depth of Feel** (2026-12-29): one dark bar at the top instead of two. It holds the website’s logo, the app’s name, the links to the other pages, your camera and the tabs. The open tab takes the colour of the page under it. The page starts about 50 pixels higher than before. The photo app is unchanged.
 - **Depth of Feel** (2026-12-29): **Match a photo** is now the last tab. It stands a little apart, with a picture icon and a warm paper colour, because it starts from your own photo instead of the camera. **Look up** is now part of **Learn**, which groups its five parts as **Guided** and **Reference**. Old links such as `#recipes` still work.
 - **Depth of Feel** (2026-12-29): in **Match a photo**, the picture, the settings and the camera always show the same lens. **Whole view** and **Zoomed in** switch all three, and Soft background starts on the longer lens when the phone’s own view would hardly blur.
