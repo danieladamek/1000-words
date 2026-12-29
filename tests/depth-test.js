@@ -17,6 +17,20 @@ const ready = p => p.waitForFunction('typeof place !== "undefined" && place && !
     await p.goto(PAGE);
     await ready(p);
     await p.evaluate('P.fast = true; Optics.setQuality(.12); Optics.setScale(.1, .2)');
+    const greets = () => p.evaluate(() => document.documentElement.classList.contains('greet') && getComputedStyle($('welcome')).display !== 'none');
+    const soon = f => p.waitForFunction(f, null, { timeout: 5000 }).then(() => true, () => false); // the address changes first, the page a moment later
+    check(await greets(), tag + ' opens on the welcome page');
+    check(await p.evaluate(() => { const w = $('welcome'), r = $('wgo').getBoundingClientRect(); return w.scrollWidth <= w.clientWidth && r.top > 0 && r.bottom <= innerHeight && $('wgo').textContent === 'Pick up a camera'; }), tag + ' its button is in sight, and it fits the width');
+    check(await p.evaluate(() => [...document.querySelectorAll('#welcome a[href^="#"], #how a[href^="#"]')].every(a => SECTIONS[a.hash.slice(1)]) && [...document.querySelectorAll('#welcome img')].every(i => i.naturalWidth)), tag + ' its links lead somewhere and its pictures load');
+    await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press('Space');
+    check(await p.evaluate('S.photos.length === 0 && !S.busy'), tag + ' the camera’s keys wait behind it');
+    await p.click('#whow'); check(await p.evaluate(() => $('how').open && $('how').scrollWidth <= $('how').clientWidth), tag + ' How it works opens');
+    await p.keyboard.press('Escape'); check(await p.evaluate('!$("how").open') && await greets(), tag + ' and closes');
+    await p.click('#welcome .wcard[href="#match"]'); check(await soon('!document.documentElement.classList.contains("greet") && viewNow === "match" && scrollY === 0'), tag + ' a picture leads to its section');
+    await p.goBack(); check(await soon('document.documentElement.classList.contains("greet")'), tag + ' Back returns to the welcome page');
+    await p.click('#wgo'); check(await soon('!document.documentElement.classList.contains("greet") && viewNow === "practice" && scrollY === 0'), tag + ' the button leads to the camera');
+    await p.click('header h1 a'); check(await soon('document.documentElement.classList.contains("greet") && $("wgo").textContent === "Carry on" && $("wgot").textContent.includes(C.model)'), tag + ' the name leads back, and it says Carry on');
+    await p.click('#wgo'); await soon('!document.documentElement.classList.contains("greet")');
     check(await p.evaluate('document.fonts.check("600 16px Archivo") && document.fonts.check("600 16px \\"Archivo Narrow\\"")'), tag + ' the typefaces come from the website');
     check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), tag + ' fits the width');
     check(await p.evaluate(() => { const r = document.querySelector('#sitebar .home').getBoundingClientRect(); return r.height >= 40 && r.width >= 40 && document.querySelector('#sitebar use').getBBox().width > 0; }), tag + ' the way home is easy to see and press');
@@ -37,6 +51,8 @@ const ready = p => p.waitForFunction('typeof place !== "undefined" && place && !
       const lost = await p.evaluate(async () => { const n = []; for (const f of Object.keys(SHOTS)) if (!(await fetch('guide/' + f + '.jpg')).ok) n.push(f); return n; });
       check(!lost.length, 'every example photo is there ' + lost);
     }
+    await p.reload(); await ready(p); await p.evaluate('Optics.setQuality(.12); Optics.setScale(.1, .2)');
+    check(!(await greets()) && await p.evaluate('viewNow === "practice" && scrollY === 0'), tag + ' a reload stays at the camera');
     await p.evaluate(() => scrollTo(0, 0));
     await p.click('#sitebar .home');
     await p.waitForURL(HERE + '/');
