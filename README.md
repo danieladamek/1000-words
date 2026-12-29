@@ -60,6 +60,7 @@ Geometry keys understood on import: `box` `[x,y,w,h]`, `box_xyxy`, `box_2d` (Gem
 
 ## Versions
 
+- **Depth of Feel** (2026-12-29): **Match a photo** can show the look on your own photo. **Show it on my photo** works out what is near and far, then blurs and brightens the photo the way the recommended lens and settings would, with a closer view through a longer lens. It is an impression. The first use downloads about 26 MB from this site, and the photo still never leaves the browser.
 - **Depth of Feel** (2026-12-29): **Match a photo** says that your photo itself doesn’t change, warns when the light you choose is far from what the photo recorded, and gives better advice for dim rooms.
 - **Depth of Feel** (2026-12-29): the one long page is now four tabs, **Camera**, **Learn**, **Match a photo** and **Look up**. A photo appears where you were aiming, with its notes under it, and the picture stays in sight while you scroll. Film cameras show **Develop** on the picture. Phones start with the picture and the shutter button. Old links such as `#match` still work.
 - **Depth of Feel** (2026-12-28): **Match a photo**. Choose a photo from your phone, click the subject and say what you would like, and get settings, with reasons, for any of the 15 cameras; one button sets the simulator the same way. The photo is read in the browser and never leaves it. The photo app is unchanged.
