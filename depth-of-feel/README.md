@@ -9,6 +9,7 @@ A camera simulator with lessons and a photography guide around it, at https://10
 - `core/engine.js`: settings, metering, focus; `body.js`, `screens.js`, `finder.js`: drawing the camera, its screens and its viewfinder; `film.js`: rolls, winding and developing
 - `core/picker.js`: the camera selector and the catalog page
 - `core/lessons.js`, `core/guide.js`: lessons, chapters, starting settings, projects and example photos
+- `core/sections.js`: the tabs (one section shows at a time, chosen by its `#address`), your photo in place of the viewfinder, and bringing controls into view. A new section needs a line in `SECTIONS` and a link in `#tabs` or a `.subnav`
 - `core/match.js`: Match a photo. Reads the camera data in a phone photo, recommends settings for the camera in hand, and sets the simulator to them. It borrows a place's brightness (`place.ev`, the original kept in `place.ev0`)
 - `core/app.js`: buttons, switching cameras, taking photos, notes on photos
 

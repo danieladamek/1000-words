@@ -22,6 +22,15 @@ const ready = p => p.waitForFunction('typeof place !== "undefined" && place && !
     check(await p.evaluate(() => { const r = document.querySelector('#sitebar .home').getBoundingClientRect(); return r.height >= 40 && r.width >= 40 && document.querySelector('#sitebar use').getBBox().width > 0; }), tag + ' the way home is easy to see and press');
     await p.click('#full');
     check(await p.waitForFunction('S.photos.length === 1 && !S.busy && !!$("last").querySelector("img")', null, { timeout: 30000 }).then(() => true, () => false), tag + ' takes a photo');
+    check(await p.evaluate(() => { const r = $('last').querySelector('img').getBoundingClientRect(), top = $('tabs').getBoundingClientRect().bottom; return shotShown && r.height > 150 && r.top >= top - 1 && r.top + r.height * .9 <= innerHeight; }), tag + ' the photo is in sight without scrolling');
+    check(await p.evaluate(() => $('crit').querySelectorAll('li').length > 0 && !$('after').hidden), tag + ' it has notes');
+    await p.click('#shotback');
+    check(await p.evaluate(() => $('shot').hidden && viewNow === 'practice'), tag + ' and back to the viewfinder');
+    const only = id => p.evaluate(id => Object.keys(SECTIONS).filter(s => !$(s).hidden).join() === id, id);
+    for (const [tab, id] of [['#lessons', 'lessons'], ['#match', 'match'], ['#recipes', 'recipes']]) { await p.click(`#tabs a[href="${tab}"]`); check(await only(id), `${tag} the tab opens ${id} and nothing else`); check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${tag} ${id} fits the width`); }
+    await p.goBack(); check(await only('match'), tag + ' the browser’s Back button works');
+    await p.evaluate(() => { location.hash = '#controls'; }); await p.waitForTimeout(100); check(await only('controls'), tag + ' an address such as #controls opens its section');
+    await p.click('#tabs a[href="#practice"]');
     if (tag === 'desktop') {
       const all = await p.evaluate(async () => { const l = []; for (const c of CATALOG.ready()) l.push([c.id, await useCamera(c.id) && C.id === c.id]); return l; });
       check(all.length >= 15 && all.every(x => x[1]), `all ${all.length} cameras can be picked up ${all.filter(x => !x[1])}`);
