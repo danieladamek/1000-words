@@ -2,7 +2,7 @@
 
 A camera simulator with lessons and a photography guide around it, at https://1000wordsworth.com/depth-of-feel/. 15 cameras are built: 13 in the standard selector, and two more (Nikon D7000, Canon EOS 80D) in the catalog.
 
-- `index.html`, `style.css`: the page. `website.css`: only what the website adds, the typefaces and the bar that leads home
+- `index.html`, `style.css`: the page. `website.css`: only what the website adds, the typefaces, and the way home and the site’s links inside the header
 - `welcome.css`, `welcome.js`: the welcome page and How it works, whose text is in `index.html`. It matches the photo app’s welcome page, so change the look of both together. It shows when the address has no `#section`, or `#welcome`; `#practice` opens the camera
 - `cameras/`: one file per camera, fetched only when picked. `cameras/README.md` explains the catalog and how to add one
 - `core/render.js`: turns lens, aperture, shutter and focus into a picture by averaging many renders
