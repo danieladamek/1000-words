@@ -45,8 +45,11 @@ const ready = p => p.waitForFunction('typeof place !== "undefined" && place && !
     check(await p.evaluate(() => $('crit').querySelectorAll('li').length > 0 && !$('after').hidden), tag + ' it has notes');
     await p.click('#shotback');
     check(await p.evaluate(() => $('shot').hidden && viewNow === 'practice'), tag + ' and back to the viewfinder');
+    check(await p.evaluate(() => { const t = [...document.querySelectorAll('#tabs a')], [x, y] = t.slice(-2).map(e => e.getBoundingClientRect()); return t.at(-1).hash === '#match' && y.left - x.right >= 10 && t.every(e => e.scrollWidth <= e.clientWidth); }), tag + ' Match a photo is the last tab, a little apart');
     const only = id => p.evaluate(id => Object.keys(SECTIONS).filter(s => !$(s).hidden).join() === id, id);
-    for (const [tab, id] of [['#lessons', 'lessons'], ['#match', 'match'], ['#recipes', 'recipes']]) { await p.click(`#tabs a[href="${tab}"]`); check(await only(id), `${tag} the tab opens ${id} and nothing else`); check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${tag} ${id} fits the width`); }
+    for (const [tab, id] of [['#lessons', 'lessons'], ['#match', 'match'], ['#lessons', 'lessons']]) { await p.click(`#tabs a[href="${tab}"]`); check(await only(id), `${tag} the tab opens ${id} and nothing else`); check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${tag} ${id} fits the width`); }
+    for (const id of ['guide', 'projects', 'recipes', 'controls']) { await p.click(`.subnav a[href="#${id}"]`); check(await only(id) && await p.evaluate(() => document.querySelector('#tabs [aria-current]').hash === '#lessons' && document.querySelectorAll('.subnav [aria-current]').length === 1 && document.documentElement.scrollWidth <= innerWidth), `${tag} Learn opens ${id}`); }
+    await p.click('#tabs a[href="#match"]'); await p.click('#tabs a[href="#lessons"]');
     await p.goBack(); check(await only('match'), tag + ' the browser’s Back button works');
     await p.evaluate(() => { location.hash = '#controls'; }); await p.waitForTimeout(100); check(await only('controls'), tag + ' an address such as #controls opens its section');
     await p.click('#tabs a[href="#practice"]');

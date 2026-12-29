@@ -1,6 +1,6 @@
 // The parts of the page. One section shows at a time, chosen by the tabs at the top or by its #address, so old links keep working.
 // Also: your photo in place of the viewfinder, and bringing things on the camera page into view.
-const SECTIONS={practice:['camera','Camera'],lessons:['learn','Lessons'],guide:['learn','Photo guide'],projects:['learn','Projects'],match:['match','Match a photo'],recipes:['lookup','Starting settings'],controls:['lookup','Every control']};
+const SECTIONS={practice:['camera','Camera'],lessons:['learn','Lessons'],guide:['learn','Photo guide'],projects:['learn','Projects'],match:['match','Match a photo'],recipes:['learn','Starting settings'],controls:['learn','Every control']};
 let viewNow='practice',shotShown=false;const spot={},small=matchMedia('(max-width:900px)'),calm=matchMedia('(prefers-reduced-motion:reduce)');
 const still=()=>({behavior:calm.matches?'auto':'smooth'});
 // from: where a button on another section sent someone to the camera, so that the lesson card can offer the way back
