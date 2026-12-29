@@ -33,7 +33,8 @@ const ready = p => p.waitForFunction('typeof place !== "undefined" && place && !
     await p.click('#wgo'); await soon('!document.documentElement.classList.contains("greet")');
     check(await p.evaluate('document.fonts.check("600 16px Archivo") && document.fonts.check("600 16px \\"Archivo Narrow\\"")'), tag + ' the typefaces come from the website');
     check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), tag + ' fits the width');
-    check(await p.evaluate(() => { const r = document.querySelector('#sitebar .home').getBoundingClientRect(); return r.height >= 40 && r.width >= 40 && document.querySelector('#sitebar use').getBBox().width > 0; }), tag + ' the way home is easy to see and press');
+    check(await p.evaluate(() => { const r = document.querySelector('header .home').getBoundingClientRect(); return r.height >= 40 && r.width >= 40 && document.querySelector('header .home use').getBBox().width > 0; }), tag + ' the way home is easy to see and press');
+    check(await p.evaluate(() => { const h = document.querySelector('header'), r = [...h.querySelectorAll('.home, h1 a, .site a, #plate, #catopen')].map(e => e.getBoundingClientRect()).filter(r => r.width); return r.length >= 5 && r.every((x, i) => x.left >= 0 && x.right <= innerWidth && r.every((y, j) => i === j || x.right <= y.left || y.right <= x.left || x.bottom <= y.top || y.bottom <= x.top)) && getComputedStyle(h).backgroundColor === getComputedStyle($('tabs')).backgroundColor; }), tag + ' the bar at the top is one piece, and nothing in it overlaps');
     const plate = () => p.evaluate(() => { const r = $('plate').getBoundingClientRect(), s = $('cams').getBoundingClientRect(), b = $('platename'); return b.textContent === fullName(C) && $('platekind').textContent.includes(CATALOG.find(C.id).year) && $('camname').textContent === fullName(C) && parseFloat(getComputedStyle(b).fontSize) >= 20 && b.scrollWidth <= b.clientWidth && r.top >= 0 && r.bottom < innerHeight / 3 && s.width > r.width - 4 && s.height > r.height - 4; });
     check(await plate(), tag + ' the camera in hand is named in large type, and pressing the name opens the list');
     const first = await p.evaluate('C.id'); await p.selectOption('#cams', 'canon-t3i'); await p.waitForFunction('C.id === "canon-t3i"');
@@ -62,7 +63,7 @@ const ready = p => p.waitForFunction('typeof place !== "undefined" && place && !
     await p.reload(); await ready(p); await p.evaluate('Optics.setQuality(.12); Optics.setScale(.1, .2)');
     check(!(await greets()) && await p.evaluate('viewNow === "practice" && scrollY === 0'), tag + ' a reload stays at the camera');
     await p.evaluate(() => scrollTo(0, 0));
-    await p.click('#sitebar .home');
+    await p.click('header .home');
     await p.waitForURL(HERE + '/');
     check(await p.evaluate(() => !!document.querySelector('.tile a[href="/depth-of-feel/"]')), tag + ' the logo leads home, where the app has its tile');
     check(!errs.length, `${tag} no errors ${errs}`);
