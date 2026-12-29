@@ -47,7 +47,7 @@ function paintLook(o,eq,r){const L=lookSetup(),{g,u}=L,P=LOOK.photo,m=LOOK.map;
  return all[Math.floor(all.length*.85)]*2/Math.max(W,H)}
 // said plainly when little changes, because a wide lens really does blur little
 function lookText(b,a){const{rec:r,base,alt,tele}=MATCH,how=`${Math.round(r.fl)} mm at f/${r.N}`,tail=' An impression, not an exact match.',still=r.wish==='freeze'||r.wish==='silky';
- if(tele)return`From the same spot with the ${r.lens.name}, ${how}. You see less of the scene, and the background goes softer.${still?' One still photo can’t show movement.':farBlur(base,a.s)<.007?` At ${Math.round(base.fl)} mm it would hardly blur.`:''}`+tail;
+ if(tele)return`From the same spot with ${r.lens.f[0]===r.lens.f[1]?'a longer lens':'the '+r.lens.name}, ${how}. You see less of the scene, and the background goes softer.${still?' One still photo can’t show movement.':farBlur(base,a.s)<.007?` At ${Math.round(base.fl)} mm it would hardly blur.`:''}`+tail;
  if(still)return`One still photo can’t show movement, so this shows only the depth and brightness of ${how}.`+tail;const small=b<.006;
  if(r.wish==='soft')return(small?`At ${how} the background hardly blurs. That is how a wide view behaves, not a fault in the preview.${alt?` Try “${viewName(true)}”.`:' Moving closer to your subject helps most.'}`:`The background softens like this at ${how}.`)+tail;
  return(small?`At ${how} nearly everything stays sharp, so it looks much like your photo.`:`This is about how much blurs at ${how}.`)+tail}
